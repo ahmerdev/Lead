@@ -1,0 +1,178 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Research Run #{{ run.pk }} — {{ run.query.name }} | LeadRadar AI{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-4 space-y-6" 
+     x-data="{
+         status: '{{ run.status }}',
+         discovered: {{ run.total_discovered }},
+         qualified: {{ run.qualified_count }},
+         hot: {{ run.hot_leads_count }},
+         rejected: {{ run.rejected_count }},
+         duration: {{ run.duration_seconds }},
+         logs: `{{ run.logs|escapejs }}`,
+         isPolling: '{{ run.status }}' === 'RUNNING',
+         pollStatus() {
+             if (!this.isPolling) return;
+             fetch('{% url 'muse:run_status_api' pk=run.pk %}')
+                 .then(r => r.json())
+                 .then(data => {
+                     this.status = data.status;
+                     this.discovered = data.total_discovered;
+                     this.qualified = data.qualified_count;
+                     this.hot = data.hot_leads_count;
+                     this.rejected = data.rejected_count;
+                     this.duration = data.duration_seconds;
+                     this.logs = data.logs || '';
+                     if (data.status !== 'RUNNING') {
+                         this.isPolling = false;
+                         window.location.replace(window.__lrHostUrl || window.location.href);
+                     } else {
+                         setTimeout(() => this.pollStatus(), 2500);
+                     }
+                 })
+                 .catch(() => {
+                     setTimeout(() => this.pollStatus(), 4000);
+                 });
+         }
+     }"
+     x-init="if (isPolling) pollStatus();">
+
+    <!-- Header & Controls -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <a href="{% url 'muse:dashboard' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white transition mb-1">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Muse AI Lead Finder
+            </a>
+            <h1 class="text-2xl font-black heading-font text-slate-900 dark:text-white flex items-center gap-2.5">
+                <i data-lucide="compass" class="w-6 h-6 text-[#FF5B26]"></i> Research Run #{{ run.pk }}
+                <span class="text-xs px-3 py-1 rounded-full font-bold uppercase tracking-wider"
+                      :class="{
+                          'bg-amber-500/10 text-amber-500 border border-amber-500/20': status === 'RUNNING',
+                          'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20': status === 'COMPLETED',
+                          'bg-rose-500/10 text-rose-500 border border-rose-500/20': status === 'FAILED',
+                          'bg-slate-500/10 text-slate-400 border border-slate-500/20': status === 'CANCELLED'
+                      }"
+                      x-text="status">
+                    {{ run.status }}
+                </span>
+            </h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Query: <strong>{{ run.query.name }}</strong> • Started: {{ run.started_at|date:"M d, Y H:i" }}
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+            <template x-if="status === 'RUNNING'">
+                <form method="POST" action="{% url 'muse:query_action' pk=run.query.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="stop">
+                    <button type="submit" class="px-4 py-2 rounded-2xl text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 hover:bg-rose-500 hover:text-white transition flex items-center gap-1.5">
+                        <i data-lucide="square" class="w-3.5 h-3.5"></i> Stop Search
+                    </button>
+                </form>
+            </template>
+            <a href="{% url 'muse:dashboard' %}" class="px-4 py-2 rounded-2xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                Return to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Live Metrics Counter -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <div class="p-4 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Discovered Posts</p>
+            <p class="text-2xl font-black text-slate-900 dark:text-white mt-1" x-text="discovered">{{ run.total_discovered }}</p>
+        </div>
+        <div class="p-4 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Qualified Leads</p>
+            <p class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1" x-text="qualified">{{ run.qualified_count }}</p>
+        </div>
+        <div class="p-4 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-bold text-[#FF5B26] uppercase tracking-wider">Hot Leads (Score &ge; 70)</p>
+            <p class="text-2xl font-black text-[#FF5B26] mt-1" x-text="hot">{{ run.hot_leads_count }}</p>
+        </div>
+        <div class="p-4 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Filtered / Rejected</p>
+            <p class="text-2xl font-black text-slate-400 mt-1" x-text="rejected">{{ run.rejected_count }}</p>
+        </div>
+    </div>
+
+    <!-- Real-time Live Log Console -->
+    <div class="rounded-3xl bg-[#0B0F17] border border-slate-800 p-5 shadow-2xl space-y-3 font-mono">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800 text-xs text-slate-400">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" :class="status === 'RUNNING' ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'"></span>
+                <span class="font-bold text-slate-300">Live Research Log Output</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span>Duration: <strong x-text="duration + 's'">{{ run.duration_seconds }}s</strong></span>
+                <span x-show="isPolling" class="text-amber-400 text-[10px] animate-pulse">● Polling</span>
+            </div>
+        </div>
+        <div class="h-64 overflow-y-auto text-xs text-slate-300 space-y-1 select-text scroll-smooth" id="log-console">
+            <pre class="whitespace-pre-wrap leading-relaxed text-slate-300" x-text="logs">{{ run.logs }}</pre>
+        </div>
+    </div>
+
+    <!-- Leads Discovered in this Run -->
+    <div class="space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-lg font-black heading-font text-slate-900 dark:text-white">
+                Discovered Opportunities ({{ leads|length }})
+            </h2>
+        </div>
+
+        {% if leads %}
+        <div class="space-y-3">
+            {% for lead in leads %}
+            <div class="p-5 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1.5 flex-1">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                            {{ lead.platform }}
+                        </span>
+                        <span class="font-extrabold text-sm text-slate-900 dark:text-white">{{ lead.display_name }}</span>
+                        {% if lead.country %}<span class="text-xs text-slate-400">• {{ lead.country }}</span>{% endif %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold 
+                              {% if lead.is_hot %}bg-[#FF5B26]/10 text-[#FF5B26] border border-[#FF5B26]/30{% elif lead.is_qualified %}bg-emerald-500/10 text-emerald-500 border border-emerald-500/30{% else %}bg-slate-500/10 text-slate-400{% endif %}">
+                            Score: {{ lead.lead_score }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{{ lead.requirement_text }}</p>
+                    <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+                        <span class="font-bold text-indigo-500">{{ lead.service_category }}</span>
+                        <span class="text-slate-400">• Intent: <strong>{{ lead.buying_intent }}</strong></span>
+                        <span class="text-slate-400">• Urgency: <strong>{{ lead.urgency }}</strong></span>
+                        {% if lead.budget_signal %}
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-extrabold">
+                            Budget: {{ lead.budget_signal }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ lead.post_url }}" target="_blank" rel="noopener noreferrer" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white" title="Open Original Post">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                    </a>
+                    <a href="{% url 'muse:lead_outreach' pk=lead.pk %}" class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-[#FF5B26] text-white hover:bg-[#FF6A3D] transition flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="send" class="w-3.5 h-3.5"></i> Outreach
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-8 text-center rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 text-slate-400 text-xs">
+            {% if run.status == 'RUNNING' %}
+            <p>Researching across active platforms... results will populate shortly.</p>
+            {% else %}
+            <p>No results discovered in this run.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

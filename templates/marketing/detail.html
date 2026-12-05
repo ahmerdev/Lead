@@ -1,0 +1,205 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ c.name }} — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+
+  {# ---------- Header ---------- #}
+  <div>
+    <a href="{% url 'marketing:list' %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> All campaigns</a>
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mt-1.5">
+      <div class="min-w-0">
+        <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="mail" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{{ c.name }}
+          <span id="camp-status" class="ml-2 align-middle px-2.5 py-0.5 rounded-full text-[11px] font-bold border {% if c.status == 'SENDING' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20{% elif c.status == 'PAUSED' %}bg-amber-500/10 text-amber-600 border-amber-500/20{% elif c.status == 'DONE' %}bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border-indigo-500/20{% else %}bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20{% endif %}">{{ c.get_status_display }}</span></h1>
+<p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">Subject: {{ c.subject }}</p></div></div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        {% if c.editable %}<a href="{% url 'marketing:edit' c.pk %}" class="inline-flex items-center h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Edit</a>{% endif %}
+        <form method="post" action="{% url 'marketing:duplicate' c.pk %}">{% csrf_token %}<button class="h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Duplicate</button></form>
+        <a href="{{ social_url }}" class="inline-flex items-center h-10 px-4 rounded-xl bg-indigo-500/10 text-xs font-bold text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">Also post on social</a>
+        {% if c.status != 'SENDING' %}<form method="post" action="{% url 'marketing:delete' c.pk %}" onsubmit="return confirm('Delete this campaign and its statistics?')">{% csrf_token %}<button class="h-10 px-4 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-600 border border-rose-500/20">Delete</button></form>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ---------- Progress stepper ---------- #}
+  <ol class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+    <li class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"><i data-lucide="check" class="w-3 h-3"></i>Written</li>
+    <li class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full {% if c.status == 'DRAFT' or c.status == 'APPROVED' %}bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30{% else %}bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20{% endif %}">{% if c.status == 'DRAFT' or c.status == 'APPROVED' %}<i data-lucide="send" class="w-3 h-3"></i>Test and send{% else %}<i data-lucide="check" class="w-3 h-3"></i>Sent off{% endif %}</li>
+    <li class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full {% if c.status == 'SENDING' or c.status == 'PAUSED' %}bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30{% elif c.status == 'DONE' %}bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20{% else %}bg-slate-500/10 text-slate-500 border border-slate-500/20{% endif %}">{% if c.status == 'DONE' %}<i data-lucide="check" class="w-3 h-3"></i>{% else %}<i data-lucide="activity" class="w-3 h-3"></i>{% endif %}Sending</li>
+  </ol>
+
+  {% if c.last_error %}<div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300">Sending stopped: {{ c.last_error }}</div>{% endif %}
+
+  {% if c.status == 'DRAFT' or c.status == 'APPROVED' %}
+  {# ===================== BEFORE SENDING ===================== #}
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+    <div class="space-y-6">
+
+      {# ---- Setup checklist ---- #}
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3 shadow-sm">
+        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">1. Setup check</h2>
+        <ul class="space-y-2">
+          {% for i in setup_items %}
+          <li class="flex items-center justify-between gap-3 text-xs">
+            <span class="flex items-center gap-2 {% if i.ok %}text-emerald-700 dark:text-emerald-400{% elif i.required %}text-rose-600{% else %}text-amber-600{% endif %}"><i data-lucide="{% if i.ok %}check-circle-2{% else %}alert-circle{% endif %}" class="w-4 h-4 shrink-0"></i>{{ i.label }}</span>
+            {% if not i.ok %}<a href="{{ i.url }}" class="shrink-0 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:underline">Fix</a>{% endif %}
+          </li>
+          {% endfor %}
+          <li class="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400"><i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>Unsubscribe link is added to every email automatically</li>
+        </ul>
+        <form method="post" action="{% url 'marketing:test' c.pk %}" class="pt-3 border-t border-slate-100 dark:border-slate-800">{% csrf_token %}
+          <label class="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Send yourself a test</label>
+          <div class="flex gap-2">
+            <input name="to" value="{{ request.user.email }}" class="flex-1 min-w-0 px-4 h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100">
+            <button class="px-5 h-11 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">Send test</button>
+          </div>
+        </form>
+      </div>
+
+      {# ---- Audience ---- #}
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3 shadow-sm">
+        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">2. Audience: <span class="text-indigo-600 dark:text-indigo-400">{{ audience_count }}</span> people</h2>
+        <ul class="text-[11px] text-slate-600 dark:text-slate-300 space-y-1">{% for l in audience_sample %}<li class="truncate">{{ l.business_name }} &lt;{{ l.email }}&gt; &middot; {{ l.city }}{% if l.country %}, {{ l.country }}{% endif %}</li>{% empty %}<li class="text-amber-600">Nobody matches yet. <a class="underline font-bold" href="{% url 'marketing:edit' c.pk %}">Change the audience</a>.</li>{% endfor %}</ul>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Unsubscribed, bounced and do-not-email addresses are already left out. <a class="underline" href="{% url 'marketing:suppression' %}">See the list</a>.</p>
+        {% if regional_notes %}
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Where they are, and what that means</h3>
+          {% for n in regional_notes %}
+          <div class="p-3 rounded-xl text-[11px] {% if n.needs_ack %}bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200{% else %}bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300{% endif %}">
+            <b>{{ n.label }} ({{ n.count }})</b>: {{ n.text }}
+          </div>{% endfor %}
+          <p class="text-[10px] text-slate-400">General guidance, not legal advice.</p>
+        </div>{% endif %}
+      </div>
+    </div>
+
+    <div class="space-y-6">
+      {# ---- Preview ---- #}
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3 shadow-sm">
+        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">3. Preview: exactly what <span class="text-indigo-600 dark:text-indigo-400">{{ preview.business }}</span> receives</h2>
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-950 text-[11px] text-slate-500 border-b border-slate-200 dark:border-slate-800">To: {{ preview.email }}<br><b class="text-slate-800 dark:text-slate-100">{{ preview.subject }}</b></div>
+          <pre class="whitespace-pre-wrap text-xs text-slate-700 dark:text-slate-200 font-sans p-4 max-h-96 overflow-y-auto">{{ preview.body }}</pre>
+        </div>
+      </div>
+
+      {# ---- Launch ---- #}
+      {% if c.status == 'DRAFT' %}
+      <form method="post" action="{% url 'marketing:launch' c.pk %}" class="bg-white dark:bg-slate-900 border-2 border-indigo-500/40 rounded-3xl p-6 space-y-3 shadow-sm">{% csrf_token %}
+        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">4. Approve this campaign and start sending</h2>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">One click approves this exact message and audience, then the first emails go out straight away. The rest follow through the day within your daily limit of {{ c.daily_limit }}. If you edit the message or audience later, sending pauses until you approve again.</p>
+        <label class="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"><input type="checkbox" name="agree" required class="mt-0.5 h-4 w-4 rounded"><span>I read the preview. The message is true, I may email these contacts (relevant business offer, or they agreed) and I will honour every unsubscribe.{% if must_ack_regions %} For {% for n in must_ack_regions %}{{ n.label }}{% if not forloop.last %}, {% endif %}{% endfor %} I also have the consent those rules require, or I removed those contacts.{% endif %}</span></label>
+        {% if setup_missing %}<p class="text-[11px] text-amber-700 dark:text-amber-300">Not ready yet: {% for i in setup_missing %}{% if i.required %}<a class="underline font-bold" href="{{ i.url }}">{{ i.todo }}</a>{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}. You can still press Send; it will tell you exactly what is missing.</p>{% endif %}
+        <button class="w-full inline-flex items-center justify-center gap-2 h-12 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-extrabold shadow-lg shadow-indigo-600/25"><i data-lucide="send" class="w-4 h-4"></i>Send to {{ audience_count }} people</button>
+      </form>
+      {% else %}
+      <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-3xl p-6 space-y-3">
+        <h2 class="text-sm font-extrabold text-emerald-800 dark:text-emerald-300">Approved</h2>
+        <p class="text-[11px] text-emerald-800 dark:text-emerald-200">{{ c.approval_notes }}</p>
+        <form method="post" action="{% url 'marketing:start' c.pk %}" onsubmit="return confirm('Start sending to {{ c.approved_audience }} people, at most {{ c.daily_limit }} per day?')">{% csrf_token %}
+          <button class="w-full h-12 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-extrabold shadow-md">Start sending ({{ c.daily_limit }} per day)</button>
+        </form>
+        <form method="post" action="{% url 'marketing:unapprove' c.pk %}">{% csrf_token %}<button class="text-[11px] font-bold text-slate-500 underline">Withdraw approval</button></form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% else %}
+  {# ===================== SENDING / PAUSED / DONE ===================== #}
+  <div id="camp-live" class="space-y-6"
+       data-status="{{ c.status }}" data-pending="{{ st.pending }}" data-limit="{{ c.daily_limit }}" data-sent-today="{{ st.sent_today }}"
+       data-batch-url="{% url 'marketing:batch' c.pk %}">
+
+    {% if c.status == 'DONE' %}<div class="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 text-xs text-indigo-800 dark:text-indigo-200">This campaign is finished. Everyone in the audience has been handled.</div>{% endif %}
+
+    <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[10px] uppercase font-bold text-slate-500">Audience</div><div class="text-2xl font-black text-slate-900 dark:text-white tabular-nums">{{ st.total }}</div></div>
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[10px] uppercase font-bold text-slate-500">Sent</div><div id="st-sent" class="text-2xl font-black text-emerald-600 tabular-nums">{{ st.sent }}</div><div class="text-[10px] text-slate-400"><span id="st-today">{{ st.sent_today }}</span> today / {{ c.daily_limit }}</div></div>
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[10px] uppercase font-bold text-slate-500">Waiting</div><div id="st-pending" class="text-2xl font-black text-slate-900 dark:text-white tabular-nums">{{ st.pending }}</div></div>
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[10px] uppercase font-bold text-slate-500">Clicked website</div><div class="text-2xl font-black text-indigo-600 tabular-nums">{{ st.clicked }}</div><div class="text-[10px] text-slate-400">{{ st.click_rate }}% of sent</div></div>
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[10px] uppercase font-bold text-slate-500">Unsubscribed</div><div class="text-2xl font-black text-amber-600 tabular-nums">{{ st.unsubscribed }}</div></div>
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[10px] uppercase font-bold text-slate-500">Failed / skipped</div><div class="text-2xl font-black text-rose-600 tabular-nums"><span id="st-failed">{{ st.failed }}</span> / <span id="st-skipped">{{ st.skipped }}</span></div></div>
+    </div>
+    {% if st.total %}<div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div id="st-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all" style="width: {% widthratio st.sent st.total 100 %}%"></div></div>{% endif %}
+    {% if c.approval_notes %}<p class="text-[11px] text-slate-500">{{ c.approval_notes }}</p>{% endif %}
+
+    {% if c.status == 'PAUSED' and approval_stale %}
+    <form method="post" action="{% url 'marketing:launch' c.pk %}" class="bg-white dark:bg-slate-900 border-2 border-amber-500/40 rounded-3xl p-6 space-y-3 shadow-sm">{% csrf_token %}
+      <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Approve again to continue</h2>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">Something changed after you approved ({{ c.last_error }}). Read the message below, tick the box and sending carries on.</p>
+      <label class="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"><input type="checkbox" name="agree" required class="mt-0.5 h-4 w-4 rounded"><span>I read the message. It is true, I may email these contacts and I will honour every unsubscribe.{% if must_ack_regions %} For {% for n in must_ack_regions %}{{ n.label }}{% if not forloop.last %}, {% endif %}{% endfor %} I have the consent those rules require, or I removed those contacts.{% endif %}</span></label>
+      <button class="h-11 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">Approve again and resume</button>
+    </form>
+    {% endif %}
+
+    {% if c.status == 'SENDING' or c.status == 'PAUSED' %}
+    <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <form method="post" action="{% url 'marketing:toggle' c.pk %}">{% csrf_token %}<button class="h-10 px-5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-500/30">{% if c.status == 'SENDING' %}Pause{% else %}Resume{% endif %}</button></form>
+        {% if c.status == 'SENDING' %}
+        <form method="post" action="{% url 'marketing:batch' c.pk %}">{% csrf_token %}<input type="hidden" name="n" value="25"><button class="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md">Send next 25 now</button></form>
+        {% endif %}
+      </div>
+      {% if c.status == 'SENDING' %}
+      <label class="flex items-start gap-3 cursor-pointer select-none">
+        <span class="relative mt-0.5 shrink-0"><input id="autosend" type="checkbox" checked class="peer sr-only"><span class="block w-10 h-6 rounded-full bg-slate-300 dark:bg-slate-700 peer-checked:bg-emerald-500 transition"></span><span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition peer-checked:translate-x-4"></span></span>
+        <span class="text-xs text-slate-700 dark:text-slate-300"><b>Keep sending while this page is open</b>
+          <span id="autosend-note" class="block text-[11px] text-slate-500 dark:text-slate-400">A small batch goes out about every 45 seconds, within your daily limit of {{ c.daily_limit }}. If you close this page, the scheduler (<code>run_automation</code>, every 15 minutes) continues during sending hours.</span></span>
+      </label>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+      <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-[10px] uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-3">Business</th><th class="px-4 py-3">Email</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Clicks</th></tr></thead>
+        <tbody>{% for r in recipients %}<tr class="border-t border-slate-100 dark:border-slate-800"><td class="px-4 py-2.5 font-bold text-slate-900 dark:text-white"><a href="{% url 'leads:detail' r.lead_id %}" class="hover:text-indigo-600">{{ r.lead.business_name }}</a></td><td class="px-4 py-2.5 text-slate-600 dark:text-slate-300">{{ r.email }}</td><td class="px-4 py-2.5">{{ r.get_status_display }}{% if r.unsubscribed_at %} · unsubscribed{% endif %}{% if r.error %}<span class="block text-rose-500 text-[10px]">{{ r.error }}</span>{% endif %}</td><td class="px-4 py-2.5">{{ r.click_count }}</td></tr>{% endfor %}</tbody></table></div>
+      {% if recipients.has_other_pages %}<div class="p-3 flex justify-between text-xs">{% if recipients.has_previous %}<a class="font-bold text-indigo-600" href="?page={{ recipients.previous_page_number }}">&larr; Previous</a>{% else %}<span></span>{% endif %}{% if recipients.has_next %}<a class="font-bold text-indigo-600" href="?page={{ recipients.next_page_number }}">Next &rarr;</a>{% endif %}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm"><h2 class="text-sm font-extrabold text-slate-900 dark:text-white mb-2">Message</h2><pre class="whitespace-pre-wrap text-xs text-slate-600 dark:text-slate-300 font-sans">{{ c.body }}</pre></div>
+
+  {% if c.status == 'SENDING' %}
+  <form id="csrf-holder" class="hidden">{% csrf_token %}</form>
+  <script>
+  (function () {
+    var box = document.getElementById('camp-live'), toggle = document.getElementById('autosend');
+    if (!box || !toggle) return;
+    var url = box.dataset.batchUrl, limit = parseInt(box.dataset.limit, 10) || 0;
+    var pending = parseInt(box.dataset.pending, 10) || 0, today = parseInt(box.dataset.sentToday, 10) || 0;
+    var token = (document.querySelector('#csrf-holder [name=csrfmiddlewaretoken]') || {}).value || '';
+    var note = document.getElementById('autosend-note'), timer = null, busy = false;
+    function set(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+    function say(t) { if (note) note.textContent = t; }
+    function schedule(ms) { clearTimeout(timer); timer = setTimeout(tick, ms); }
+    function tick() {
+      if (!toggle.checked || busy) { return schedule(5000); }
+      if (pending <= 0) { return finish(); }
+      if (limit && today >= limit) { say('Daily limit reached (' + today + '/' + limit + '). Sending continues automatically tomorrow.'); return schedule(300000); }
+      busy = true;
+      fetch(url, { method: 'POST', credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': token, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'n=10' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (d) {
+          pending = d.pending; today = d.sent_today;
+          set('st-sent', d.sent); set('st-today', d.sent_today); set('st-pending', d.pending); set('st-failed', d.failed); set('st-skipped', d.skipped);
+          var total = d.sent + d.pending + d.failed + d.skipped, bar = document.getElementById('st-bar');
+          if (bar && total) bar.style.width = Math.round(d.sent * 100 / total) + '%';
+          if (d.status !== 'SENDING') { say(d.error ? 'Sending paused: ' + d.error : 'Sending stopped.'); return setTimeout(function () { location.reload(); }, 1500); }
+          if (d.pending <= 0) { return finish(); }
+          say('Sending... ' + d.pending + ' still waiting.');
+          schedule(d.sent_now || d.failed_now || d.skipped_now ? 45000 : 90000);
+        })
+        .catch(function () { say('Could not reach the server. Trying again shortly.'); schedule(60000); })
+        .finally(function () { busy = false; });
+    }
+    function finish() { say('All emails have been handled.'); setTimeout(function () { location.reload(); }, 2000); }
+    toggle.addEventListener('change', function () { say(toggle.checked ? 'Sending resumed on this page.' : 'Paused on this page. The scheduler still sends in the background.'); if (toggle.checked) schedule(1000); });
+    schedule(8000);
+  })();
+  </script>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

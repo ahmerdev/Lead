@@ -1,0 +1,174 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ title }} — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6" x-data="adPreview()" x-init="init()" data-page="{{ current_workspace.name|default:'Your business' }}" data-img="{% if form.instance.image %}{{ form.instance.image.url }}{% endif %}">
+  <!-- Header -->
+  <div>
+    <a href="{% url 'social:ads' %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to ads</a>
+    <div class="flex items-center gap-3.5 mt-2.5">
+      <span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="megaphone" class="w-6 h-6"></i></span>
+      <div class="min-w-0">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{{ title }}</h1>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Create a Meta (Facebook and Instagram) ad and see it live on the right as you type.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Safety note -->
+  <div class="flex gap-3 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-500/25 text-xs text-emerald-900 dark:text-emerald-200">
+    <i data-lucide="shield-check" class="w-4 h-4 shrink-0 mt-0.5"></i>
+    <p class="leading-relaxed"><b>Saving only stores a draft here.</b> Nothing reaches Meta and nothing is spent until you press the buttons on the Ads list.</p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-6 items-start" @input="sync()" @change="sync()">
+    {% csrf_token %}
+
+    <div class="space-y-6 min-w-0">
+      {% if form.non_field_errors %}
+      <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200 space-y-1">
+        {% for e in form.non_field_errors %}<p class="flex items-center gap-2"><i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>{{ e }}</p>{% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- 1. Basics -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-sm">
+        <header class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <span class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center"><i data-lucide="target" class="w-4 h-4"></i></span>
+          <div><h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Campaign basics</h2><p class="text-[11px] text-slate-500 dark:text-slate-400">Name it and choose what you want from the ad.</p></div>
+        </header>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+          {% include 'social/_ad_field.html' with f=form.name span='md:col-span-2' %}
+          {% include 'social/_ad_field.html' with f=form.objective span='md:col-span-2' %}
+        </div>
+      </section>
+
+      <!-- 2. Ad content -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-sm">
+        <header class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <span class="w-8 h-8 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-300 flex items-center justify-center"><i data-lucide="pen-line" class="w-4 h-4"></i></span>
+          <div><h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Ad content</h2><p class="text-[11px] text-slate-500 dark:text-slate-400">What people will see in their feed.</p></div>
+        </header>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+          {% include 'social/_ad_field.html' with f=form.headline span='md:col-span-2' counter="p.headline.length + ' / 40'" %}
+          {% include 'social/_ad_field.html' with f=form.primary_text span='md:col-span-2' counter="p.text.length + ' / 500'" %}
+          {% include 'social/_ad_field.html' with f=form.link_url %}
+          {% include 'social/_ad_field.html' with f=form.call_to_action %}
+          <div class="md:col-span-2">
+            <label for="{{ form.image.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{{ form.image.label }}</label>
+            <div class="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-950/40 hover:border-indigo-400 transition p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+              <span class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="image-plus" class="w-6 h-6"></i></span>
+              <div class="min-w-0 flex-1 space-y-2">{{ form.image }}</div>
+            </div>
+            <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">{{ form.image.help_text }} JPG or PNG, up to 8 MB.</p>
+            {% for e in form.image.errors %}<p class="mt-1.5 text-xs font-semibold text-rose-500 flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>{{ e }}</p>{% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Audience and budget -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-sm">
+        <header class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <span class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></span>
+          <div><h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Audience and budget</h2><p class="text-[11px] text-slate-500 dark:text-slate-400">Who should see it, and how much you are willing to spend each day.</p></div>
+        </header>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+          {% include 'social/_ad_field.html' with f=form.countries span='md:col-span-2' %}
+          {% include 'social/_ad_field.html' with f=form.age_min %}
+          {% include 'social/_ad_field.html' with f=form.age_max %}
+          {% include 'social/_ad_field.html' with f=form.gender %}
+          {% include 'social/_ad_field.html' with f=form.daily_budget %}
+          {% include 'social/_ad_field.html' with f=form.end_date span='md:col-span-2' %}
+        </div>
+      </section>
+
+      <!-- Actions -->
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="submit" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-xs shadow-lg shadow-indigo-600/25 transition"><i data-lucide="check" class="w-4 h-4"></i>Save draft</button>
+        <a href="{% url 'social:ads' %}" class="px-6 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200 dark:border-slate-700 transition">Cancel</a>
+      </div>
+    </div>
+
+    <!-- Live preview -->
+    <aside class="xl:sticky xl:top-6 space-y-4 min-w-0">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2"><i data-lucide="eye" class="w-4 h-4"></i>Live preview</h2>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Feed ad</span>
+      </div>
+
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="flex items-center gap-2.5 p-4">
+          <span class="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white text-sm font-black flex items-center justify-center" x-text="page.charAt(0).toUpperCase()"></span>
+          <div class="min-w-0"><div class="text-[13px] font-extrabold text-slate-900 dark:text-white truncate" x-text="page"></div><div class="text-[11px] text-slate-500 dark:text-slate-400">Sponsored</div></div>
+        </div>
+        <p x-show="p.text" class="px-4 pb-3 text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-line break-words" x-text="p.text"></p>
+        <p x-show="!p.text" class="px-4 pb-3 text-[13px] leading-relaxed italic text-slate-400 dark:text-slate-500">Your primary text appears here. Tell people what you offer and why it matters.</p>
+        <div class="aspect-[1.91/1] bg-slate-100 dark:bg-slate-950 flex items-center justify-center overflow-hidden">
+          <template x-if="img"><img :src="img" alt="" class="w-full h-full object-cover"></template>
+          <template x-if="!img"><div class="text-center text-slate-400 dark:text-slate-600"><i data-lucide="image" class="w-8 h-8 mx-auto"></i><div class="text-[11px] font-semibold mt-1">Image 1200 x 628</div></div></template>
+        </div>
+        <div class="flex items-center justify-between gap-3 p-4 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800">
+          <div class="min-w-0">
+            <div class="text-[10px] uppercase tracking-wide text-slate-400 truncate" x-text="host"></div>
+            <div class="text-[13px] font-extrabold text-slate-900 dark:text-white truncate" x-text="p.headline || 'Your headline'"></div>
+          </div>
+          <span class="shrink-0 px-3.5 py-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold" x-text="p.cta"></span>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm p-5 space-y-3">
+        <h3 class="text-xs font-extrabold text-slate-900 dark:text-white">Summary</h3>
+        <dl class="grid grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800"><dt class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Daily budget</dt><dd class="mt-0.5 text-sm font-black text-slate-900 dark:text-white tabular-nums" x-text="p.budget || '-'"></dd></div>
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800"><dt class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Ages</dt><dd class="mt-0.5 text-sm font-black text-slate-900 dark:text-white tabular-nums" x-text="p.ageMin + ' - ' + p.ageMax"></dd></div>
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800"><dt class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Gender</dt><dd class="mt-0.5 text-sm font-black text-slate-900 dark:text-white" x-text="p.gender"></dd></div>
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800"><dt class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Countries</dt><dd class="mt-0.5 text-sm font-black text-slate-900 dark:text-white truncate" x-text="p.countries || '-'"></dd></div>
+        </dl>
+        <p class="text-[11px] leading-snug text-slate-500 dark:text-slate-400">The preview is an approximation. Meta may crop the image or trim long text differently on each placement.</p>
+      </div>
+    </aside>
+  </form>
+</div>
+
+{% verbatim %}
+<script>
+function adPreview() {
+  return {
+    page: 'Your business', img: '', host: '', objUrl: '',
+    p: { headline: '', text: '', cta: 'Learn more', budget: '', ageMin: '', ageMax: '', gender: 'All', countries: '' },
+    init() {
+      this.page = this.$root.dataset.page || this.page;
+      this.img = this.$root.dataset.img || '';
+      this.$nextTick(() => this.sync());
+      setTimeout(() => this.sync(), 500);
+    },
+    val(name) { const el = document.getElementById('id_' + name); return el ? el.value : ''; },
+    label(name) {
+      const el = document.getElementById('id_' + name);
+      if (!el || !el.options || el.selectedIndex < 0) return '';
+      return el.options[el.selectedIndex].text;
+    },
+    sync() {
+      const cur = (this.val('daily_budget') || '').trim();
+      this.p = {
+        headline: this.val('headline'),
+        text: this.val('primary_text'),
+        cta: this.label('call_to_action') || 'Learn more',
+        budget: cur ? cur + ' / day' : '',
+        ageMin: this.val('age_min'),
+        ageMax: this.val('age_max'),
+        gender: this.label('gender') || 'All',
+        countries: this.val('countries')
+      };
+      try { this.host = new URL(this.val('link_url')).hostname.toUpperCase(); } catch (e) { this.host = (this.val('link_url') || '').toUpperCase(); }
+      const f = document.getElementById('id_image');
+      if (f && f.files && f.files[0]) {
+        if (this.objUrl) URL.revokeObjectURL(this.objUrl);
+        this.objUrl = URL.createObjectURL(f.files[0]);
+        this.img = this.objUrl;
+      }
+    }
+  };
+}
+</script>
+{% endverbatim %}
+{% endblock %}

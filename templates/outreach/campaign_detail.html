@@ -1,0 +1,118 @@
+{% extends 'base/base.html' %}
+
+{% block title %}{{ campaign.name }} — Campaign Review{% endblock %}
+
+{% block content %}
+<div class="space-y-6 w-full" x-data="{ filter: 'all', copied: '' }">
+    <!-- Header Card -->
+    <div class="relative overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-sm">
+        <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-indigo-600 via-violet-500 to-emerald-500"></div>
+        <div class="p-6 sm:p-7 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">{{ campaign.industry_target }}</span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border {% if campaign.status == 'ACTIVE' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25{% elif campaign.status == 'PAUSED' %}bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700{% endif %}"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ campaign.get_status_display }}</span>
+                    </div>
+                    <div class="flex items-center gap-3.5">
+                        <span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="megaphone" class="w-6 h-6"></i></span>
+                        <div class="min-w-0">
+                            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{{ campaign.name }}</h1>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Review the cold pitches, check the personalization, then send and mark each one.</p>
+                        </div>
+                    </div>
+                </div>
+                <a href="{% url 'outreach:campaigns' %}" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition self-start"><i data-lucide="arrow-left" class="w-4 h-4"></i>All Campaigns</a>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Leads</div><div class="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{{ campaign.total_leads_count }}</div></div>
+                <div class="p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40"><div class="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Sent</div><div class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{{ campaign.sent_count }}</div></div>
+                <div class="p-4 rounded-2xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/40"><div class="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">Replies</div><div class="text-2xl font-black text-purple-600 dark:text-purple-400 mt-1 tabular-nums">{{ campaign.replies_count }}</div></div>
+                <div class="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/40"><div class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Interested</div><div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ campaign.interested_count }}</div></div>
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5"><span>Campaign progress</span><span class="tabular-nums">{{ campaign.sent_count }} of {{ campaign.total_leads_count }} sent</span></div>
+                <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-950 overflow-hidden"><div class="h-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-500" style="width: {% widthratio campaign.sent_count campaign.total_leads_count 100 %}%"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Note about the button -->
+    <div class="flex gap-3 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-500/25 text-xs text-amber-900 dark:text-amber-200">
+        <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+        <p class="leading-relaxed"><b>Approve &amp; Mark Sent</b> records the email as sent and moves the lead to <b>Contacted</b>. It does not send the email itself: copy the pitch (or open the lead) and send it, then press the button so the campaign stays accurate.</p>
+    </div>
+
+    <!-- Filter -->
+    <div class="flex items-center gap-2 text-xs font-bold">
+        <button type="button" @click="filter='all'" :class="filter==='all' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-4 py-2 rounded-xl transition">All</button>
+        <button type="button" @click="filter='PREPARED'" :class="filter==='PREPARED' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-4 py-2 rounded-xl transition">Prepared</button>
+        <button type="button" @click="filter='SENT'" :class="filter==='SENT' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-4 py-2 rounded-xl transition">Sent</button>
+    </div>
+
+    <!-- Approval Queue -->
+    <div class="space-y-4">
+        {% for cl in campaign_leads %}
+        <article class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden" x-data="{ expanded: {% if cl.status == 'PREPARED' %}true{% else %}false{% endif %} }" x-show="filter === 'all' || filter === '{{ cl.status }}'">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-5 sm:p-6">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <span class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-black text-lg flex items-center justify-center shrink-0 shadow-md shadow-indigo-600/25">{{ cl.lead.business_name|slice:":1"|upper }}</span>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="{% url 'leads:detail' pk=cl.lead.id %}" class="text-base font-extrabold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition">{{ cl.lead.business_name }}</a>
+                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full border {% if cl.lead.opportunity_score >= 70 %}bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30{% elif cl.lead.opportunity_score >= 40 %}bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/30{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700{% endif %}">Score {{ cl.lead.opportunity_score }}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            {% if cl.lead.email %}<span class="inline-flex items-center gap-1"><i data-lucide="mail" class="w-3 h-3"></i>{{ cl.lead.email }}</span>{% else %}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 font-bold"><i data-lucide="mail-x" class="w-3 h-3"></i>No email on file</span>{% endif %}
+                            {% if cl.lead.city %}<span class="inline-flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i>{{ cl.lead.city }}</span>{% endif %}
+                            {% if cl.sent_at %}<span class="inline-flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i>Marked sent {{ cl.sent_at|date:"d M, H:i" }}</span>{% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <span class="px-3 py-1 rounded-full text-[11px] font-extrabold border {% if cl.status == 'SENT' %}bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/30{% elif cl.status == 'REPLIED' %}bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-200 dark:border-purple-500/30{% elif cl.status == 'INTERESTED' %}bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30{% else %}bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700{% endif %}">{{ cl.get_status_display }}</span>
+
+                    {% if cl.pitch %}
+                    <button type="button" data-subject="{{ cl.pitch.subject }}" data-body="{{ cl.pitch.email_body }}" @click="navigator.clipboard.writeText($el.dataset.subject + '\n\n' + $el.dataset.body).then(() => { copied = '{{ cl.id }}'; setTimeout(() => copied = '', 1800) })" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i><span x-text="copied === '{{ cl.id }}' ? 'Copied' : 'Copy pitch'">Copy pitch</span>
+                    </button>
+                    {% endif %}
+
+                    {% if cl.status == 'PREPARED' %}
+                    <form method="post" action="{% url 'outreach:mark_sent' campaign_id=campaign.id lead_id=cl.lead.id %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition"><i data-lucide="send" class="w-3.5 h-3.5"></i>Approve &amp; Mark Sent</button>
+                    </form>
+                    {% endif %}
+
+                    <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-label="Show or hide the pitch" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition"><i data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200" :class="expanded ? 'rotate-180' : ''"></i></button>
+                </div>
+            </div>
+
+            <!-- Pitch Preview -->
+            <div x-show="expanded" x-cloak x-transition.opacity class="px-5 sm:px-6 pb-6">
+                {% if cl.pitch %}
+                <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200/80 dark:border-slate-800 text-xs">
+                        <span class="text-slate-500 dark:text-slate-400 font-semibold">Subject</span>
+                        <span class="ml-2 text-slate-900 dark:text-white font-extrabold">{{ cl.pitch.subject }}</span>
+                    </div>
+                    <div class="p-5 bg-white dark:bg-slate-950 text-[13px] text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed">{{ cl.pitch.email_body }}</div>
+                </div>
+                {% else %}
+                <div class="text-xs text-slate-500 italic">No pitch generated yet.</div>
+                {% endif %}
+            </div>
+        </article>
+        {% empty %}
+        <div class="text-center py-14 bg-white dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-8">
+            <i data-lucide="inbox" class="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600"></i>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">No leads attached to this campaign.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

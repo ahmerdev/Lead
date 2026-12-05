@@ -1,0 +1,195 @@
+{% extends 'base/base.html' %}
+{% block title %}Auto Lead Agent — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+
+  {# ---------- Page header ---------- #}
+  <div class="relative overflow-hidden p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl">
+    <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-indigo-600 via-violet-500 to-emerald-500"></div>
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div class="min-w-0 max-w-3xl">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+          <i data-lucide="bot" class="w-3 h-3"></i> Automatic lead hunter
+        </span>
+        <h1 class="flex items-center gap-3 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-2.5"><span class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="bot" class="w-6 h-6"></i></span>Auto Lead Agent</h1>
+        <p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400 mt-1.5">Browses <b>Google Maps</b> by itself, checks every business's website, and keeps only the <b>proper leads</b>: businesses that need a <b>website, redesign, SEO, marketing or software</b> — and, if you want, <b>agencies</b>. Each lead comes with the missing pieces, a pitch angle, phone / WhatsApp and (when the site shows it) an email. Duplicates are skipped.</p>
+      </div>
+      <div class="grid grid-cols-3 gap-3 shrink-0 lg:w-[22rem]">
+        <div class="px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800">
+          <div class="text-2xl font-black text-slate-900 dark:text-white tabular-nums leading-none">{{ agents|length }}</div>
+          <div class="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Agents</div>
+        </div>
+        <div class="px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800">
+          <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums leading-none">{{ active_count }}</div>
+          <div class="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active</div>
+        </div>
+        <div class="px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800">
+          <div class="text-2xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums leading-none">{{ lead_total }}</div>
+          <div class="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Leads found</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if not playwright_ok %}
+  {% if request.user.is_superuser %}
+  <div class="p-5 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs">
+    <b>One-time server setup needed (only admins see this).</b> The agent drives a real browser. On the server, in the project folder run:
+    <code class="block mt-2 px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono text-[11px]">pip install playwright<br>playwright install chromium</code>
+    Then (optional, helps avoid Google's human checks) sign in once: <code class="font-mono">python manage.py maps_login</code>
+  </div>
+  {% else %}
+  <div class="p-5 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-3">
+    <i data-lucide="clock" class="w-4 h-4 mt-0.5 shrink-0"></i>
+    <span><b>The Maps agent is not available on this server yet.</b> You can set up your agents now, but they will not run until it is switched on. Meanwhile, use <a class="font-bold underline" href="{% url 'leads:find_leads' %}">Worldwide Lead Search</a> or the <a class="font-bold underline" href="{% url 'leads:gap_finder' %}">Website Gap Finder</a> to find clients.</span>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {# ---------- New agent (collapsed once you have one) ---------- #}
+  <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm" x-data="{ open: {{ agents|yesno:'false,true' }} }">
+    <form method="post" action="{% url 'autoleads:agent_create' %}">
+      {% csrf_token %}
+      <button type="button" @click="open = !open" class="w-full flex items-center justify-between gap-4 px-6 sm:px-7 py-5 text-left rounded-3xl">
+        <span class="flex items-center gap-3.5 min-w-0">
+          <span class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          <span class="min-w-0"><span class="block text-base font-extrabold text-slate-900 dark:text-white">New agent</span><span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">Set it up once — it keeps hunting leads on its own.</span></span>
+        </span>
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 shrink-0"><span x-text="open ? 'Hide' : 'Set up'"></span><svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+      </button>
+      <div x-show="open" x-cloak class="ala-body border-t border-slate-100 dark:border-slate-800">
+        <div class="px-6 sm:px-7 py-6">
+          {% include 'autoleads/_agent_fields.html' %}
+        </div>
+        <div class="px-6 sm:px-7 py-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Leads are saved to your list. Nothing is emailed until you approve it.</p>
+          <button type="submit" class="inline-flex items-center justify-center gap-2 h-11 px-8 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/25 transition">
+            <i data-lucide="bot" class="w-4 h-4"></i> Create agent
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  {# ---------- Your agents ---------- #}
+  <div id="ala-agents" data-running="{% if running %}1{% else %}0{% endif %}" class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Your agents <span class="text-slate-400 font-bold">({{ agents|length }})</span></h2>
+      {% if running %}<span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-300"><span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span> Running — updates by itself</span>{% endif %}
+    </div>
+    {% if agents %}
+    <div class="space-y-3">
+      {% for a in agents %}
+      <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/30 {% if not a.is_active %}opacity-70{% endif %}">
+        <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div class="min-w-0 flex-1 basis-64">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-slate-900 dark:text-white text-sm truncate">{{ a.name }}</span>
+              {% if a.is_running %}<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 animate-pulse">running…</span>
+              {% elif not a.is_active %}<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/10 text-slate-500">paused</span>
+              {% else %}<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">active</span>{% endif %}
+            </div>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-600 dark:text-slate-300"><i data-lucide="map-pin" class="w-3 h-3"></i>{{ a.city }}, {{ a.country }}</span>
+              <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-600 dark:text-slate-300"><i data-lucide="repeat" class="w-3 h-3"></i>{{ a.get_run_every_hours_display }}</span>
+              <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-600 dark:text-slate-300"><i data-lucide="target" class="w-3 h-3"></i>{{ a.per_run }} per run · gap ≥ {{ a.min_gap }}{% if a.min_reviews %} · {{ a.min_reviews }}+ reviews{% endif %}{% if a.min_rating|floatformat:1 != "0.0" %} · {{ a.min_rating }}★+{% endif %}</span>
+            </div>
+            <div class="mt-2 text-[11px] leading-snug text-slate-500 dark:text-slate-400"><span class="font-semibold text-slate-600 dark:text-slate-300">{{ a.get_mode_display }}</span> · {{ a.keyword_list|join:", " }}</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <form method="post" action="{% url 'autoleads:agent_action' a.pk %}">{% csrf_token %}<input type="hidden" name="action" value="run">
+              <button class="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-extrabold transition disabled:opacity-50 disabled:cursor-not-allowed" {% if a.is_running %}disabled{% endif %}><i data-lucide="play" class="w-3.5 h-3.5"></i>Run now</button></form>
+            <a href="{% url 'autoleads:agent_edit' a.pk %}" class="inline-flex items-center h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition">Edit</a>
+            <form method="post" action="{% url 'autoleads:agent_action' a.pk %}">{% csrf_token %}<input type="hidden" name="action" value="toggle">
+              <button class="inline-flex items-center h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition">{% if a.is_active %}Pause{% else %}Resume{% endif %}</button></form>
+            <form method="post" action="{% url 'autoleads:agent_action' a.pk %}" onsubmit="return confirm('Delete this agent? Leads it found are kept.')">{% csrf_token %}<input type="hidden" name="action" value="delete">
+              <button class="inline-flex items-center h-9 px-3.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-[11px] font-bold transition">Delete</button></form>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+          {% if a.last_run_at %}Last run {{ a.last_run_at|timesince }} ago: <b>{{ a.last_found }}</b> new · total <b>{{ a.total_found }}</b>{% else %}<span class="text-slate-400">Never run yet</span>{% endif %}
+          {% if a.last_error %}<div class="text-rose-500 mt-1">{{ a.last_error }}</div>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="py-10 text-center text-slate-500 dark:text-slate-400"><i data-lucide="bot" class="w-8 h-8 mx-auto mb-2 opacity-50"></i><p class="text-sm font-semibold">No agent yet.</p><p class="text-xs mt-1">Fill the form (pick a preset like “Restaurants &amp; cafes”) and press Create agent.</p></div>
+    {% endif %}
+  </div>
+
+  {# ---------- Recent runs ---------- #}
+  <div id="ala-runs" class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+    <h2 class="text-base font-extrabold text-slate-900 dark:text-white mb-3">Recent runs</h2>
+    {% if runs %}
+    <div class="overflow-x-auto -mx-2"><table class="w-full text-left text-xs">
+      <thead class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400"><tr>
+        <th class="py-2.5 px-2 font-bold">Agent</th><th class="py-2.5 px-2 font-bold">When</th><th class="py-2.5 px-2 font-bold">Status</th>
+        <th class="py-2.5 px-2 font-bold text-right">Read</th><th class="py-2.5 px-2 font-bold text-right">Saved</th><th class="py-2.5 px-2 font-bold text-right">Dup.</th><th class="py-2.5 px-2 font-bold text-right">Skipped</th></tr></thead>
+      <tbody>{% for r in runs %}
+        <tr class="border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
+          <td class="py-3 px-2"><a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'autoleads:run_detail' r.pk %}">{{ r.agent.name }}</a></td>
+          <td class="py-3 px-2 text-slate-500 whitespace-nowrap">{{ r.started_at|timesince }} ago</td>
+          <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-full font-bold {% if r.status == 'DONE' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400{% elif r.status == 'FAILED' %}bg-rose-500/10 text-rose-600 dark:text-rose-400{% else %}bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 animate-pulse{% endif %}">{{ r.get_status_display }}</span></td>
+          <td class="py-3 px-2 text-right tabular-nums">{{ r.scraped }}</td><td class="py-3 px-2 text-right tabular-nums font-extrabold text-slate-900 dark:text-white">{{ r.saved }}</td><td class="py-3 px-2 text-right tabular-nums">{{ r.duplicates }}</td><td class="py-3 px-2 text-right tabular-nums">{{ r.skipped }}</td>
+        </tr>{% endfor %}</tbody></table></div>
+    {% else %}
+    <p class="py-6 text-center text-xs text-slate-500 dark:text-slate-400">No runs yet. Press “Run now” on an agent.</p>
+    {% endif %}
+  </div>
+
+  {# ---------- Leads found ---------- #}
+  <div id="ala-leads" class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Leads found by the agent <span class="text-slate-400 font-bold">({{ lead_total }})</span></h2>
+      <a href="{% url 'leads:list' %}" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Open all leads →</a>
+    </div>
+    {% if leads %}
+    <div class="overflow-x-auto -mx-2"><table class="w-full text-left text-xs">
+      <thead class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400"><tr>
+        <th class="py-2.5 px-2 font-bold">Business</th><th class="py-2.5 px-2 font-bold">Score</th><th class="py-2.5 px-2 font-bold">Gap</th><th class="py-2.5 px-2 font-bold">Needs</th><th class="py-2.5 px-2 font-bold">Contact</th></tr></thead>
+      <tbody>{% for l in leads %}
+        <tr class="border-t border-slate-100 dark:border-slate-800 align-top hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
+          <td class="py-3 px-2"><a class="font-extrabold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400" href="{% url 'leads:detail' l.pk %}">{{ l.business_name }}</a>
+            <div class="text-[11px] text-slate-500 mt-0.5">{{ l.city }}{% if l.city %} · {% endif %}{{ l.get_industry_display }}{% if not l.website %} · <span class="text-rose-500 font-bold">no website</span>{% endif %}</div></td>
+          <td class="py-3 px-2 font-extrabold text-slate-900 dark:text-white tabular-nums">{{ l.opportunity_score }}</td>
+          <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-full font-extrabold tabular-nums {% if l.gap_score >= 60 %}bg-rose-500/10 text-rose-600 dark:text-rose-400{% elif l.gap_score >= 30 %}bg-amber-500/10 text-amber-600 dark:text-amber-400{% else %}bg-slate-500/10 text-slate-500{% endif %}">{{ l.gap_score }}</span></td>
+          <td class="py-3 px-2 max-w-[20rem]">{% for t in l.gap_service_labels|slice:":4" %}<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold">{{ t }}</span>{% empty %}<span class="text-[10px] text-slate-400">agency prospect</span>{% endfor %}</td>
+          <td class="py-3 px-2 whitespace-nowrap">{% if l.whatsapp_digits %}<a href="https://wa.me/{{ l.whatsapp_digits }}" target="_blank" rel="noopener" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold hover:bg-emerald-500/20 transition">WhatsApp</a>{% endif %}{% if l.email %} <a href="mailto:{{ l.email }}" class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Email</a>{% endif %}</td>
+        </tr>{% endfor %}</tbody></table></div>
+    {% else %}
+    <div class="py-10 text-center text-slate-500 dark:text-slate-400"><i data-lucide="target" class="w-8 h-8 mx-auto mb-2 opacity-50"></i><p class="text-sm font-semibold">No leads from the agent yet.</p><p class="text-xs mt-1">Create an agent and press “Run now”.</p></div>
+    {% endif %}
+    <p class="mt-4 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">Honest notes: needs are measured from the real website (HTTPS, mobile, SEO tags, analytics ...) — not guessed. Size is estimated from Google review counts, not revenue. Reading Google Maps automatically is against Google's terms, so keep volumes small. Check cold-email rules in each country before emailing.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* While an agent is running, refresh the agents / runs / leads blocks in place (no full page reload, so the form,
+   the sidebar and anything you are typing stay exactly as they are). */
+(function () {
+  var IDS = ['ala-agents', 'ala-runs', 'ala-leads'];
+  function running() { var el = document.getElementById('ala-agents'); return !!el && el.getAttribute('data-running') === '1'; }
+  function tick() {
+    if (document.hidden) { setTimeout(tick, 5000); return; }
+    fetch((window.__lrHostUrl || window.location.pathname).split('?')[0], { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) {
+        if (!html) return;
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        if (!doc.getElementById('ala-agents')) return;
+        IDS.forEach(function (id) {
+          var cur = document.getElementById(id), next = doc.getElementById(id);
+          if (cur && next) cur.replaceWith(document.importNode(next, true));
+        });
+        if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+      })
+      .catch(function () {})
+      .then(function () { if (running()) setTimeout(tick, 5000); });
+  }
+  if (running()) setTimeout(tick, 5000);
+})();
+</script>
+{% endblock %}

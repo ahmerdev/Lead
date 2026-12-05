@@ -1,0 +1,26 @@
+<div class="tilt-wrap">
+  <article class="tilt d-flex flex-column" data-tilt="8">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3 z1">
+      <div class="ico mb-0"><i class="bi {{ s.icon }}"></i></div>
+      {% if featured %}<span class="bento-badge"><i class="bi bi-stars"></i>Primary Discipline</span>{% elif s.starting_price %}<span class="chip">{{ s.starting_price }}</span>{% endif %}
+    </div>
+    <h3 class="z2 mb-2">{{ s.title }}</h3>
+    <p class="z2 {% if not s.feature_list %}mb-4{% else %}mb-3{% endif %}">{{ s.short_description }}</p>
+    {% if s.feature_list %}
+    <ul class="bento-deliverables z2">
+      {% for feat in s.feature_list|slice:":4" %}<li><i class="bi bi-check2-circle"></i><span>{{ feat }}</span></li>{% endfor %}
+    </ul>
+    {% endif %}
+    <div class="mt-auto pt-2 d-flex flex-wrap align-items-center justify-content-between gap-2 z2 position-relative" style="z-index:3">
+      {% if featured %}
+      <a class="btn btn-brand btn-sm btn-sheen" href="{% url 'site:contact' slug %}?service={{ s.slug }}">Inquire About This Service</a>
+      {% elif s.starting_price %}
+      <span class="chip">{{ s.starting_price }}</span>
+      {% else %}
+      <span></span>
+      {% endif %}
+      <a class="more-link" href="{% url 'site:service' slug s.slug %}">Learn more <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <a class="stretched" href="{% url 'site:service' slug s.slug %}" aria-label="{{ s.title }}"></a>
+  </article>
+</div>

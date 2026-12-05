@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Database
+*.sqlite3
+db.sqlite3
+
+# Media & Static
+media/
+staticfiles/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Browser sessions (Google sign-in cookies of the Auto Lead Agent) - never commit
+.browser_profile/
+
+# Logs and local tool output
+logs/
+Claude outputs/
+
+# Project archives (these can contain .env, the database and browser sessions)
+*.zip
+
+# Phase 1 safety backup (local only)
+_backup_phase1/
+_backup_phase2a/

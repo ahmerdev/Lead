@@ -1,0 +1,16 @@
+{# One titled card of fields. Use: {% include 'website_admin/_section.html' with sec=sec %} #}
+<section class="lr-card">
+  <header class="lr-card-head">
+    <span class="lr-card-ico"><i data-lucide="{{ sec.icon }}" class="w-4 h-4"></i></span>
+    <div class="min-w-0"><h2 class="lr-card-title">{{ sec.title }}</h2>{% if sec.note %}<p class="lr-card-note">{{ sec.note }}</p>{% endif %}</div>
+  </header>
+  <div class="lr-card-body">
+    <div class="{% if sec.cols == 2 %}grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5{% else %}space-y-5{% endif %}">
+      {% for field in sec.fields %}
+      <div class="min-w-0 {% if sec.cols == 2 %}{% if field.name in sec.wide or field.widget_type == 'textarea' or field.field.widget.is_rich %}sm:col-span-2{% endif %}{% endif %}">
+        {% include 'website_admin/_f.html' with field=field %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>

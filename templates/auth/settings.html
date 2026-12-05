@@ -1,0 +1,1173 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Settings — LeadRadar AI{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+{% with act="bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/25" idle="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60" %}
+<div class="w-full space-y-6">
+    <div>
+        <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="settings" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Settings &amp; Preferences</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Connect your email, WhatsApp and social media accounts, brand your public portfolio, and style the dashboard itself.</p></div></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[16.5rem_minmax(0,1fr)] gap-6 items-start">
+        <!-- Tab menu -->
+        <nav class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-2.5 lg:sticky lg:top-2 flex lg:block gap-1.5 overflow-x-auto lg:overflow-visible lg:space-y-1">
+            {% with t=tab %}
+            <a href="?tab=profile" class="shrink-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'profile' %}{{ act }}{% else %}{{ idle }}{% endif %}">
+                <i data-lucide="user" class="w-4 h-4"></i> <span class="whitespace-nowrap">My Profile</span>
+            </a>
+            <a href="?tab=email" class="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'email' %}{{ act }}{% else %}{{ idle }}{% endif %}">
+                <span class="flex items-center gap-3"><i data-lucide="mail" class="w-4 h-4"></i> <span class="whitespace-nowrap">Email &amp; Domain</span></span>
+                {% if settings_obj.smtp_ready %}<span class="w-2 h-2 rounded-full bg-emerald-400"></span>{% else %}<span class="w-2 h-2 rounded-full bg-amber-400"></span>{% endif %}
+            </a>
+            <a href="?tab=whatsapp" class="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'whatsapp' %}{{ act }}{% else %}{{ idle }}{% endif %}">
+                <span class="flex items-center gap-3"><i data-lucide="message-circle" class="w-4 h-4"></i> <span class="whitespace-nowrap">WhatsApp</span></span>
+                {% if settings_obj.whatsapp_number %}<span class="w-2 h-2 rounded-full bg-emerald-400"></span>{% else %}<span class="w-2 h-2 rounded-full bg-amber-400"></span>{% endif %}
+            </a>
+            <a href="?tab=social" class="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'social' %}{{ act }}{% else %}{{ idle }}{% endif %}">
+                <span class="flex items-center gap-3"><i data-lucide="share-2" class="w-4 h-4"></i> <span class="whitespace-nowrap">Social Media</span></span>
+                {% if social_conn.ready_for_posts %}<span class="w-2 h-2 rounded-full bg-emerald-400"></span>{% else %}<span class="w-2 h-2 rounded-full bg-amber-400"></span>{% endif %}
+            </a>
+            <a href="?tab=api" class="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'api' %}{{ act }}{% else %}{{ idle }}{% endif %}">
+                <span class="flex items-center gap-3"><i data-lucide="key-round" class="w-4 h-4"></i> <span class="whitespace-nowrap">AI Connection</span></span>
+                {% if settings_obj.anthropic_api_key_enc or settings_obj.openai_api_key_enc or settings_obj.gemini_api_key_enc %}<span class="w-2 h-2 rounded-full bg-emerald-400"></span>{% else %}<span class="w-2 h-2 rounded-full bg-amber-400"></span>{% endif %}
+            </a>
+            <a href="?tab=agency" class="shrink-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'agency' %}{{ act }}{% else %}{{ idle }}{% endif %}">
+                <i data-lucide="palette" class="w-4 h-4"></i> <span class="whitespace-nowrap">Portfolio Branding</span>
+            </a>
+            <a href="?tab=tool" class="shrink-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'tool' %}{{ act }}{% else %}{{ idle }}{% endif %}">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> <span class="whitespace-nowrap">Tool Branding</span>
+            </a>
+            <a href="?tab=security" class="shrink-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'security' %}{{ act }}{% else %}{{ idle }}{% endif %}">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span class="whitespace-nowrap">Password</span>
+            </a>
+            {% if user.is_superuser %}
+            <a href="?tab=backup" class="shrink-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'backup' %}{{ act }}{% else %}{{ idle }}{% endif %}">
+                <i data-lucide="database-backup" class="w-4 h-4"></i> <span class="whitespace-nowrap">Database Backup</span>
+            </a>
+            {% endif %}
+            {% endwith %}
+        </nav>
+
+        <!-- Tab content -->
+        <div class="min-w-0 space-y-6">
+
+            {% if tab == 'profile' %}
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-5">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="user" class="w-5 h-5"></i></div>
+                        <div class="min-w-0">
+                            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Personal details</h2>
+                            <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Your name and contact details. Your login email cannot be changed here.</p>
+                        </div>
+                    </div>
+                </div>
+                <form method="POST" action="{% url 'accounts:settings' %}" class="space-y-4 max-w-2xl">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="profile">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Login email</label>
+                        <input type="text" value="{{ user.email }}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 text-slate-500 text-sm cursor-not-allowed">
+                    </div>
+                    {% include 'auth/_form_fields.html' with form=profile_form %}
+                    <button type="submit" class="px-6 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md transition">Save changes</button>
+                </form>
+            </div>
+            {% if workspace %}
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 text-sm text-slate-700 dark:text-slate-300 space-y-2">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-extrabold text-slate-900 dark:text-white">Workspace</h3>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">{{ workspace.get_plan_display }}</span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">{{ workspace.name }}</p>
+            </div>
+            {% endif %}
+            {% endif %}
+
+            {% if tab == 'email' %}
+            <div x-data="emailSetup()" data-mailbox="{{ settings_obj.from_email|default:settings_obj.smtp_username }}" class="grid grid-cols-1 2xl:grid-cols-3 gap-6 items-start">
+                <div class="2xl:col-span-2 space-y-6 min-w-0">
+
+                    <!-- Status -->
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-4">
+                        <div class="flex items-start justify-between gap-4">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="mail" class="w-5 h-5"></i></div>
+                        <div class="min-w-0">
+                            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Send emails from your own mailbox</h2>
+                            <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Pitches, proposals and marketing campaigns go out from your address, so clients see your name and their replies land in your inbox.</p>
+                        </div>
+                    </div>
+                    {% if settings_obj.smtp_ready %}<span class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Connected</span>{% else %}<span class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/25"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Not set up</span>{% endif %}
+                </div>
+                        <div class="px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+                            <span class="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px] mr-2">Clients will see</span>
+                            <span class="font-semibold text-slate-900 dark:text-white" x-text="fromPreview()"></span>
+                        </div>
+                        {% if not settings_obj.smtp_ready %}<p class="text-xs text-amber-700 dark:text-amber-300">Not set up yet. Pick your provider below, then add your mailbox password.</p>{% endif %}
+                    </div>
+
+                    <!-- 1. Provider -->
+                    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-5">
+                        <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center shrink-0">1</span>
+                        <div><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Choose your email provider</h3><p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">One click fills the server details for you.</p></div>
+                    </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                            <template x-for="p in providers" :key="p.key">
+                                <button type="button" @click="apply(p.key)"
+                                        class="flex items-center gap-2.5 px-3.5 py-3 rounded-2xl border text-left transition"
+                                        :class="prov === p.key ? 'border-indigo-500 bg-indigo-500/10 ring-2 ring-indigo-500/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/40 hover:border-indigo-400'">
+                                    <span class="w-8 h-8 rounded-xl text-white text-xs font-black flex items-center justify-center shrink-0" :style="'background:' + p.color" x-text="p.label.charAt(0)"></span>
+                                    <span class="min-w-0"><span class="block text-xs font-extrabold text-slate-900 dark:text-white truncate" x-text="p.label"></span><span class="block text-[10px] text-slate-500 dark:text-slate-400 truncate" x-text="p.sub"></span></span>
+                                </button>
+                            </template>
+                        </div>
+                        <p x-show="note" x-cloak class="px-4 py-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-800 dark:text-indigo-200" x-text="note"></p>
+
+                        <!-- Domain email -->
+                        <div class="p-5 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-violet-500/10 border border-indigo-500/25 space-y-3">
+                            <div class="flex items-center gap-2"><i data-lucide="globe" class="w-4 h-4 text-indigo-500"></i><h4 class="text-sm font-extrabold text-slate-900 dark:text-white">Use email on your own domain</h4></div>
+                            <p class="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">For addresses like <b>info@yourdomain.com</b>. Type the mailbox, say where the email is hosted, and the server, port and security are filled for you.</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Your mailbox</label>
+                                    <input type="email" x-model="mailbox" placeholder="info@yourdomain.com" autocomplete="off" class="w-full h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Where is the email hosted?</label>
+                                    <select x-model="domProv" class="w-full h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition">
+                                        <template x-for="d in domainProviders" :key="d.key"><option :value="d.key" x-text="d.label"></option></template>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="button" @click="applyDomain()" class="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-extrabold shadow-md shadow-indigo-600/25 transition"><i data-lucide="wand-2" class="w-4 h-4"></i>Fill the settings below</button>
+                        </div>
+                    </section>
+
+                    <form method="POST" action="{% url 'accounts:settings' %}" class="space-y-6">
+                        {% csrf_token %}
+                        <input type="hidden" name="section" value="email">
+                        {% if email_form.non_field_errors %}<div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200">{% for e in email_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+
+                        <!-- 2. Server -->
+                        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-5">
+                            <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center shrink-0">2</span>
+                        <div><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Mail server</h3><p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">These come from your provider. Ports 465 = SSL, 587 = STARTTLS.</p></div>
+                    </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div class="sm:col-span-3">{% include 'auth/_field.html' with field=email_form.smtp_host %}</div>
+                                <div>{% include 'auth/_field.html' with field=email_form.smtp_port %}</div>
+                                <div class="sm:col-span-2">{% include 'auth/_field.html' with field=email_form.smtp_security %}</div>
+                                <div class="sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>{% include 'auth/_field.html' with field=email_form.smtp_username %}</div>
+                                    <div>{% include 'auth/_field.html' with field=email_form.smtp_password %}</div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 3. Sender -->
+                        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-5">
+                            <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center shrink-0">3</span>
+                        <div><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Sender details</h3><p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">What your clients see in their inbox.</p></div>
+                    </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>{% include 'auth/_field.html' with field=email_form.from_name %}</div>
+                                <div>{% include 'auth/_field.html' with field=email_form.from_email %}</div>
+                                <div class="sm:col-span-2">{% include 'auth/_field.html' with field=email_form.reply_to %}</div>
+                            </div>
+                        </section>
+
+                        <!-- 4. Extras -->
+                        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-5">
+                            <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center shrink-0">4</span>
+                        <div><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Signature, opt-out line and address</h3><p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Added to your emails automatically.</p></div>
+                    </div>
+                            <div class="space-y-4">
+                                {% include 'auth/_field.html' with field=email_form.email_signature %}
+                                {% include 'auth/_field.html' with field=email_form.email_footer %}
+                                {% include 'auth/_field.html' with field=email_form.postal_address %}
+                            </div>
+                            <div class="flex flex-col lg:flex-row lg:items-end gap-4 pt-5 border-t border-slate-100 dark:border-slate-800">
+                                <div class="flex-1">
+                                    <label for="test_to" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Send the test email to</label>
+                                    <input id="test_to" type="email" name="test_to" placeholder="{{ user.email }}" class="w-full h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition">
+                                </div>
+                                <div class="flex flex-wrap gap-3">
+                                    <button type="submit" class="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-sm transition">Save</button>
+                                    <button type="submit" name="send_test" value="1" class="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-sm shadow-md shadow-indigo-600/25 transition"><i data-lucide="send" class="w-4 h-4"></i>Save &amp; send test email</button>
+                                </div>
+                            </div>
+                        </section>
+                    </form>
+                </div>
+
+                <!-- Guide -->
+                <aside class="space-y-6 2xl:sticky 2xl:top-2">
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 space-y-4">
+                        <div class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Make your emails reach the inbox</h3></div>
+                        <template x-if="!domain"><p class="text-xs text-slate-500 dark:text-slate-400">Type your mailbox (for example info@yourdomain.com) and the DNS records for your domain appear here.</p></template>
+                        <template x-if="domain">
+                            <div class="space-y-3">
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Add these in the DNS settings of <b class="text-slate-800 dark:text-slate-200" x-text="domain"></b> (your domain registrar or hosting panel). Without them, mail from your own domain often lands in spam.</p>
+                                <template x-for="r in records()" :key="r.name">
+                                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-[11px] font-extrabold text-slate-900 dark:text-white" x-text="r.title"></span>
+                                            <button type="button" x-show="r.value" @click="copy(r.value)" class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700">Copy</button>
+                                        </div>
+                                        <div class="text-[10px] text-slate-500 dark:text-slate-400">TXT record, name: <code class="font-mono text-slate-700 dark:text-slate-200" x-text="r.name"></code></div>
+                                        <code x-show="r.value" class="block text-[10px] leading-snug font-mono break-all text-slate-700 dark:text-slate-200" x-text="r.value"></code>
+                                        <p class="text-[10px] leading-snug text-slate-500 dark:text-slate-400" x-text="r.help"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 space-y-2.5">
+                        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Good to know</h3>
+                        <ul class="space-y-2 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300 list-disc pl-4">
+                            <li>Gmail and Outlook need an <b>App Password</b>, not your normal password.</li>
+                            <li>For a domain mailbox, use the password you set when you created that email account (cPanel, Hostinger, GoDaddy and so on).</li>
+                            <li>Hosting mailboxes often limit sending to a few hundred emails per hour. Keep the campaign daily limit low at first.</li>
+                            <li>The sender email should be the same mailbox (or on the same domain) as the username.</li>
+                        </ul>
+                    </div>
+                </aside>
+            </div>
+            {% endif %}
+
+            {% if tab == 'whatsapp' %}
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-5">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="message-circle" class="w-5 h-5"></i></div>
+                        <div class="min-w-0">
+                            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Your WhatsApp number</h2>
+                            <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Used on your public portfolio and proposal links so clients can open a chat with you in one click. The last field sets the number behind the sidebar Help Center button.</p>
+                        </div>
+                    </div>
+                </div>
+                <form method="POST" action="{% url 'accounts:settings' %}" class="space-y-5">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="whatsapp">
+                    {% if whatsapp_form.non_field_errors %}<div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200">{% for e in whatsapp_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>{% include 'auth/_field.html' with field=whatsapp_form.whatsapp_number %}</div>
+                        <div>{% include 'auth/_field.html' with field=whatsapp_form.default_country_code %}</div>
+                        <div class="sm:col-span-2">{% include 'auth/_field.html' with field=whatsapp_form.whatsapp_default_message %}</div>
+                        <div class="sm:col-span-2">{% include 'auth/_field.html' with field=whatsapp_form.help_whatsapp_number %}</div>
+                    </div>
+                    <button type="submit" class="px-7 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md transition">Save</button>
+                </form>
+            </div>
+            {% endif %}
+
+            {% if tab == 'social' %}
+            <div class="space-y-6">
+                <!-- Header + status tiles -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="share-2" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Social Media Connections</h2>
+                                <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Connect your own Facebook Page, Instagram business account and Meta ad account once. After that you write, schedule and publish from <b>Social &amp; Ads</b>. Everything runs through one Meta access token that you control.</p>
+                            </div>
+                        </div>
+                        <a href="{% url 'social:posts' %}" class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition"><i data-lucide="megaphone" class="w-4 h-4"></i>Open Social &amp; Ads</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" data-stagger>
+                        {% with c=social_conn %}
+                        <div class="rounded-2xl border p-4 {% if c.ready_for_posts %}border-emerald-500/30 bg-emerald-500/5{% else %}border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950{% endif %}">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white"><i data-lucide="facebook" class="w-4 h-4 text-indigo-500"></i>Facebook Page</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {% if c.ready_for_posts %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-300{% else %}bg-amber-500/15 text-amber-600 dark:text-amber-300{% endif %}">{% if c.ready_for_posts %}Connected{% else %}Not connected{% endif %}</span>
+                            </div>
+                            <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{% if c.ready_for_posts %}{% if c.page_name %}{{ c.page_name }} · {% endif %}Page ID {{ c.page_id }}{% else %}Needs a Page ID and an access token.{% endif %}</p>
+                        </div>
+                        <div class="rounded-2xl border p-4 {% if c.ready_for_instagram %}border-emerald-500/30 bg-emerald-500/5{% else %}border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950{% endif %}">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white"><i data-lucide="instagram" class="w-4 h-4 text-pink-500"></i>Instagram</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {% if c.ready_for_instagram %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-300{% else %}bg-slate-500/15 text-slate-500{% endif %}">{% if c.ready_for_instagram %}Connected{% else %}Optional{% endif %}</span>
+                            </div>
+                            <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{% if c.ready_for_instagram %}Business account ID {{ c.ig_user_id }}{% else %}Add the Instagram business account ID to post to Instagram.{% endif %}</p>
+                        </div>
+                        <div class="rounded-2xl border p-4 {% if c.ready_for_ads %}border-emerald-500/30 bg-emerald-500/5{% else %}border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950{% endif %}">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white"><i data-lucide="megaphone" class="w-4 h-4 text-violet-500"></i>Meta Ads</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {% if c.ready_for_ads %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-300{% else %}bg-slate-500/15 text-slate-500{% endif %}">{% if c.ready_for_ads %}Connected{% else %}Optional{% endif %}</span>
+                            </div>
+                            <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{% if c.ready_for_ads %}Ad account {{ c.ad_account_id }}{% else %}Add an ad account ID (act_...) to run ads.{% endif %}</p>
+                        </div>
+                        {% endwith %}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 2xl:grid-cols-3 gap-6 items-start">
+                    <!-- Connection form -->
+                    <div class="2xl:col-span-2 space-y-4">
+                        <form method="POST" action="{% url 'accounts:settings' %}?tab=social" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-5">
+                            {% csrf_token %}
+                            <input type="hidden" name="section" value="social">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Your Meta details</h3>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Only the Facebook Page ID and the access token are required. Add the other two when you want Instagram or ads.</p>
+                            </div>
+                            {% if social_form.non_field_errors %}<div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200">{% for e in social_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>{% include 'auth/_field.html' with field=social_form.page_id %}</div>
+                                <div>{% include 'auth/_field.html' with field=social_form.ig_user_id %}</div>
+                                <div class="sm:col-span-2">{% include 'auth/_field.html' with field=social_form.ad_account_id %}</div>
+                                <div class="sm:col-span-2">{% include 'auth/_field.html' with field=social_form.access_token %}</div>
+                            </div>
+                            {% if social_conn.access_token_enc %}<p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5"></i>An access token is saved (stored encrypted, never shown again). Leave the field empty to keep it.</p>{% endif %}
+                            <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+                                <button name="action" value="save" class="px-6 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md transition">Save</button>
+                                <button name="action" value="test" class="px-5 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition">Save &amp; test connection</button>
+                            </div>
+                            {% if social_checks %}
+                            <ul class="space-y-1.5 text-xs rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4">
+                                {% for label, ok, msg in social_checks %}<li class="{% if ok %}text-emerald-600 dark:text-emerald-400{% else %}text-rose-600 dark:text-rose-400{% endif %} font-semibold">{% if ok %}OK{% else %}Problem{% endif %} · {{ label }}: <span class="font-normal">{{ msg }}</span></li>{% endfor %}
+                            </ul>
+                            {% elif social_conn.last_checked_at %}
+                            <p class="text-[11px] text-slate-500">Last test {{ social_conn.last_checked_at|date:"d M H:i" }}: {% if social_conn.last_check_ok %}all OK{% else %}had problems{% endif %}. {{ social_conn.last_check_message }}</p>
+                            {% endif %}
+                        </form>
+
+                        {% if social_conn.access_token_enc %}
+                        <form method="POST" action="{% url 'accounts:settings' %}?tab=social" onsubmit="return confirm('Remove the saved access token? Posting and ads stop until you connect again.')" class="bg-white dark:bg-slate-900 border border-rose-500/20 rounded-3xl shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            {% csrf_token %}
+                            <input type="hidden" name="section" value="social">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Disconnect</h3>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Removes the saved token from LeadRadar. Existing posts on Facebook and Instagram are not touched.</p>
+                            </div>
+                            <button name="action" value="disconnect" class="shrink-0 px-5 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-300 font-bold text-xs border border-rose-500/30 hover:bg-rose-500/20 transition">Disconnect Meta</button>
+                        </form>
+                        {% endif %}
+                    </div>
+
+                    <!-- Step by step guide -->
+                    <aside class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 space-y-4" x-data="{ open: 1 }">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">How to connect, step by step</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Takes about 10 minutes the first time. Meta sometimes renames menus, so use the names as a guide.</p>
+                        </div>
+                        {% with btn="w-full flex items-center justify-between gap-3 text-left text-xs font-bold text-slate-800 dark:text-slate-100" body="mt-2 pl-8 space-y-1.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300" num="w-6 h-6 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-[11px] font-black shrink-0" %}
+                        <div class="space-y-3">
+                            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+                                <button type="button" @click="open = open === 1 ? 0 : 1" class="{{ btn }}"><span class="flex items-center gap-2"><span class="{{ num }}">1</span>Create a Meta app</span><i data-lucide="chevron-down" class="w-4 h-4 transition" :class="open === 1 ? 'rotate-180' : ''"></i></button>
+                                <div x-show="open === 1" x-transition.opacity.duration.200ms x-cloak class="{{ body }}">
+                                    <p>Go to <b>developers.facebook.com</b>, sign in with the Facebook account that manages your Page, then choose <b>My Apps &rarr; Create App</b>. Pick the <b>Business</b> type and give it any name.</p>
+                                    <p>You can stay in <b>Development mode</b>. That is enough for a Page you own yourself.</p>
+                                </div>
+                            </div>
+                            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+                                <button type="button" @click="open = open === 2 ? 0 : 2" class="{{ btn }}"><span class="flex items-center gap-2"><span class="{{ num }}">2</span>Get your Page access token</span><i data-lucide="chevron-down" class="w-4 h-4 transition" :class="open === 2 ? 'rotate-180' : ''"></i></button>
+                                <div x-show="open === 2" x-transition.opacity.duration.200ms x-cloak class="{{ body }}">
+                                    <p>Open <b>Tools &rarr; Graph API Explorer</b> and choose your app. Under <b>Permissions</b> add: <code>pages_show_list</code>, <code>pages_manage_posts</code>, <code>pages_read_engagement</code>. For Instagram also add <code>instagram_basic</code> and <code>instagram_content_publish</code>. For ads add <code>ads_management</code>.</p>
+                                    <p>Press <b>Generate Access Token</b>, then pick your Page in the <b>User or Page</b> list and copy the token.</p>
+                                    <p>For a long-lasting token open <b>Access Token Debugger</b>, paste it and press <b>Extend Access Token</b>. Paste the final token into the field on the left.</p>
+                                </div>
+                            </div>
+                            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+                                <button type="button" @click="open = open === 3 ? 0 : 3" class="{{ btn }}"><span class="flex items-center gap-2"><span class="{{ num }}">3</span>Find your Facebook Page ID</span><i data-lucide="chevron-down" class="w-4 h-4 transition" :class="open === 3 ? 'rotate-180' : ''"></i></button>
+                                <div x-show="open === 3" x-transition.opacity.duration.200ms x-cloak class="{{ body }}">
+                                    <p>On your Facebook Page open <b>About</b> and scroll to <b>Page transparency</b>. The <b>Page ID</b> is a long number.</p>
+                                    <p>Or in Graph API Explorer run <code>me/accounts</code>. Each Page is listed with its <code>id</code>.</p>
+                                </div>
+                            </div>
+                            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+                                <button type="button" @click="open = open === 4 ? 0 : 4" class="{{ btn }}"><span class="flex items-center gap-2"><span class="{{ num }}">4</span>Instagram business account ID <span class="font-medium text-slate-400">(optional)</span></span><i data-lucide="chevron-down" class="w-4 h-4 transition" :class="open === 4 ? 'rotate-180' : ''"></i></button>
+                                <div x-show="open === 4" x-transition.opacity.duration.200ms x-cloak class="{{ body }}">
+                                    <p>The Instagram account must be a <b>Business</b> or <b>Creator</b> account and linked to your Facebook Page.</p>
+                                    <p>In Graph API Explorer run <code>YOUR_PAGE_ID?fields=instagram_business_account</code>. Copy the <code>id</code> inside <code>instagram_business_account</code>.</p>
+                                </div>
+                            </div>
+                            <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+                                <button type="button" @click="open = open === 5 ? 0 : 5" class="{{ btn }}"><span class="flex items-center gap-2"><span class="{{ num }}">5</span>Ad account ID <span class="font-medium text-slate-400">(optional)</span></span><i data-lucide="chevron-down" class="w-4 h-4 transition" :class="open === 5 ? 'rotate-180' : ''"></i></button>
+                                <div x-show="open === 5" x-transition.opacity.duration.200ms x-cloak class="{{ body }}">
+                                    <p>Open <b>Meta Ads Manager</b>. The account number is shown next to the account name at the top and looks like <code>act_1234567890</code>. Typing only the digits also works.</p>
+                                    <p>The ad account needs a payment method. Ads are always created <b>paused</b>, so nothing is spent until you press <b>Go live</b>.</p>
+                                </div>
+                            </div>
+                            <div>
+                                <button type="button" @click="open = open === 6 ? 0 : 6" class="{{ btn }}"><span class="flex items-center gap-2"><span class="{{ num }}">6</span>Set your public site address</span><i data-lucide="chevron-down" class="w-4 h-4 transition" :class="open === 6 ? 'rotate-180' : ''"></i></button>
+                                <div x-show="open === 6" x-transition.opacity.duration.200ms x-cloak class="{{ body }}">
+                                    <p>Instagram downloads your post image from the internet, so your <b>Public site address</b> must be set in <a class="font-bold underline" href="?tab=agency#public-links">Portfolio Branding</a>.</p>
+                                    <p>{% if public_base %}Currently: <b>{{ public_base }}</b>{% else %}It is currently empty, so Instagram posts with images will fail.{% endif %}</p>
+                                    <p>Then press <b>Save &amp; test connection</b>. Each check shows OK or the exact problem.</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endwith %}
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Graph API version in use: {{ graph_version }}. Meta may require app review for Pages you do not own.</p>
+                    </aside>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if tab == 'api' %}
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-6">
+                <div class="flex items-start gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="sparkles" class="w-5 h-5"></i></div>
+                    <div class="min-w-0">
+                        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">AI Connection</h2>
+                        <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Connect Claude, ChatGPT or Gemini with your own key. No .env editing. The same AI writes your pitches, researches leads and drafts reply suggestions. It does not find leads. Without any key, LeadRadar still works with its built-in rules.</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{% url 'accounts:settings' %}" class="space-y-6">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="api">
+
+                    <div class="max-w-md space-y-1.5">
+                        <label for="{{ api_form.ai_provider.id_for_label }}" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ api_form.ai_provider.label }}</label>
+                        {{ api_form.ai_provider }}
+                        <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">The one you choose is tried first. If it fails (no credit, quota) LeadRadar tries the next connected one, then falls back to the built-in rules. "Automatic" goes Claude, then ChatGPT, then Gemini.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                        {% include 'auth/_ai_card.html' with p=ai_status.0 key_field=api_form.anthropic_api_key clear_field=api_form.clear_anthropic model_field=api_form.anthropic_model blurb='Strongest at following instructions and writing natural, honest emails. A good first choice for pitches and lead research.' %}
+                        {% include 'auth/_ai_card.html' with p=ai_status.1 key_field=api_form.openai_api_key clear_field=api_form.clear_openai model_field=api_form.openai_model blurb='Solid all-rounder with a cheap default model. Needs prepaid credit on your OpenAI account.' %}
+                        {% include 'auth/_ai_card.html' with p=ai_status.2 key_field=api_form.gemini_api_key clear_field=api_form.clear_gemini model_field=api_form.gemini_model blurb='Has a free tier, so it is the easiest way to start. Free keys can hit daily limits on big batches.' %}
+                    </div>
+
+                    <button type="submit" class="px-7 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md transition">Save AI settings</button>
+                </form>
+            </div>
+            {% endif %}
+
+            {% if tab == 'agency' %}
+            <div class="bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-7 shadow-sm dark:shadow-xl backdrop-blur-2xl"
+                 x-data="{
+                     currentPrimary: '{{ settings_obj.brand_color|default:"#6366f1" }}',
+                     currentAccent: '{{ settings_obj.accent_color|default:"#10b981" }}',
+                     currentFont: '{{ settings_obj.font_family|default:"Plus Jakarta Sans" }}',
+                     setTheme(p, a) {
+                         this.currentPrimary = p;
+                         this.currentAccent = a;
+                         const primaryInput = document.getElementById('id_brand_color');
+                         const accentInput = document.getElementById('id_accent_color');
+                         if (primaryInput) primaryInput.value = p;
+                         if (accentInput) accentInput.value = a;
+                     },
+                     setFont(f) {
+                         this.currentFont = f;
+                         const fontInput = document.getElementById('id_font_family');
+                         if (fontInput) fontInput.value = f;
+                     }
+                 }">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                            <i data-lucide="palette" class="w-4 h-4"></i>
+                        </div>
+                        Portfolio Branding Studio
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                        Customize your agency logo, primary brand color, accent highlights, and professional typography. These settings dynamically brand the public client proposals and interactive portfolio links your prospects visit!
+                    </p>
+                </div>
+
+                <div class="flex items-start gap-3 px-4 py-3 rounded-2xl bg-sky-500/10 border border-sky-500/25 text-xs leading-relaxed text-sky-800 dark:text-sky-200">
+                    <i data-lucide="split" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                    <div>This is the look <b>clients</b> see: your public portfolio, proposals and client emails. To change how this dashboard looks (its name, logo, colors and font), open <a href="?tab=tool" class="font-bold underline">Tool Branding</a>.</div>
+                </div>
+
+                <!-- Live Real-Time Brand Preview Canvas -->
+                <div class="p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 space-y-4 shadow-inner">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+                            Live Dynamic Client Preview
+                        </span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300" x-text="'Font: ' + currentFont"></span>
+                    </div>
+
+                    <!-- Mock Client Card -->
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 space-y-4 shadow-md transition-all duration-200"
+                         :style="'font-family: \'' + currentFont + '\', sans-serif;'">
+                        <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+                            <div class="flex items-center gap-3">
+                                {% if settings_obj.get_logo %}
+                                <img src="{{ settings_obj.get_logo }}" alt="Logo" class="h-9 w-auto max-w-[120px] object-contain rounded-lg">
+                                {% else %}
+                                <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-extrabold text-sm shadow-md"
+                                     :style="'background-color: ' + currentPrimary">
+                                    {{ settings_obj.display_agency_name|slice:":1"|upper }}
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <div class="font-extrabold text-base text-slate-900 dark:text-white">{{ settings_obj.display_agency_name }}</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">{{ settings_obj.agency_tagline|default:"High-Converting Website Deliverables & Growth" }}</div>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold border transition-colors"
+                                  :style="'color: ' + currentAccent + '; border-color: ' + currentAccent + '40; background-color: ' + currentAccent + '15;'">
+                                ✓ Verified Agency
+                            </span>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <h3 class="text-lg font-black text-slate-900 dark:text-white tracking-tight">
+                                Tailored Digital Growth &amp; Interactive Proposal
+                            </h3>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                Experience how your headlines, body copy, and client deliverables render with your selected font and high-contrast agency branding.
+                            </p>
+                        </div>
+
+                        <div class="pt-2 flex items-center gap-3">
+                            <button type="button" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-md transition"
+                                    :style="'background-color: ' + currentPrimary">
+                                View Proposal Online &rarr;
+                            </button>
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">14-Day Delivery Guaranteed</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- One-Click Preset Palettes -->
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/90 dark:border-slate-800 space-y-3">
+                    <div class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="palette" class="w-3.5 h-3.5 text-indigo-500"></i>
+                        1-Click Popular Agency Color Themes
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                        <button type="button" @click="setTheme('#4f46e5', '#06b6d4')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-white transition shadow-sm">
+                            <span class="w-3.5 h-3.5 rounded-full bg-[#4f46e5]"></span>
+                            <span class="w-3.5 h-3.5 rounded-full bg-[#06b6d4]"></span>
+                            <span>Modern Indigo</span>
+                        </button>
+                        <button type="button" @click="setTheme('#059669', '#10b981')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-white transition shadow-sm">
+                            <span class="w-3.5 h-3.5 rounded-full bg-[#059669]"></span>
+                            <span class="w-3.5 h-3.5 rounded-full bg-[#10b981]"></span>
+                            <span>Emerald Growth</span>
+                        </button>
+                        <button type="button" @click="setTheme('#2563eb', '#38bdf8')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-white transition shadow-sm">
+                            <span class="w-3.5 h-3.5 rounded-full bg-[#2563eb]"></span>
+                            <span class="w-3.5 h-3.5 rounded-full bg-[#38bdf8]"></span>
+                            <span>Electric Sapphire</span>
+                        </button>
+                        <button type="button" @click="setTheme('#7c3aed', '#ec4899')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-white transition shadow-sm">
+                            <span class="w-3.5 h-3.5 rounded-full bg-[#7c3aed]"></span>
+                            <span class="w-3.5 h-3.5 rounded-full bg-[#ec4899]"></span>
+                            <span>Cyber Violet</span>
+                        </button>
+                        <button type="button" @click="setTheme('#e11d48', '#f97316')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-white transition shadow-sm">
+                            <span class="w-3.5 h-3.5 rounded-full bg-[#e11d48]"></span>
+                            <span class="w-3.5 h-3.5 rounded-full bg-[#f97316]"></span>
+                            <span>Sunset Crimson</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- One-Click Font Typography Presets -->
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/90 dark:border-slate-800 space-y-3">
+                    <div class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="type" class="w-3.5 h-3.5 text-indigo-500"></i>
+                        Popular Agency Typography Presets
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" @click="setFont('Plus Jakarta Sans')" :class="currentFont === 'Plus Jakarta Sans' ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200'" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold transition shadow-sm">
+                            Plus Jakarta Sans
+                        </button>
+                        <button type="button" @click="setFont('Inter')" :class="currentFont === 'Inter' ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200'" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold transition shadow-sm font-sans">
+                            Inter
+                        </button>
+                        <button type="button" @click="setFont('Space Grotesk')" :class="currentFont === 'Space Grotesk' ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200'" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold transition shadow-sm">
+                            Space Grotesk
+                        </button>
+                        <button type="button" @click="setFont('Outfit')" :class="currentFont === 'Outfit' ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200'" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold transition shadow-sm">
+                            Outfit
+                        </button>
+                        <button type="button" @click="setFont('Poppins')" :class="currentFont === 'Poppins' ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200'" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold transition shadow-sm">
+                            Poppins
+                        </button>
+                        <button type="button" @click="setFont('Montserrat')" :class="currentFont === 'Montserrat' ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200'" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold transition shadow-sm">
+                            Montserrat
+                        </button>
+                        <button type="button" @click="setFont('DM Sans')" :class="currentFont === 'DM Sans' ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200'" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold transition shadow-sm">
+                            DM Sans
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Public links: where the links come from and how to change them -->
+                <script>
+                window.publicLinks = function () {
+                  function norm(v, fb) {
+                    v = (v || '').trim(); if (!v) return fb;
+                    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = 'https://' + v;
+                    try { var u = new URL(v); return (u.protocol + '//' + u.host).toLowerCase(); } catch (e) { return fb; }
+                  }
+                  function slugify(v) { return (v || '').toLowerCase().trim().replace(/[^a-z0-9_\s-]/g, '').replace(/[\s_-]+/g, '-').replace(/^-+|-+$/g, ''); }
+                  return {
+                    base: '', slug: '', copied: '',
+                    init: function () { this.sync(); },
+                    sync: function () {
+                      var f = this.$refs.f, d = this.$el.dataset;
+                      this.base = norm(f.elements['public_base_url'].value, d.default || '');
+                      this.slug = slugify(f.elements['link_name'].value) || d.slug || '';
+                    },
+                    copy: function (id) {
+                      var el = document.getElementById(id), self = this;
+                      if (!el) return;
+                      try { navigator.clipboard.writeText(el.value); this.copied = id; setTimeout(function () { self.copied = ''; }, 1600); } catch (e) { el.select(); }
+                    }
+                  };
+                };
+                </script>
+                <section id="public-links" class="scroll-mt-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 space-y-5"
+                         x-data="publicLinks()" data-default="{{ link_info.default_base }}" data-slug="{{ workspace_slug }}">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="link-2" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Your public links</h3>
+                                <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">The links you send to clients and put on your profiles.</p>
+                            </div>
+                        </div>
+                        <a href="{% url 'portfolio:list' %}" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Manage portfolio projects &rarr;</a>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Agency website</div>
+                            <div class="flex gap-2">
+                                <input type="text" readonly value="{{ site_url }}" id="site-link-s" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 font-mono">
+                                <button type="button" @click="copy('site-link-s')" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition"><span x-show="copied !== 'site-link-s'">Copy</span><span x-show="copied === 'site-link-s'" x-cloak>Copied!</span></button>
+                                <a href="{{ site_url }}" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-sm transition">Open</a>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Portfolio</div>
+                            <div class="flex gap-2">
+                                <input type="text" readonly value="{{ portfolio_url }}" id="portfolio-link" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 font-mono">
+                                <button type="button" @click="copy('portfolio-link')" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition"><span x-show="copied !== 'portfolio-link'">Copy</span><span x-show="copied === 'portfolio-link'" x-cloak>Copied!</span></button>
+                                <a href="{{ portfolio_url }}" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-sm transition">Open</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-2.5 px-4 py-3 rounded-2xl text-xs leading-relaxed
+                        {% if link_info.source == 'settings' %}bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-200
+                        {% elif link_info.source == 'env' %}bg-indigo-500/10 border border-indigo-500/25 text-indigo-800 dark:text-indigo-200
+                        {% else %}bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200{% endif %}">
+                        <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                        <div>
+                            {% if link_info.source == 'settings' %}
+                            <b>Where the address comes from:</b> the website address you saved below ({{ link_info.own }}).
+                            {% elif link_info.source == 'env' %}
+                            <b>Where the address comes from:</b> <code class="font-mono">SITE_URL</code> in the server's <code class="font-mono">.env</code> file ({{ link_info.env }}). To use another address, type it below. No restart is needed, and what you type here wins over the .env file.
+                            {% elif link_info.source == 'local' %}
+                            <b>These links point to your own computer</b> ({{ link_info.base }}), so clients cannot open them. Type your real domain (or your ngrok tunnel address) below, or set <code class="font-mono">SITE_URL</code> in <code class="font-mono">.env</code>.
+                            {% else %}
+                            <b>Where the address comes from:</b> the address you are using in the browser right now ({{ link_info.base }}). Type your real domain below to make it permanent.
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{% url 'accounts:settings' %}" x-ref="f" @input="sync()" class="space-y-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="section" value="links">
+                        {% if links_form.non_field_errors %}<div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200">{% for e in links_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {% include 'auth/_field.html' with field=links_form.public_base_url %}
+                            {% include 'auth/_field.html' with field=links_form.link_name %}
+                        </div>
+                        <div class="px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">After you save, your links will be</div>
+                            <div class="font-mono break-all"><span x-text="base"></span>/site/<b x-text="slug"></b>/</div>
+                            <div class="font-mono break-all"><span x-text="base"></span>/portfolio/<b x-text="slug"></b>/</div>
+                        </div>
+                        <ul class="list-disc pl-4 space-y-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                            <li>The domain must already point to this server (DNS) and be in <code class="font-mono">ALLOWED_HOSTS</code> / <code class="font-mono">SITE_URL</code>, otherwise the link will not open.</li>
+                            <li>If you change the link name, links you sent earlier stop working. Share the new ones.</li>
+                        </ul>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="submit" class="px-6 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md transition">Save links</button>
+                            {% if link_info.own %}<button type="submit" name="reset" value="1" formnovalidate class="px-5 h-11 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-sm transition">Use the default address</button>{% endif %}
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Agency Form -->
+                <form method="POST" action="{% url 'accounts:settings' %}" enctype="multipart/form-data" class="space-y-5 pt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="agency">
+                    
+                    {% if settings_obj.get_logo %}
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <img src="{{ settings_obj.get_logo }}" alt="Active Agency Logo" class="h-10 w-auto max-w-[140px] object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-1">
+                            <div>
+                                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">✓ Active Agency Logo</span>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Displayed on your client proposals and public portfolio header</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] uppercase font-bold text-slate-400">Saved</span>
+                    </div>
+                    {% endif %}
+
+                    {% include 'auth/_form_fields.html' with form=agency_form %}
+
+                    <div class="pt-2">
+                        <button type="submit" class="px-7 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-sm shadow-xl shadow-indigo-600/30 transition">
+                            Save Portfolio Branding
+                        </button>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+
+            {% if tab == 'tool' %}
+            <div class="bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-7 shadow-sm dark:shadow-xl backdrop-blur-2xl"
+                 x-data="{
+                     name: '{{ tool_form.tool_name.value|default:""|escapejs }}',
+                     primary: '{{ tool_form.tool_primary_color.value|default:"#4f46e5"|escapejs }}',
+                     accent: '{{ tool_form.tool_accent_color.value|default:"#FF5B26"|escapejs }}',
+                     font: '{{ tool_form.tool_font_family.value|default:"Plus Jakarta Sans"|escapejs }}',
+                     logo: '{{ tool_brand.logo|escapejs }}',
+                     removed: false,
+                     toRgb(h) { h = (h || '#000000').replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) || 0); },
+                     toHex(a) { return '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); },
+                     partner() {
+                         const [r, g, b] = this.toRgb(this.primary).map(v => v / 255);
+                         const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+                         if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+                             h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+                         h = (h + .07) % 1;
+                         const f = (p, q, t) => { t = (t + 1) % 1; return t < 1/6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2/3 ? p + (q - p) * (2/3 - t) * 6 : p; };
+                         const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+                         return this.toHex(s === 0 ? [l * 255, l * 255, l * 255] : [f(p, q, h + 1/3) * 255, f(p, q, h) * 255, f(p, q, h - 1/3) * 255]);
+                     },
+                     soft() { const a = this.toRgb(this.accent); return this.toHex(a.map(v => v + (255 - v) * .3)); },
+                     grad() { return 'linear-gradient(135deg,' + this.primary + ',' + this.partner() + ')'; },
+                     agrad() { return 'linear-gradient(135deg,' + this.accent + ',' + this.soft() + ')'; },
+                     label() { return this.name.trim() || 'LeadRadar AI'; },
+                     setColors(p, a) { this.primary = p; this.accent = a; },
+                     pickLogo(e) { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { this.logo = r.result; this.removed = false; }; r.readAsDataURL(f); }
+                 }">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        </div>
+                        Tool Branding
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                        How <b>this dashboard</b> looks to you and your team: its name, logo, colors and font. Changes show up on every page right away.
+                    </p>
+                </div>
+
+                <div class="flex items-start gap-3 px-4 py-3 rounded-2xl bg-sky-500/10 border border-sky-500/25 text-xs leading-relaxed text-sky-800 dark:text-sky-200">
+                    <i data-lucide="split" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                    <div>This is <b>separate</b> from your <a href="?tab=agency" class="font-bold underline">Portfolio Branding</a>. The logo, colors and font you set here are never shown to clients. Your portfolio, proposals and client emails keep using the Portfolio Branding.</div>
+                </div>
+
+                <!-- Live preview of the dashboard -->
+                <div class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 p-4 sm:p-5 space-y-3 shadow-inner">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><i data-lucide="eye" class="w-3.5 h-3.5 text-indigo-500"></i> Live preview</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300" x-text="'Font: ' + font"></span>
+                    </div>
+                    <div class="flex gap-3 rounded-2xl bg-slate-100 dark:bg-[#090D16] border border-slate-200/80 dark:border-slate-800 p-3 overflow-hidden" :style="'font-family:\'' + font + '\',sans-serif'">
+                        <div class="hidden sm:block w-44 shrink-0 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 p-3 space-y-3">
+                            <div class="flex items-center gap-2 min-h-[2.25rem]">
+                                <template x-if="logo && !removed"><img :src="logo" alt="" class="h-8 w-auto max-w-[7rem] object-contain rounded-lg"></template>
+                                <template x-if="!logo || removed"><span class="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0" :style="'background:' + accent"><i data-lucide="radar" class="w-4 h-4"></i></span></template>
+                                <span class="font-black text-sm text-slate-900 dark:text-white truncate" x-text="label()"></span>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="px-2.5 py-2 rounded-xl text-[11px] font-bold text-white flex items-center gap-2" :style="'background:' + grad()"><span class="w-1.5 h-1.5 rounded-full bg-white/80"></span>Dashboard</div>
+                                <div class="px-2.5 py-2 rounded-xl text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>Leads</div>
+                                <div class="px-2.5 py-2 rounded-xl text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>Proposals</div>
+                                <div class="px-2.5 py-2 rounded-xl text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>Settings</div>
+                            </div>
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-3">
+                            <div class="flex items-center gap-2 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 p-1.5">
+                                <span class="relative px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800">Leads<span class="absolute left-1/4 right-1/4 -bottom-0.5 h-0.5 rounded" :style="'background:' + accent"></span></span>
+                                <span class="px-3 py-1.5 text-[11px] font-semibold text-slate-400">Proposals</span>
+                                <span class="ml-auto w-7 h-7 rounded-xl flex items-center justify-center text-white text-sm font-bold" :style="'background:' + agrad()">+</span>
+                            </div>
+                            <div class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 p-4 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="font-extrabold text-sm text-slate-900 dark:text-white">Welcome back</div>
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" :style="'color:' + accent + ';background:' + accent + '1f;border:1px solid ' + accent + '44'">14 new leads</span>
+                                </div>
+                                <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full w-2/3 rounded-full" :style="'background:' + agrad()"></div></div>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-3.5 py-2 rounded-xl text-[11px] font-bold text-white shadow-md" :style="'background:' + grad()">Primary button</span>
+                                    <span class="px-3.5 py-2 rounded-xl text-[11px] font-bold border" :style="'color:' + primary + ';border-color:' + primary + '66'">Secondary</span>
+                                    <span class="px-3.5 py-2 rounded-xl text-[11px] font-bold" :style="'color:' + primary">A link &rarr;</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="POST" action="{% url 'accounts:settings' %}?tab=tool" enctype="multipart/form-data" class="space-y-6">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="tool">
+                    {% if tool_form.non_field_errors %}<div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200">{% for e in tool_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+
+                    <!-- Name and logo -->
+                    <section class="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/90 dark:border-slate-800 p-5 space-y-4">
+                        <div class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><i data-lucide="badge" class="w-3.5 h-3.5 text-indigo-500"></i> Name &amp; logo</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="{{ tool_form.tool_name.id_for_label }}" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Tool name</label>
+                                <input type="text" name="tool_name" id="{{ tool_form.tool_name.id_for_label }}" x-model="name" maxlength="40" placeholder="LeadRadar AI" autocomplete="off" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">{{ tool_form.tool_name.help_text }}</div>
+                                {% for e in tool_form.tool_name.errors %}<p class="mt-1 text-xs text-rose-500 font-semibold">{{ e }}</p>{% endfor %}
+                            </div>
+                            <div>
+                                <label for="{{ tool_form.tool_logo_file.id_for_label }}" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Tool logo</label>
+                                <div @change="pickLogo($event)">{{ tool_form.tool_logo_file }}</div>
+                                <div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">PNG, JPG, WEBP or GIF. A wide logo with a transparent background looks best. Choose one from your Media Library or upload a new one.</div>
+                                {% for e in tool_form.tool_logo_file.errors %}<p class="mt-1 text-xs text-rose-500 font-semibold">{{ e }}</p>{% endfor %}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {% include 'auth/_field.html' with field=tool_form.tool_logo_url %}
+                            {% if tool_brand.logo %}
+                            <label class="flex items-center gap-3 self-end cursor-pointer rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
+                                <input type="checkbox" name="remove_logo" x-model="removed" class="h-4 w-4 rounded border-slate-400 text-indigo-600">
+                                <img src="{{ tool_brand.logo }}" alt="" class="h-7 w-auto max-w-[6rem] object-contain rounded">
+                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Remove the saved logo</span>
+                            </label>
+                            {% endif %}
+                        </div>
+                    </section>
+
+                    <!-- Colors -->
+                    <section class="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/90 dark:border-slate-800 p-5 space-y-4">
+                        <div class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><i data-lucide="palette" class="w-3.5 h-3.5 text-indigo-500"></i> Colors</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label for="{{ tool_form.tool_primary_color.id_for_label }}" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Main color</label>
+                                <div class="flex items-center gap-3">
+                                    <input type="color" name="tool_primary_color" id="{{ tool_form.tool_primary_color.id_for_label }}" x-model="primary" class="h-11 w-24 p-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer shadow-sm">
+                                    <code class="text-xs font-mono text-slate-600 dark:text-slate-300" x-text="primary"></code>
+                                </div>
+                                <div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Buttons, the active menu item, links and highlights in forms.</div>
+                                {% for e in tool_form.tool_primary_color.errors %}<p class="mt-1 text-xs text-rose-500 font-semibold">{{ e }}</p>{% endfor %}
+                            </div>
+                            <div>
+                                <label for="{{ tool_form.tool_accent_color.id_for_label }}" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Highlight color</label>
+                                <div class="flex items-center gap-3">
+                                    <input type="color" name="tool_accent_color" id="{{ tool_form.tool_accent_color.id_for_label }}" x-model="accent" class="h-11 w-24 p-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer shadow-sm">
+                                    <code class="text-xs font-mono text-slate-600 dark:text-slate-300" x-text="accent"></code>
+                                </div>
+                                <div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">The logo tile, the open-tab bar, the loading bar and small badges.</div>
+                                {% for e in tool_form.tool_accent_color.errors %}<p class="mt-1 text-xs text-rose-500 font-semibold">{{ e }}</p>{% endfor %}
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2.5 pt-1">
+                            {% for name, p, a in tool_presets %}
+                            <button type="button" @click="setColors('{{ p }}', '{{ a }}')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+                                <span class="w-3.5 h-3.5 rounded-full" style="background:{{ p }}"></span><span class="w-3.5 h-3.5 rounded-full" style="background:{{ a }}"></span><span>{{ name }}</span>
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </section>
+
+                    <!-- Font -->
+                    <section class="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/90 dark:border-slate-800 p-5 space-y-3">
+                        <div class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><i data-lucide="type" class="w-3.5 h-3.5 text-indigo-500"></i> Font</div>
+                        <input type="hidden" name="tool_font_family" :value="font">
+                        <div class="flex flex-wrap gap-2">
+                            {% for value, label in tool_form.fields.tool_font_family.choices %}
+                            <button type="button" @click="font = '{{ value }}'"
+                                    :class="font === '{{ value }}' ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                    class="px-3.5 py-2 rounded-xl text-sm font-semibold transition" style="font-family:'{{ value }}',sans-serif">{{ value }}</button>
+                            {% endfor %}
+                        </div>
+                        {% for e in tool_form.tool_font_family.errors %}<p class="text-xs text-rose-500 font-semibold">{{ e }}</p>{% endfor %}
+                    </section>
+
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <button type="submit" class="px-7 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-sm shadow-xl shadow-indigo-600/30 transition">Save Tool Branding</button>
+                        <button type="submit" name="reset" value="1" formnovalidate onclick="return confirm('Go back to the default name, logo, colors and font?')" class="px-5 py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-sm transition">Back to default</button>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+
+            {% if tab == 'backup' and user.is_superuser %}
+            <div class="space-y-6" x-data="{ restore: null, restoreName: '', typed: '', media: true }">
+
+                <section class="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-600/25" style="background:linear-gradient(125deg,rgb(var(--lr-p-950)) 0%,rgb(var(--lr-p-700)) 52%,rgb(var(--lr-v-600)) 100%)">
+                    <div class="absolute -right-14 -top-20 w-72 h-72 rounded-full" style="background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%)"></div>
+                    <div class="relative flex flex-wrap items-center justify-between gap-6">
+                        <div class="flex items-center gap-4 min-w-0">
+                            <span class="w-14 h-14 rounded-2xl grid place-items-center bg-white/15 border border-white/25 shrink-0"><i data-lucide="database-backup" class="w-7 h-7"></i></span>
+                            <div class="min-w-0">
+                                <h2 class="text-xl sm:text-2xl font-black tracking-tight">Database Backup</h2>
+                                <p class="text-xs sm:text-sm text-indigo-100/90 mt-1 max-w-xl">Save a full copy of your data, download it, import it again, or go back to an older copy. Everything is kept in one .zip file.</p>
+                            </div>
+                        </div>
+                        {% if backup_info %}
+                        <div class="flex flex-wrap gap-3">
+                            <div class="rounded-2xl px-4 py-2.5 bg-white/15 border border-white/25 min-w-[6.5rem]"><div class="text-lg font-extrabold leading-tight">{{ backup_info.count }}</div><div class="text-[10px] uppercase tracking-widest font-bold opacity-75">Backups</div></div>
+                            <div class="rounded-2xl px-4 py-2.5 bg-white/15 border border-white/25 min-w-[6.5rem]"><div class="text-lg font-extrabold leading-tight">{{ backup_info.total_label }}</div><div class="text-[10px] uppercase tracking-widest font-bold opacity-75">Stored</div></div>
+                            <div class="rounded-2xl px-4 py-2.5 bg-white/15 border border-white/25 min-w-[6.5rem]"><div class="text-lg font-extrabold leading-tight">{{ backup_info.live_label|default:"-" }}</div><div class="text-[10px] uppercase tracking-widest font-bold opacity-75">Live database</div></div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                {% if backup_error %}
+                <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-800 dark:text-amber-200">{{ backup_error }}</div>
+                {% else %}
+
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <form method="POST" action="{% url 'accounts:backup_create' %}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 space-y-4">
+                        {% csrf_token %}
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="hard-drive-download" class="w-5 h-5"></i></div>
+                            <div>
+                                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Create a backup</h3>
+                                <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Safe to do at any time, even while people are working.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="bk-label" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Name (optional)</label>
+                            <input id="bk-label" name="label" type="text" maxlength="60" placeholder="for example: before the new design" autocomplete="off"
+                                   class="w-full px-4 h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                            <input type="checkbox" name="include_media" value="1" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-xs leading-relaxed text-slate-600 dark:text-slate-400"><b class="text-slate-900 dark:text-white">Include uploaded files</b> (logos, covers, Media Library images). The backup gets bigger, but it holds everything.</span>
+                        </label>
+                        <button type="submit" class="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-sm shadow-md shadow-indigo-600/25 transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i>Create backup now
+                        </button>
+                    </form>
+
+                    <form method="POST" action="{% url 'accounts:backup_import' %}" enctype="multipart/form-data" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 space-y-4" x-data="{ file: '' }">
+                        {% csrf_token %}
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0"><i data-lucide="upload" class="w-5 h-5"></i></div>
+                            <div>
+                                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Import a backup</h3>
+                                <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Upload a LeadRadar backup (.zip) from another computer. It is checked and added to the list. Nothing changes until you press Restore.</p>
+                            </div>
+                        </div>
+                        <label class="block rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-slate-50/60 dark:bg-slate-950/60 px-4 py-6 text-center cursor-pointer transition">
+                            <input type="file" name="backup_file" accept=".zip,application/zip" data-lr-native class="sr-only" @change="file = $event.target.files[0] ? $event.target.files[0].name : ''">
+                            <i data-lucide="file-archive" class="w-6 h-6 mx-auto text-slate-400"></i>
+                            <span class="block mt-2 text-sm font-bold text-slate-800 dark:text-slate-200" x-text="file || 'Choose a backup file'"></span>
+                            <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">.zip, up to 1 GB</span>
+                        </label>
+                        <button type="submit" :disabled="!file" class="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-700 dark:hover:bg-slate-200 text-white dark:text-slate-900 font-bold text-sm shadow-md transition disabled:opacity-40 disabled:cursor-not-allowed">
+                            <i data-lucide="upload" class="w-4 h-4"></i>Import backup
+                        </button>
+                    </form>
+                </div>
+
+                <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Your backups</h3>
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Newest first</span>
+                    </div>
+                    {% if backups %}
+                    <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+                        {% for b in backups %}
+                        <li class="px-5 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-5">
+                            <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                                <span class="w-11 h-11 rounded-2xl grid place-items-center shrink-0 {% if not b.valid %}bg-rose-500/10 text-rose-500{% elif b.kind == 'pre-restore' %}bg-amber-500/10 text-amber-600 dark:text-amber-300{% elif b.kind == 'imported' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-300{% else %}bg-indigo-500/10 text-indigo-600 dark:text-indigo-300{% endif %}"><i data-lucide="{% if b.kind == 'pre-restore' %}shield-check{% elif b.kind == 'imported' %}upload{% else %}database{% endif %}" class="w-5 h-5"></i></span>
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ b.name }}</span>
+                                        {% if not b.valid %}<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/10 text-rose-600 border border-rose-500/25">Not a valid backup</span>
+                                        {% elif b.kind == 'pre-restore' %}<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25">Safety copy</span>
+                                        {% elif b.kind == 'imported' %}<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">Imported</span>
+                                        {% elif b.kind == 'auto' %}<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25">Automatic</span>{% endif %}
+                                    </div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ b.created|date:"M d, Y · H:i" }} · {{ b.size_label }}{% if b.media_files %} · {{ b.media_files }} uploaded file{{ b.media_files|pluralize }}{% endif %}{% if b.label %} · {{ b.label }}{% endif %}</div>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 lg:justify-end">
+                                <a href="{% url 'accounts:backup_download' name=b.name %}" class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 text-xs font-bold transition"><i data-lucide="download" class="w-4 h-4"></i>Download</a>
+                                {% if b.valid %}
+                                <button type="button" @click="restore = true; restoreName = '{{ b.name|escapejs }}'; typed = ''; media = {% if b.media_files %}true{% else %}false{% endif %}; $nextTick(() => $refs.confirm && $refs.confirm.focus())" class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition"><i data-lucide="history" class="w-4 h-4"></i>Restore</button>
+                                {% endif %}
+                                <form method="POST" action="{% url 'accounts:backup_delete' name=b.name %}" onsubmit="return confirm('Delete this backup permanently?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="inline-flex items-center justify-center w-10 h-10 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/25 transition" title="Delete this backup" aria-label="Delete this backup"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                </form>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <div class="px-6 py-12 text-center">
+                        <div class="mx-auto w-14 h-14 rounded-2xl grid place-items-center bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 mb-3"><i data-lucide="database-backup" class="w-7 h-7"></i></div>
+                        <div class="text-sm font-extrabold text-slate-900 dark:text-white">No backups yet</div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Press "Create backup now" to save your first copy.</p>
+                    </div>
+                    {% endif %}
+                </section>
+
+                <section class="rounded-3xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 text-xs leading-relaxed text-slate-600 dark:text-slate-400 space-y-2">
+                    <div class="font-extrabold text-slate-800 dark:text-slate-200 text-sm">Good to know</div>
+                    <ul class="list-disc pl-5 space-y-1.5">
+                        <li>A backup holds the data of <b>every account</b>, including password hashes and saved connections. Keep downloaded files private.</li>
+                        <li>Restoring replaces <b>all current data</b>. A safety copy is saved first, so you can undo it. You may be signed out afterwards.</li>
+                        <li>Backups are saved in the <code class="font-mono">backups</code> folder of the project: <code class="font-mono break-all">{{ backup_info.folder }}</code></li>
+                        <li>For automatic daily backups, schedule this command: <code class="font-mono">python manage.py backup_db --media</code></li>
+                    </ul>
+                </section>
+                {% endif %}
+
+                <!-- Restore confirmation -->
+                <div x-show="restore" x-cloak class="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" @click.self="restore = null" @keydown.escape.window="restore = null">
+                    <form method="POST" :action="'{% url 'accounts:backup_restore' name='__NAME__' %}'.replace('__NAME__', encodeURIComponent(restoreName))" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4" role="dialog" aria-modal="true" aria-labelledby="restore-title">
+                        {% csrf_token %}
+                        <div class="w-12 h-12 rounded-2xl grid place-items-center bg-amber-500/15 text-amber-600 dark:text-amber-300"><i data-lucide="triangle-alert" class="w-6 h-6"></i></div>
+                        <div>
+                            <h3 id="restore-title" class="text-lg font-extrabold text-slate-900 dark:text-white">Restore this backup?</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 break-all" x-text="restoreName"></p>
+                        </div>
+                        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">All current data is replaced with the data in this backup. A safety copy of today's data is saved first.</p>
+                        <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300"><input type="checkbox" name="restore_media" value="1" x-model="media" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Also restore uploaded files, if the backup has them</label>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Type RESTORE to confirm</label>
+                            <input type="text" name="confirm" x-model="typed" x-ref="confirm" autocomplete="off" spellcheck="false" class="w-full px-4 h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm font-mono tracking-widest focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        </div>
+                        <div class="flex justify-end gap-2 pt-1">
+                            <button type="button" @click="restore = null" class="px-4 h-11 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+                            <button type="submit" :disabled="typed.trim() !== 'RESTORE'" class="px-5 h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-extrabold text-sm shadow-md transition disabled:opacity-40 disabled:cursor-not-allowed">Restore now</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if tab == 'security' %}
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-6 sm:p-7 space-y-5">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="lock" class="w-5 h-5"></i></div>
+                        <div class="min-w-0">
+                            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Change password</h2>
+                            <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Use a long password you do not use anywhere else.</p>
+                        </div>
+                    </div>
+                </div>
+                <form method="POST" action="{% url 'accounts:settings' %}" class="space-y-4 max-w-md">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="security">
+                    {% include 'auth/_form_fields.html' with form=security_form %}
+                    <button type="submit" class="px-6 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md transition">Change password</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endwith %}
+
+{% if tab == 'email' %}
+{% verbatim %}
+<script>
+function emailSetup() {
+  var PROVIDERS = [
+    { key: 'gmail',    label: 'Gmail',    sub: 'smtp.gmail.com',        color: '#ea4335', host: 'smtp.gmail.com',      port: 587, sec: 'TLS', spf: 'v=spf1 include:_spf.google.com ~all',
+      note: 'Gmail needs an App Password: Google Account, Security, 2-Step Verification, App passwords. Use it as the password below.' },
+    { key: 'outlook',  label: 'Outlook',  sub: 'smtp.office365.com',    color: '#0078d4', host: 'smtp.office365.com',  port: 587, sec: 'TLS', spf: 'v=spf1 include:spf.protection.outlook.com ~all',
+      note: 'Outlook / Microsoft 365 may need SMTP AUTH enabled for the mailbox and an App Password if 2-step verification is on.' },
+    { key: 'zoho',     label: 'Zoho Mail', sub: 'smtp.zoho.com',        color: '#c8202f', host: 'smtp.zoho.com',       port: 465, sec: 'SSL', spf: 'v=spf1 include:zoho.com ~all',
+      note: 'Zoho: if your account is on the EU or India data centre, use smtp.zoho.eu or smtp.zoho.in as the host.' },
+    { key: 'mailgun',  label: 'Mailgun',  sub: 'smtp.mailgun.org',      color: '#f06b66', host: 'smtp.mailgun.org',    port: 587, sec: 'TLS', spf: '', note: 'Use the SMTP credentials from your Mailgun domain page as username and password.' },
+    { key: 'sendgrid', label: 'SendGrid', sub: 'smtp.sendgrid.net',     color: '#1a82e2', host: 'smtp.sendgrid.net',   port: 587, sec: 'TLS', spf: '', user: 'apikey',
+      note: 'SendGrid: the username is the word apikey and the password is your API key.' }
+  ];
+  var DOMAIN = [
+    { key: 'cpanel',    label: 'My hosting / cPanel',          host: 'mail.{d}',              port: 465, sec: 'SSL', spf: '', spfHelp: 'cPanel adds SPF and DKIM for you: open cPanel, Email Deliverability, and press Repair if it shows a problem.',
+      note: 'cPanel mailbox: the username is the full email address and the password is the one you set for that email account.' },
+    { key: 'hostinger', label: 'Hostinger Email',              host: 'smtp.hostinger.com',    port: 465, sec: 'SSL', spf: 'v=spf1 include:_spf.mail.hostinger.com ~all' },
+    { key: 'godaddy',   label: 'GoDaddy Workspace Email',      host: 'smtpout.secureserver.net', port: 465, sec: 'SSL', spf: 'v=spf1 include:secureserver.net ~all' },
+    { key: 'namecheap', label: 'Namecheap Private Email',      host: 'mail.privateemail.com', port: 465, sec: 'SSL', spf: 'v=spf1 include:spf.privateemail.com ~all' },
+    { key: 'zohodomain',label: 'Zoho Mail (your domain)',      host: 'smtp.zoho.com',         port: 465, sec: 'SSL', spf: 'v=spf1 include:zoho.com ~all', note: 'Zoho EU or India accounts use smtp.zoho.eu or smtp.zoho.in.' },
+    { key: 'workspace', label: 'Google Workspace',             host: 'smtp.gmail.com',        port: 587, sec: 'TLS', spf: 'v=spf1 include:_spf.google.com ~all', note: 'Google Workspace needs an App Password (or SMTP relay set up by your admin).' },
+    { key: 'm365',      label: 'Microsoft 365',                host: 'smtp.office365.com',    port: 587, sec: 'TLS', spf: 'v=spf1 include:spf.protection.outlook.com ~all', note: 'Microsoft 365 needs SMTP AUTH enabled for the mailbox.' },
+    { key: 'other',     label: 'Another host (mail.yourdomain)', host: 'mail.{d}',            port: 465, sec: 'SSL', spf: '', note: 'Not sure? Ask your hosting support for the "outgoing SMTP server" and port.' }
+  ];
+  function byKey(list, key) { for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i]; return null; }
+  function el(id) { return document.getElementById(id); }
+  function val(id) { var e = el(id); return e ? (e.value || '').trim() : ''; }
+  function say(level, text) { if (window.lrAlert) window.lrAlert(level, text); else alert(text); }
+
+  return {
+    providers: PROVIDERS, domainProviders: DOMAIN,
+    prov: '', domProv: 'cpanel', mailbox: '', note: '', host: '', fromName: '', fromEmail: '', user: '',
+    init() {
+      var self = this;
+      this.mailbox = this.$el.getAttribute('data-mailbox') || '';
+      function sync() { self.host = val('id_smtp_host').toLowerCase(); self.fromName = val('id_from_name'); self.fromEmail = val('id_from_email'); self.user = val('id_smtp_username'); }
+      ['id_smtp_host', 'id_from_name', 'id_from_email', 'id_smtp_username'].forEach(function (id) {
+        var e = el(id); if (e) { e.addEventListener('input', sync); e.addEventListener('change', sync); }
+      });
+      this.sync = sync; sync();
+      var h = this.host;
+      if (h.indexOf('gmail') > -1) this.prov = 'gmail'; else if (h.indexOf('office365') > -1) this.prov = 'outlook';
+      else if (h.indexOf('zoho') > -1) this.prov = 'zoho'; else if (h.indexOf('mailgun') > -1) this.prov = 'mailgun'; else if (h.indexOf('sendgrid') > -1) this.prov = 'sendgrid';
+    },
+    setVal(id, v) { var e = el(id); if (!e) return; e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); },
+    fill(host, port, sec) { this.setVal('id_smtp_host', host); this.setVal('id_smtp_port', port); this.setVal('id_smtp_security', sec); this.sync(); },
+    apply(key) {
+      var p = byKey(PROVIDERS, key); if (!p) return;
+      this.prov = key; this.note = p.note || '';
+      this.fill(p.host, p.port, p.sec);
+      if (p.user) this.setVal('id_smtp_username', p.user);
+    },
+    applyDomain() {
+      var m = (this.mailbox || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) { say('warning', 'Type your full mailbox first, for example info@yourdomain.com.'); return; }
+      var d = m.split('@')[1], P = byKey(DOMAIN, this.domProv) || DOMAIN[0];
+      this.prov = ''; this.note = P.note || '';
+      this.fill(P.host.replace('{d}', d), P.port, P.sec);
+      this.setVal('id_smtp_username', m);
+      if (!val('id_from_email')) this.setVal('id_from_email', m);
+      say('success', 'Server, port, security, username and sender email are filled. Now type the mailbox password and press "Save & send test email".');
+    },
+    get domain() { var m = (this.fromEmail || this.user || this.mailbox || '').toLowerCase(); var i = m.indexOf('@'); return i > -1 && m.indexOf('.', i) > -1 ? m.slice(i + 1) : ''; },
+    fromPreview() { var e = this.fromEmail || this.user || 'your@email.com'; return this.fromName ? this.fromName + ' <' + e + '>' : e; },
+    records() {
+      var d = this.domain, h = this.host, spf = '', help = 'Tells receiving servers which servers may send for your domain.';
+      var guess = byKey(DOMAIN, this.domProv);
+      DOMAIN.concat(PROVIDERS).forEach(function (p) { if (!spf && p.spf && p.host && p.host.indexOf('{d}') < 0 && h === p.host) spf = p.spf; });
+      if (!spf && guess && guess.spf && h === guess.host) spf = guess.spf;
+      if (!spf) { help = 'Use the SPF value your hosting or mail provider shows. cPanel adds it for you under Email Deliverability.'; }
+      var mb = this.fromEmail || this.user || ('postmaster@' + d);
+      return [
+        { name: d, title: 'SPF', value: spf, help: help },
+        { name: 'selector._domainkey.' + d, title: 'DKIM', value: '', help: 'Turn DKIM on in your mail panel (cPanel: Email Deliverability). It gives you the exact record to paste. This signs your emails so they are trusted.' },
+        { name: '_dmarc.' + d, title: 'DMARC', value: 'v=DMARC1; p=none; rua=mailto:' + mb, help: 'Start with p=none (just watch). Move to quarantine later once everything passes.' }
+      ];
+    },
+    copy(t) { try { navigator.clipboard.writeText(t); say('success', 'Copied.'); } catch (e) { say('warning', 'Copy failed. Select the text and copy it.'); } }
+  };
+}
+</script>
+{% endverbatim %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,70 @@
+/* LeadRadar AI: shared page animations.
+   Everything here is switched on by static/js/animations.js (it adds the "an-on" class to <html>).
+   If that script does not run, or the visitor prefers reduced motion, nothing is hidden or moved.
+   Only opacity and transform are animated (GPU friendly), so scrolling and typing stay smooth. */
+
+:root { --an-ease: cubic-bezier(.22, .8, .24, 1); }
+
+@keyframes an-row-in   { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+@keyframes an-slide-in { from { opacity: 0; transform: translate3d(-10px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes an-drop     { from { opacity: 0; transform: translate3d(0, -10px, 0); } to { opacity: 1; transform: none; } }
+@keyframes an-panel    { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+
+/* ---- Blocks fade up once, when they come into view ------------------------------------------------------- */
+html.an-on .an-pre { opacity: 0; transform: translate3d(0, 16px, 0); will-change: opacity, transform; }
+html.an-on .an-pre.an-flat { transform: none; }              /* very tall blocks only fade (no big moving layer) */
+html.an-on .an-pre.an-in {
+    opacity: 1; transform: none;
+    transition: opacity .6s var(--an-ease), transform .6s var(--an-ease);
+    transition-delay: var(--an-d, 0ms);
+}
+
+/* ---- Table rows slide in after their block ------------------------------------------------------------------ */
+html.an-on .an-row { animation: an-row-in .4s var(--an-ease) backwards; animation-delay: var(--an-d, 0ms); }
+
+/* ---- Sidebar menu (first visit of the session only) -------------------------------------------------------- */
+html.an-on #app-sidebar .an-nav { animation: an-slide-in .4s var(--an-ease) backwards; animation-delay: var(--an-d, 0ms); }
+
+/* ---- Flash messages drop in -------------------------------------------------------------------------------- */
+html.an-on #app-messages > * { animation: an-drop .4s var(--an-ease) backwards; }
+
+/* ---- Tab panels (x-show) ease in when they open -------------------------------------------------------------- */
+html.an-on main div[x-show]:not([x-transition]):not([x-transition\:enter]):not(.fixed):not(.absolute),
+html.an-on main section[x-show]:not([x-transition]):not([x-transition\:enter]):not(.fixed):not(.absolute) {
+    animation: an-panel .3s var(--an-ease) backwards;
+}
+
+/* ---- Buttons and button-like links: small lift on hover, press on click -------------------------------------- */
+html.an-on main button:not([disabled]),
+html.an-on main a[class*="rounded"] {
+    transition: transform .18s var(--an-ease), box-shadow .22s ease, background-color .18s ease, border-color .18s ease, color .18s ease, opacity .18s ease;
+}
+html.an-on main button[class*="shadow"]:not([disabled]):hover,
+html.an-on main a[class*="shadow"][class*="rounded"]:hover { transform: translateY(-1px); }
+html.an-on main button:not([disabled]):active,
+html.an-on main a[class*="rounded"]:active { transform: scale(.97); }
+
+/* ---- Clickable cards (links that look like cards) lift a little ------------------------------------------- */
+html.an-on main a[class*="rounded-2xl"][class*="border"]:hover,
+html.an-on main a[class*="rounded-3xl"][class*="border"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px -18px rgba(15, 23, 42, .4);
+}
+
+/* ---- Table rows and form fields: soft colour changes only ---------------------------------------------------- */
+html.an-on main tbody tr { transition: background-color .18s ease; }
+html.an-on main input:not([type="checkbox"]):not([type="radio"]),
+html.an-on main select,
+html.an-on main textarea { transition: box-shadow .18s ease, border-color .18s ease, background-color .18s ease; }
+
+/* ---- Icons grow slightly when their button is hovered (the transition is on the resting state, so it eases back) */
+html.an-on main button > svg,
+html.an-on main a[class*="rounded"] > svg { transition: transform .22s var(--an-ease); }
+html.an-on main button:not([disabled]):hover > svg,
+html.an-on main a[class*="rounded"]:hover > svg { transform: scale(1.1); }
+
+/* ---- Respect the "reduce motion" setting --------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    html.an-on .an-pre, html.an-on .an-pre.an-in { opacity: 1 !important; transform: none !important; transition: none !important; }
+    html.an-on .an-row, html.an-on #app-sidebar .an-nav, html.an-on #app-messages > *, html.an-on main [x-show] { animation: none !important; }
+}

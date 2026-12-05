@@ -1,0 +1,302 @@
+{% extends 'base/base.html' %}
+{% block title %}Media Library — LeadRadar AI{% endblock %}
+
+{% block content %}
+<style>
+.ml-hero{position:relative;overflow:hidden;border-radius:1.75rem;padding:1.6rem 1.75rem;color:#fff;background:linear-gradient(125deg,rgb(var(--lr-p-900)) 0%,rgb(var(--lr-p-600)) 45%,rgb(var(--lr-v-600)) 100%);box-shadow:0 26px 60px -28px rgb(var(--lr-p-600) / .8)}
+.ml-hero:before{content:"";position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%)}
+.ml-hero:after{content:"";position:absolute;left:30%;bottom:-120px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(167,139,250,.35),transparent 70%)}
+.ml-stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:1rem;padding:.55rem .95rem;backdrop-filter:blur(6px);min-width:104px}
+.ml-stat b{display:block;font-size:1.25rem;font-weight:800;line-height:1.2}
+.ml-stat span{font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;opacity:.8;font-weight:700}
+.ml-drop{border:2px dashed rgb(var(--lr-p-200));border-radius:1.5rem;background:linear-gradient(180deg,rgb(var(--lr-p-500) / .05),transparent);padding:1.6rem 1rem;text-align:center;transition:.18s;cursor:pointer}
+html.dark .ml-drop{border-color:rgb(var(--lr-p-800));background:linear-gradient(180deg,rgb(var(--lr-p-500) / .1),transparent)}
+.ml-drop.ml-over,.ml-drop:hover{border-color:rgb(var(--lr-p-500));background:rgb(var(--lr-p-500) / .1);transform:translateY(-1px)}
+.ml-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1rem}
+.ml-grid.ml-list{grid-template-columns:1fr;gap:.55rem}
+.ml-card{position:relative;border:1px solid #e2e8f0;background:#fff;border-radius:1.25rem;overflow:hidden;transition:.18s}
+html.dark .ml-card{background:#0f172a;border-color:#1e293b}
+.ml-card:hover{transform:translateY(-3px);box-shadow:0 22px 40px -22px rgba(15,23,42,.55);border-color:rgb(var(--lr-p-300))}
+.ml-card.ml-on{border-color:rgb(var(--lr-p-500));box-shadow:0 0 0 3px rgb(var(--lr-p-500) / .28)}
+.ml-thumb{display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;cursor:zoom-in;background:repeating-conic-gradient(#e2e8f0 0 25%,#f8fafc 0 50%) 0 0/18px 18px}
+html.dark .ml-thumb{background:repeating-conic-gradient(#1e293b 0 25%,#0b1220 0 50%) 0 0/18px 18px}
+.ml-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.ml-list .ml-card{display:flex;align-items:center;gap:.9rem;padding:.5rem .75rem .5rem .5rem;border-radius:1rem}
+.ml-list .ml-thumb{width:78px;aspect-ratio:1;border-radius:.75rem;flex:none}
+.ml-info{padding:.7rem .85rem .8rem;min-width:0;flex:1}
+.ml-list .ml-info{padding:0}
+.ml-name{font-size:.8rem;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+html.dark .ml-name{color:#f1f5f9}
+.ml-sub{font-size:.68rem;color:#64748b;margin-top:.1rem}
+html.dark .ml-sub{color:#94a3b8}
+.ml-acts{display:flex;gap:.3rem;margin-top:.55rem}
+.ml-list .ml-acts{margin:0}
+.ml-ico{width:2rem;height:2rem;border-radius:.65rem;border:1px solid #e2e8f0;background:#f8fafc;color:#475569;display:grid;place-items:center;cursor:pointer;transition:.15s}
+html.dark .ml-ico{background:#111827;border-color:#1e293b;color:#cbd5e1}
+.ml-ico:hover{border-color:rgb(var(--lr-p-500));color:rgb(var(--lr-p-600));background:rgb(var(--lr-p-500) / .1)}
+.ml-ico.ml-del:hover{border-color:#f43f5e;color:#e11d48;background:rgba(244,63,94,.1)}
+.ml-pick{position:absolute;top:.55rem;left:.55rem;width:1.5rem;height:1.5rem;border-radius:.5rem;border:2px solid rgba(255,255,255,.9);background:rgba(15,23,42,.35);display:grid;place-items:center;color:#fff;cursor:pointer;opacity:0;transition:.15s;backdrop-filter:blur(4px);z-index:2}
+.ml-card:hover .ml-pick,.ml-sel-mode .ml-pick,.ml-card.ml-on .ml-pick{opacity:1}
+.ml-card.ml-on .ml-pick{background:rgb(var(--lr-p-500));border-color:rgb(var(--lr-p-500))}
+.ml-list .ml-pick{position:static;opacity:1;order:-1;flex:none;border-color:#cbd5e1;background:#fff;color:transparent}
+.ml-list .ml-card.ml-on .ml-pick{color:#fff}
+.ml-badge{position:absolute;top:.55rem;right:.55rem;font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:.15rem .45rem;border-radius:.45rem;background:rgba(15,23,42,.65);color:#fff}
+.ml-list .ml-badge{display:none}
+.ml-seg{display:inline-flex;border:1px solid #e2e8f0;border-radius:.85rem;overflow:hidden;background:#fff}
+html.dark .ml-seg{background:#0f172a;border-color:#1e293b}
+.ml-seg button{width:2.4rem;height:2.4rem;display:grid;place-items:center;color:#64748b;border:0;background:transparent;cursor:pointer}
+.ml-seg button.ml-active{background:rgb(var(--lr-p-500));color:#fff}
+.ml-bulk{position:sticky;bottom:1rem;z-index:20;display:none;align-items:center;gap:.8rem;margin:1rem auto 0;width:max-content;max-width:100%;padding:.6rem .7rem .6rem 1.1rem;border-radius:1.1rem;background:#0f172a;color:#fff;box-shadow:0 24px 50px -16px rgba(2,6,23,.7);border:1px solid #1e293b}
+.ml-bulk.ml-show{display:flex}
+.ml-lb{position:fixed;inset:0;z-index:90000;background:rgba(2,6,23,.88);backdrop-filter:blur(8px);display:none;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;gap:1rem}
+.ml-lb.ml-show{display:flex}
+.ml-lb img{max-width:min(1100px,94vw);max-height:78vh;border-radius:1rem;background:repeating-conic-gradient(#1e293b 0 25%,#0b1220 0 50%) 0 0/20px 20px;box-shadow:0 40px 90px -20px #000}
+.ml-toast{position:fixed;left:50%;bottom:1.5rem;transform:translate(-50%,20px);opacity:0;z-index:95000;padding:.65rem 1.1rem;border-radius:.9rem;background:#0f172a;color:#fff;font-size:.8rem;font-weight:700;transition:.25s;pointer-events:none;box-shadow:0 20px 40px -14px rgba(2,6,23,.7)}
+.ml-toast.ml-show{opacity:1;transform:translate(-50%,0)}
+.ml-toast.ml-err{background:#be123c}
+.ml-empty{border:2px dashed #cbd5e1;border-radius:1.5rem;padding:3.5rem 1rem;text-align:center;color:#64748b;font-size:.85rem}
+html.dark .ml-empty{border-color:#334155;color:#94a3b8}
+@keyframes mlSpin{to{transform:rotate(360deg)}}
+</style>
+
+<div class="w-full space-y-6" id="ml-app" data-csrf="{{ csrf_token }}"
+     data-list="{% url 'media_library:api_list' %}" data-upload="{% url 'media_library:api_upload' %}"
+     data-delete="{% url 'media_library:api_delete' %}" data-rename="{% url 'media_library:api_rename' %}" data-max="{{ max_mb }}">
+
+  <section class="ml-hero">
+    <div class="relative z-10 flex flex-wrap items-center justify-between gap-5">
+      <div class="flex items-center gap-4 min-w-0">
+        <span class="w-14 h-14 rounded-2xl grid place-items-center bg-white/15 border border-white/25 shrink-0">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L8 19"/></svg>
+        </span>
+        <div class="min-w-0">
+          <h1 class="text-2xl sm:text-3xl font-black tracking-tight">Media Library</h1>
+          <p class="text-xs sm:text-sm text-indigo-100/90 mt-1 max-w-xl">All your logos, covers and screenshots in one place. Upload once, then pick them from any image field in the app.</p>
+        </div>
+      </div>
+      <div class="flex gap-3">
+        <div class="ml-stat"><b id="ml-count">{{ stats.count }}</b><span>Images</span></div>
+        <div class="ml-stat"><b id="ml-size">{{ stats.size_label }}</b><span>Used</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ml-drop" id="ml-drop" tabindex="0" role="button" aria-label="Upload images">
+    <div class="mx-auto w-12 h-12 rounded-2xl grid place-items-center bg-indigo-600 text-white shadow-lg shadow-indigo-600/40 mb-2.5">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+    </div>
+    <p class="text-sm font-extrabold text-slate-900 dark:text-white">Drop images here, or click to browse</p>
+    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">PNG, JPG, WEBP, GIF or ICO · up to {{ max_mb }} MB each · up to 20 at once</p>
+    <input type="file" id="ml-file" data-lr-native accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon" multiple hidden>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <label class="relative flex-1 min-w-[200px]">
+      <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="ml-q" type="search" placeholder="Search by file name..." autocomplete="off"
+             class="w-full h-10 pl-10 pr-3 rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+    </label>
+    <select id="ml-sort" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-700 dark:text-slate-200">
+      <option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A-Z</option><option value="big">Largest first</option>
+    </select>
+    <div class="ml-seg" role="group" aria-label="View">
+      <button type="button" id="ml-v-grid" class="ml-active" title="Grid" aria-label="Grid view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+      <button type="button" id="ml-v-list" title="List" aria-label="List view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+    </div>
+    <button type="button" id="ml-up2" class="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-xs shadow-md shadow-indigo-600/30 transition">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Upload
+    </button>
+  </div>
+
+  <div id="ml-grid" class="ml-grid"></div>
+
+  <div class="ml-bulk" id="ml-bulk">
+    <span class="text-xs font-bold"><span id="ml-bn">0</span> selected</span>
+    <button type="button" id="ml-bclear" class="px-3 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">Clear</button>
+    <button type="button" id="ml-bdel" class="px-3.5 h-9 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-extrabold">Delete</button>
+  </div>
+</div>
+
+<div class="ml-lb" id="ml-lb">
+  <img id="ml-lbimg" alt="">
+  <div class="flex items-center gap-2 text-white">
+    <span id="ml-lbname" class="text-sm font-bold"></span>
+    <button type="button" id="ml-lbcopy" class="px-3 h-9 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">Copy link</button>
+    <button type="button" id="ml-lbclose" class="px-3 h-9 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">Close</button>
+  </div>
+</div>
+<div class="ml-toast" id="ml-toast"></div>
+
+<script id="ml-data" type="application/json">{{ assets_json|safe }}</script>
+<script>
+(function () {
+    var app = document.getElementById('ml-app');
+    var U = { upload: app.dataset.upload, del: app.dataset.delete, rename: app.dataset.rename };
+    var CSRF = app.dataset.csrf;
+    var assets = JSON.parse(document.getElementById('ml-data').textContent || '[]');
+    var sel = {}, q = '', sort = 'new', view = 'grid';
+    try { view = localStorage.getItem('ml-view') || 'grid'; } catch (e) {}
+    var $ = function (id) { return document.getElementById(id); };
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    var SVG = {
+        eye: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+        copy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+        edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+        trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>',
+        ok: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>'
+    };
+
+    function toast(text, err) {
+        var t = $('ml-toast'); t.textContent = text; t.className = 'ml-toast ml-show' + (err ? ' ml-err' : '');
+        clearTimeout(toast.h); toast.h = setTimeout(function () { t.className = 'ml-toast'; }, 3200);
+    }
+    function stats(s) { if (s) { $('ml-count').textContent = s.count; $('ml-size').textContent = s.size_label; } }
+
+    function shown() {
+        var list = assets.filter(function (a) { return !q || a.name.toLowerCase().indexOf(q) >= 0; });
+        list.sort(function (a, b) {
+            if (sort === 'old') { return a.modified - b.modified; }
+            if (sort === 'name') { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }
+            if (sort === 'big') { return b.size - a.size; }
+            return b.modified - a.modified;
+        });
+        return list;
+    }
+
+    function render() {
+        var g = $('ml-grid'), list = shown();
+        g.className = 'ml-grid' + (view === 'list' ? ' ml-list' : '') + (Object.keys(sel).length ? ' ml-sel-mode' : '');
+        $('ml-v-grid').classList.toggle('ml-active', view === 'grid');
+        $('ml-v-list').classList.toggle('ml-active', view === 'list');
+        if (!list.length) {
+            g.className = '';
+            g.innerHTML = '<div class="ml-empty"><strong class="block text-base text-slate-900 dark:text-white mb-1">' + (assets.length ? 'No image matches your search' : 'No images yet') + '</strong>' +
+                (assets.length ? 'Try a different word.' : 'Drop your first logo or screenshot above. It will show up here and in every image picker.') + '</div>';
+        } else {
+            g.innerHTML = list.map(function (a) {
+                var on = !!sel[a.name], dim = a.width ? a.width + ' × ' + a.height + ' · ' : '';
+                return '<article class="ml-card' + (on ? ' ml-on' : '') + '" data-n="' + esc(a.name) + '">' +
+                    '<button type="button" class="ml-pick" data-a="pick" aria-label="Select">' + SVG.ok + '</button>' +
+                    '<span class="ml-badge">' + esc(a.ext) + '</span>' +
+                    '<button type="button" class="ml-thumb" data-a="view"><img loading="lazy" alt="" src="' + esc(a.url) + '"></button>' +
+                    '<div class="ml-info"><span class="ml-name" title="' + esc(a.name) + '">' + esc(a.name) + '</span><div class="ml-sub">' + dim + esc(a.size_label) + '</div>' +
+                    (view === 'list' ? '' : '<div class="ml-acts">' + acts() + '</div>') + '</div>' +
+                    (view === 'list' ? '<div class="ml-acts">' + acts() + '</div>' : '') + '</article>';
+            }).join('');
+        }
+        var n = Object.keys(sel).length;
+        $('ml-bn').textContent = n; $('ml-bulk').classList.toggle('ml-show', n > 0);
+    }
+    function acts() {
+        return '<button type="button" class="ml-ico" data-a="view" title="Preview" aria-label="Preview">' + SVG.eye + '</button>' +
+               '<button type="button" class="ml-ico" data-a="copy" title="Copy link" aria-label="Copy link">' + SVG.copy + '</button>' +
+               '<button type="button" class="ml-ico" data-a="rename" title="Rename" aria-label="Rename">' + SVG.edit + '</button>' +
+               '<button type="button" class="ml-ico ml-del" data-a="del" title="Delete" aria-label="Delete">' + SVG.trash + '</button>';
+    }
+    function find(name) { return assets.filter(function (a) { return a.name === name; })[0]; }
+
+    function post(url, data) {
+        return fetch(url, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Something went wrong.' }; }); });
+    }
+    function ask(title, text, danger) {
+        if (window.Swal) {
+            var dark = document.documentElement.classList.contains('dark');
+            return Swal.fire({ title: title, text: text, icon: 'warning', showCancelButton: true, confirmButtonText: 'Delete', cancelButtonText: 'Cancel',
+                confirmButtonColor: '#e11d48', background: dark ? '#111827' : '#fff', color: dark ? '#f1f5f9' : '#0f172a' }).then(function (r) { return r.isConfirmed; });
+        }
+        return Promise.resolve(window.confirm(title + '\n' + text));
+    }
+
+    function remove(names) {
+        var fd = new FormData(); names.forEach(function (n) { fd.append('names', n); });
+        post(U.del, fd).then(function (d) {
+            assets = assets.filter(function (a) { return names.indexOf(a.name) < 0; });
+            names.forEach(function (n) { delete sel[n]; });
+            stats(d.stats); render(); toast((d.removed || 0) + (d.removed === 1 ? ' image deleted.' : ' images deleted.'));
+        });
+    }
+
+    function upload(files) {
+        if (!files.length) { return; }
+        var fd = new FormData(); files.forEach(function (f) { fd.append('files', f); });
+        var drop = $('ml-drop'); drop.style.opacity = '.6'; toast('Uploading ' + files.length + (files.length === 1 ? ' image...' : ' images...'));
+        fetch(U.upload, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json().catch(function () { return { errors: ['Upload failed.'] }; }); })
+            .then(function (d) {
+                drop.style.opacity = '';
+                var added = d.assets || [];
+                added.forEach(function (a) { assets = assets.filter(function (x) { return x.name !== a.name; }); });
+                assets = added.concat(assets); stats(d.stats); render();
+                var errs = (d.errors || []).concat(d.error ? [d.error] : []);
+                if (errs.length) { toast(errs[0], true); }
+                else { toast(added.length + (added.length === 1 ? ' image uploaded.' : ' images uploaded.')); }
+            })
+            .catch(function () { drop.style.opacity = ''; toast('Upload failed. Check your connection.', true); });
+    }
+
+    function copyText(text) {
+        var done = function () { toast('Link copied.'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, function () { toast('Could not copy.', true); }); return; }
+        var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); done(); } catch (e) { toast('Could not copy.', true); } document.body.removeChild(t);
+    }
+
+    var lbAsset = null;
+    function lightbox(a) { lbAsset = a; $('ml-lbimg').src = a.url; $('ml-lbname').textContent = a.name; $('ml-lb').classList.add('ml-show'); }
+
+    $('ml-grid').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-a]'); if (!btn) { return; }
+        var card = btn.closest('.ml-card'), name = card.getAttribute('data-n'), a = find(name), act = btn.getAttribute('data-a');
+        if (act === 'pick') { if (sel[name]) { delete sel[name]; } else { sel[name] = 1; } render(); }
+        else if (act === 'view') { lightbox(a); }
+        else if (act === 'copy') { copyText(location.origin + a.url); }
+        else if (act === 'del') { ask('Delete this image?', a.name + ' will be removed from your library. Pages that already use a copy of it keep working.').then(function (ok) { if (ok) { remove([name]); } }); }
+        else if (act === 'rename') {
+            var stem = a.name.replace(/\.[^.]+$/, '');
+            var go = function (v) {
+                if (!v || v === stem) { return; }
+                var fd = new FormData(); fd.append('name', name); fd.append('new_name', v);
+                post(U.rename, fd).then(function (d) {
+                    if (!d.ok) { toast(d.error || 'Could not rename.', true); return; }
+                    assets = assets.map(function (x) { return x.name === name ? d.asset : x; }); delete sel[name]; render(); toast('Renamed.');
+                });
+            };
+            if (window.Swal) {
+                var dark = document.documentElement.classList.contains('dark');
+                Swal.fire({ title: 'Rename image', input: 'text', inputValue: stem, showCancelButton: true, confirmButtonText: 'Save', confirmButtonColor: (window.LR_PRIMARY || 'rgb(var(--lr-p-600))'),
+                    background: dark ? '#111827' : '#fff', color: dark ? '#f1f5f9' : '#0f172a' }).then(function (r) { if (r.isConfirmed) { go((r.value || '').trim()); } });
+            } else { go((window.prompt('New name', stem) || '').trim()); }
+        }
+    });
+    $('ml-bclear').onclick = function () { sel = {}; render(); };
+    $('ml-bdel').onclick = function () {
+        var names = Object.keys(sel); if (!names.length) { return; }
+        ask('Delete ' + names.length + ' image' + (names.length === 1 ? '' : 's') + '?', 'They will be removed from your library.').then(function (ok) { if (ok) { remove(names); } });
+    };
+    $('ml-q').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); render(); });
+    $('ml-sort').addEventListener('change', function (e) { sort = e.target.value; render(); });
+    function setView(v) { view = v; try { localStorage.setItem('ml-view', v); } catch (e) {} render(); }
+    $('ml-v-grid').onclick = function () { setView('grid'); };
+    $('ml-v-list').onclick = function () { setView('list'); };
+
+    var file = $('ml-file'), drop = $('ml-drop');
+    file.addEventListener('click', function (e) { e.stopPropagation(); });
+    var openPick = function () { file.click(); };
+    drop.addEventListener('click', openPick); $('ml-up2').addEventListener('click', openPick);
+    drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPick(); } });
+    file.addEventListener('change', function () { var f = Array.prototype.slice.call(file.files); file.value = ''; upload(f); });
+    ['dragenter', 'dragover'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); drop.classList.add('ml-over'); } }); });
+    ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.remove('ml-over'); }); });
+    document.addEventListener('drop', function (e) {
+        drop.classList.remove('ml-over');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); upload(Array.prototype.slice.call(e.dataTransfer.files)); }
+    });
+    $('ml-lbclose').onclick = function () { $('ml-lb').classList.remove('ml-show'); };
+    $('ml-lbcopy').onclick = function () { if (lbAsset) { copyText(location.origin + lbAsset.url); } };
+    $('ml-lb').addEventListener('click', function (e) { if (e.target === this) { this.classList.remove('ml-show'); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('ml-lb').classList.remove('ml-show'); } });
+    render();
+})();
+</script>
+{% endblock %}

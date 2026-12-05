@@ -1,0 +1,28 @@
+{% extends 'base/base.html' %}
+{% block title %}Website Services — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div><div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="layers" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Services</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">The services shown on your website menu, Home and Services pages.</p></div></div></div>
+    <a href="{% url 'website:service_add' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-md"><i data-lucide="plus" class="w-4 h-4"></i>Add service</a>
+  </div>
+  {% include 'website_admin/_tabs.html' with active='services' %}
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+    {% for s in services %}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5 {% if not forloop.first %}border-t border-slate-100 dark:border-slate-800{% endif %}">
+      <div class="min-w-0">
+        <div class="font-extrabold text-sm text-slate-900 dark:text-white">{{ s.title }}
+          {% if not s.is_published %}<span class="ml-2 px-2 py-0.5 rounded-full text-[10px] bg-slate-500/10 text-slate-500 border border-slate-500/20">Hidden</span>{% endif %}
+          {% if s.is_featured %}<span class="ml-2 px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">On home page</span>{% endif %}</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ s.short_description }}</div>
+      </div>
+      <div class="flex gap-2 shrink-0">
+        <a href="{% url 'website:service_edit' s.pk %}" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Edit</a>
+        <form method="post" action="{% url 'website:service_delete' s.pk %}" onsubmit="return confirm('Delete this service?')">{% csrf_token %}<button class="px-3.5 py-2 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-600 border border-rose-500/20">Delete</button></form>
+      </div>
+    </div>
+    {% empty %}<p class="p-8 text-center text-sm text-slate-500">No services yet. Add your first one.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

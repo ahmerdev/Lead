@@ -1,0 +1,74 @@
+{% extends 'website/base.html' %}
+{% load rich %}
+{% block content %}
+<section class="page-hero">
+  <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>
+  <div class="container position-relative">
+    <div class="crumbs mb-3"><a href="{% url 'site:home' slug %}">Home</a> / About</div>
+    <h1 class="display-font reveal">{{ site.about_title }}</h1>
+    <p class="reveal">About {{ agency_name }}</p>
+  </div>
+</section>
+
+<section class="section pt-4">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-7 reveal">
+        {% if site.about_body %}<div class="rich fs-5 reveal">{{ site.about_body|rich }}</div>{% else %}<p class="fs-5 text-muted-2">Tell your story from Dashboard &gt; Agency Portfolio &gt; Settings.</p>{% endif %}
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <a class="btn btn-brand" href="{% url 'site:contact' slug %}">Talk to us</a>
+          <a class="btn btn-ghost" href="{% url 'site:portfolio' slug %}">See our work</a>
+        </div>
+      </div>
+      <div class="col-lg-5 reveal">
+        <div class="tilt-wrap"><div class="tilt" data-tilt="7">
+          {% if site.mission %}<div class="z2 mb-4"><div class="ico" style="width:50px;height:50px;font-size:1.3rem"><i class="bi bi-bullseye"></i></div><h3 class="fs-5">Our mission</h3><p class="mb-0">{{ site.mission }}</p></div>{% endif %}
+          {% if site.vision %}<div class="z2"><div class="ico" style="width:50px;height:50px;font-size:1.3rem"><i class="bi bi-eye"></i></div><h3 class="fs-5">Our vision</h3><p class="mb-0">{{ site.vision }}</p></div>{% endif %}
+          {% if not site.mission and not site.vision %}<div class="z2"><div class="ico"><i class="bi bi-rocket-takeoff"></i></div><h3>Built for growth</h3><p class="mb-0">We build digital products that help businesses win customers.</p></div>{% endif %}
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if site.stats %}
+<section class="section py-4"><div class="container"><div class="row g-3 justify-content-center">
+  {% for st in site.stats %}<div class="col-6 col-md-3 reveal"><div class="stat"><div class="num" data-count="{{ st.value }}">{{ st.value }}+</div><div class="lbl">{{ st.label }}</div></div></div>{% endfor %}
+</div></div></section>
+{% endif %}
+
+{% if site.why_list %}
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal"><span class="eyebrow">Our values</span><h2 class="display-font mt-3">Why clients <span class="grad-text">choose us</span></h2></div>
+    <div class="row g-3">
+      {% for title, text in site.why_list %}<div class="col-md-6 col-lg-3 reveal"><div class="tilt-wrap"><div class="tilt" data-tilt="8"><div class="ico z1"><i class="bi bi-stars"></i></div><h3 class="z2 fs-5">{{ title }}</h3><p class="mb-0 z2">{{ text }}</p></div></div></div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if site.process_list %}
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal"><span class="eyebrow">How we work</span><h2 class="display-font mt-3">From first call to <span class="grad-text">launch and beyond</span></h2></div>
+    <div class="row g-4 steps">
+      {% for title, text in site.process_list %}<div class="col-sm-6 col-lg reveal"><div class="step"><div class="no">{{ forloop.counter }}</div><h3 class="display-font">{{ title }}</h3><p>{{ text }}</p></div></div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if testimonials %}
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal"><span class="eyebrow">Kind words</span><h2 class="display-font mt-3">Client feedback</h2></div>
+    <div class="row g-4">
+      {% for t in testimonials %}<div class="col-md-4 reveal"><div class="quote"><p class="mb-4">{{ t.feedback }}</p><b>{{ t.client_name }}</b><br><small class="text-muted-2">{{ t.role_display }}</small></div></div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% include 'website/_cta.html' %}
+{% endblock %}

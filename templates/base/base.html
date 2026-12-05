@@ -1,0 +1,1432 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" class="h-full dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LeadRadar AI — Intelligent B2B Lead &amp; Opportunity Engine{% endblock %}</title>
+    
+    <!-- Inline initializer: theme AND sidebar state are set on <html> before the first paint (no flash, nothing waits for Alpine) -->
+    <script>
+        (function () {
+            var root = document.documentElement, theme = null, sb = null;
+            try { theme = localStorage.getItem('theme'); sb = localStorage.getItem('sidebar_collapsed'); } catch (e) {}
+            if (theme === 'light') { root.classList.remove('dark'); root.classList.add('light'); }
+            else { root.classList.add('dark'); root.classList.remove('light'); }
+            if (sb === 'true') { root.classList.add('sb-collapsed'); }
+            /* inside an in-app tab (a frame of this same site) only the page itself is shown */
+            window.__lrHostUrl = location.pathname + location.search;   /* this page's real address (the address bar can show another tab's page) */
+            var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+            if (framed) { root.classList.add('in-tab'); }
+            root.classList.add('lr-booting');   /* page loader is visible from the very first paint; removed when the page is ready */
+            setTimeout(function () { root.classList.remove('lr-booting'); }, 8000);   /* last-resort failsafe */
+        })();
+    </script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        /* tool branding (Settings > Tool Branding): colours come from CSS variables, see #lr-tool-theme */
+                        tool: { DEFAULT: 'rgb(var(--lr-a-rgb) / <alpha-value>)', soft: 'rgb(var(--lr-a2-rgb) / <alpha-value>)' },
+                        indigo: { 50: 'rgb(var(--lr-p-50) / <alpha-value>)', 100: 'rgb(var(--lr-p-100) / <alpha-value>)', 200: 'rgb(var(--lr-p-200) / <alpha-value>)', 300: 'rgb(var(--lr-p-300) / <alpha-value>)', 400: 'rgb(var(--lr-p-400) / <alpha-value>)', 500: 'rgb(var(--lr-p-500) / <alpha-value>)', 600: 'rgb(var(--lr-p-600) / <alpha-value>)', 700: 'rgb(var(--lr-p-700) / <alpha-value>)', 800: 'rgb(var(--lr-p-800) / <alpha-value>)', 900: 'rgb(var(--lr-p-900) / <alpha-value>)', 950: 'rgb(var(--lr-p-950) / <alpha-value>)' },
+                        violet: { 50: 'rgb(var(--lr-v-50) / <alpha-value>)', 100: 'rgb(var(--lr-v-100) / <alpha-value>)', 200: 'rgb(var(--lr-v-200) / <alpha-value>)', 300: 'rgb(var(--lr-v-300) / <alpha-value>)', 400: 'rgb(var(--lr-v-400) / <alpha-value>)', 500: 'rgb(var(--lr-v-500) / <alpha-value>)', 600: 'rgb(var(--lr-v-600) / <alpha-value>)', 700: 'rgb(var(--lr-v-700) / <alpha-value>)', 800: 'rgb(var(--lr-v-800) / <alpha-value>)', 900: 'rgb(var(--lr-v-900) / <alpha-value>)', 950: 'rgb(var(--lr-v-950) / <alpha-value>)' },
+                        brand: {
+                            orange: '#FF5B26',
+                            coral: '#FF6A3D',
+                            dark: '#111827',
+                            surface: '#F4F5F8',
+                            darkSurface: '#090D16',
+                        }
+                    },
+                    borderRadius: {
+                        '4xl': '2rem',
+                        '5xl': '2.5rem',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <!-- Lucide Icons -->
+    <script defer src="https://unpkg.com/lucide@latest"></script>
+    <!-- SweetAlert2: popups for success / warning / error messages -->
+    <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js" onload="document.documentElement.classList.add('lr-swal')"></script>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        .heading-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        [x-cloak] { display: none !important; }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* ---- Sidebar: layout/collapsed state is pure CSS, driven by <html class="sb-collapsed"> (set before first paint) ---- */
+        #app-sidebar { width: 16rem; padding-left: 1rem; padding-right: 1rem; align-items: stretch; overflow: hidden; }
+        html.sb-collapsed #app-sidebar { width: 5rem; padding-left: .625rem; padding-right: .625rem; align-items: center; }
+        html.sb-ready #app-sidebar { transition: width .28s ease, padding .28s ease; }
+        .sb-top { display: flex; align-items: center; justify-content: space-between; width: 100%; padding-bottom: .75rem; }
+        html.sb-collapsed .sb-top { flex-direction: column; justify-content: flex-start; gap: .625rem; }
+        .sb-capsule { flex-direction: row; gap: .25rem; }
+        html.sb-collapsed .sb-capsule { flex-direction: column; display: none; }
+        /* The menu takes the height that is left and scrolls inside itself, so the Guide / Help / Log Out buttons are never pushed out of the sidebar on a short screen. */
+        #sb-nav { min-height: 0; flex: 1 1 0%; margin: 0; scrollbar-width: thin; scrollbar-color: rgba(148,163,184,.45) transparent; }
+        #sb-nav > *, #sb-nav .sb-item, .sb-bottom > *, .sb-bottom .sb-item { flex-shrink: 0; }
+        #sb-nav::-webkit-scrollbar { width: 5px; }
+        #sb-nav::-webkit-scrollbar-thumb { background: rgba(148,163,184,.45); border-radius: 999px; }
+        html.sb-collapsed #sb-nav { gap: .25rem; scrollbar-width: none; }
+        html.sb-collapsed #sb-nav::-webkit-scrollbar { display: none; }
+        /* fade the edge where more items are hidden (the collapsed menu has no scrollbar, the fade shows that it scrolls) */
+        #sb-nav.sb-more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+        #sb-nav.sb-more-above { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px); mask-image: linear-gradient(to bottom, transparent, #000 28px); }
+        #sb-nav.sb-more-above.sb-more-below { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+        /* Hover tooltip for the collapsed rail. It lives on <body> (position: fixed) because the sidebar clips its own children. */
+        #sb-tip { position: fixed; z-index: 200; pointer-events: none; opacity: 0; transform: translate(-6px, -50%); transition: opacity .14s ease, transform .14s ease; background: #0f172a; color: #fff; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 8px 12px; font: 700 12px/1 system-ui, -apple-system, 'Segoe UI', sans-serif; white-space: nowrap; box-shadow: 0 12px 28px rgba(2,6,23,.38); }
+        #sb-tip.on { opacity: 1; transform: translate(0, -50%); }
+        #sb-tip::before { content: ""; position: absolute; left: -5px; top: 50%; width: 8px; height: 8px; background: inherit; border-left: 1px solid rgba(255,255,255,.1); border-bottom: 1px solid rgba(255,255,255,.1); transform: translateY(-50%) rotate(45deg); }
+        html.dark #sb-tip { background: #f8fafc; color: #0f172a; border-color: rgba(15,23,42,.12); box-shadow: 0 12px 28px rgba(0,0,0,.5); }
+        html.dark #sb-tip::before { border-color: rgba(15,23,42,.12); }
+        @media (prefers-reduced-motion: reduce) { #sb-tip { transition: none; } }
+        html.sb-collapsed .sb-top { padding-bottom: .5rem; gap: .5rem; }
+        html.sb-collapsed .sb-bottom { gap: .25rem; padding-top: .5rem; }
+        .sb-item { width: 100%; padding: .625rem .875rem; }
+        html.sb-collapsed .sb-item { width: 2.5rem; height: 2.5rem; padding: 0; justify-content: center; margin-left: auto; margin-right: auto; }
+        .sb-bottom { align-items: stretch; }
+        html.sb-collapsed .sb-bottom { align-items: center; }
+        html.sb-collapsed .sb-hide { display: none !important; }
+        html:not(.sb-collapsed) .sb-only-collapsed { display: none !important; }
+        /* reserve the icon's space before lucide turns <i> into <svg>, so the menu does not jump */
+        i[data-lucide] { display: inline-block; flex-shrink: 0; }
+
+        /* ---- Loading feedback: top progress bar, button spinner, tab spinner ---- */
+        @keyframes lr-spin { to { transform: rotate(360deg); } }
+        @keyframes lr-grow { 0% { width: 0; } 55% { width: 70%; } 100% { width: 92%; } }
+        @keyframes lr-slide { 0% { left: -40%; } 100% { left: 100%; } }
+        #lr-progress { position: fixed; top: 0; left: 0; height: 4px; width: 0; z-index: 99999; background: linear-gradient(90deg, var(--lr-a), var(--lr-a2)); box-shadow: 0 0 10px rgb(var(--lr-a-rgb) / .7); opacity: 0; pointer-events: none; transition: opacity .2s; }
+        #lr-progress.on, html.lr-booting #lr-progress { opacity: 1; animation: lr-grow 10s cubic-bezier(.1,.7,.2,1) forwards; }
+        .lr-spin { display: inline-block; width: .95em; height: .95em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: lr-spin .7s linear infinite; vertical-align: -.15em; margin-right: .5em; flex-shrink: 0; }
+        .lr-loading { pointer-events: none; cursor: progress; opacity: .85; }
+        .lr-loading svg, .lr-loading i[data-lucide] { display: none !important; }
+        #lr-frame-bar { position: absolute; top: 0; left: 0; right: 0; height: 3px; overflow: hidden; z-index: 5; display: none; border-radius: 3px; }
+        #lr-frame-bar::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--lr-a), transparent); animation: lr-slide 1.1s ease-in-out infinite; }
+        
+        /* ---- SweetAlert2 popups (the old toasts stay only as a fallback when the library cannot load) ---- */
+        html.lr-swal #app-messages { display: none !important; }
+        .swal2-container { z-index: 100000 !important; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+        .swal2-popup { border-radius: 1.5rem !important; padding: 1.75rem 1.5rem 1.5rem !important; }
+        .swal2-title { font-size: 1.25rem !important; font-weight: 900 !important; }
+        .swal2-html-container { font-size: .875rem !important; line-height: 1.55 !important; }
+        .swal2-confirm { border-radius: .9rem !important; font-weight: 800 !important; padding: .65rem 1.75rem !important; box-shadow: 0 8px 20px rgb(var(--lr-a-rgb) / .28) !important; }
+        .swal2-cancel { border-radius: .9rem !important; font-weight: 800 !important; }
+        html.dark .swal2-popup { border: 1px solid #1e293b; }
+        html.dark .swal2-timer-progress-bar { background: rgba(255,255,255,.35) !important; }
+
+        /* ---- Full page loader ---- */
+        @keyframes lr-ring { 0% { transform: scale(.85); opacity: .55; } 100% { transform: scale(2.1); opacity: 0; } }
+        @keyframes lr-dot { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-6px); opacity: 1; } }
+        @keyframes lr-sweep { to { transform: rotate(360deg); } }
+        #lr-loader { position: fixed; inset: 0; z-index: 99998; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem;
+            background: rgba(244,245,248,.88); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+            opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s linear .25s; }
+        html.dark #lr-loader { background: rgba(9,13,22,.88); }
+        #lr-loader.lr-show, html.lr-booting #lr-loader { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .15s ease; }
+        .lr-logo { position: relative; width: 4rem; height: 4rem; }
+        .lr-logo::before, .lr-logo::after { content: ""; position: absolute; inset: 0; border-radius: 1.25rem; border: 2px solid var(--lr-a); animation: lr-ring 1.8s ease-out infinite; }
+        .lr-logo::after { animation-delay: .9s; }
+        .lr-logo-box { position: relative; width: 100%; height: 100%; border-radius: 1.25rem; background: var(--lr-a); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px rgb(var(--lr-a-rgb) / .35); }
+        .lr-logo-box svg { width: 2rem; height: 2rem; }
+        .lr-logo-box .lr-hand { transform-origin: 12px 12px; animation: lr-sweep 1.6s linear infinite; }
+        .lr-dots { display: flex; gap: .4rem; }
+        .lr-dots span { width: .5rem; height: .5rem; border-radius: 9999px; background: var(--lr-a); animation: lr-dot 1.2s ease-in-out infinite; }
+        .lr-dots span:nth-child(2) { animation-delay: .15s; }
+        .lr-dots span:nth-child(3) { animation-delay: .3s; }
+        .lr-loader-text { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #64748b; }
+        html.dark .lr-loader-text { color: #94a3b8; }
+        @media (prefers-reduced-motion: reduce) { .lr-logo::before, .lr-logo::after, .lr-logo-box .lr-hand, .lr-dots span { animation: none; } }
+
+        /* ---- Sidebar highlight that follows the active tab (set by script, overrides the server-rendered highlight) ---- */
+        #app-sidebar .sb-item.sb-on { background: #0f172a !important; color: #fff !important; box-shadow: 0 6px 16px rgba(15,23,42,.22) !important; }
+        html.dark #app-sidebar .sb-item.sb-on { background: #fff !important; color: #0f172a !important; }
+        #app-sidebar .sb-item.sb-on.sb-k-admin, html.dark #app-sidebar .sb-item.sb-on.sb-k-admin { background: #f59e0b !important; color: #fff !important; }
+        #app-sidebar .sb-item.sb-off { background: transparent !important; box-shadow: none !important; color: #475569 !important; }
+        html.dark #app-sidebar .sb-item.sb-off { color: #94a3b8 !important; }
+        #app-sidebar .sb-item.sb-off.sb-k-admin { color: #f59e0b !important; }
+        #app-sidebar .sb-item.sb-off.sb-k-guide { color: #4f46e5 !important; }
+        html.dark #app-sidebar .sb-item.sb-off.sb-k-guide { color: #818cf8 !important; }
+        #app-sidebar .sb-item.sb-off:hover { background: #f1f5f9 !important; }
+        html.dark #app-sidebar .sb-item.sb-off:hover { background: rgba(30,41,59,.8) !important; }
+
+        /* ---- In-app tabs: a floating dock of pill tabs ---- */
+        /* Notifications panel: docked on the right like the sidebar, it opens by growing its width and pushes the page. */
+        #lr-notif { display: flex; flex-shrink: 0; width: 0; margin: .75rem 0; overflow: hidden; visibility: hidden; position: relative;
+                    transition: width .32s cubic-bezier(.4,0,.2,1), margin .32s cubic-bezier(.4,0,.2,1), visibility 0s linear .32s; }
+        #lr-notif.is-open { width: 23rem; margin-right: .75rem; visibility: visible; transition-delay: 0s; }
+        #lr-notif .lr-np-card { width: 23rem; max-width: none; }
+        @media (max-width: 1023.98px) {
+            #lr-notif { position: fixed; top: .5rem; bottom: .5rem; right: .5rem; margin: 0; z-index: 9001; }
+            #lr-notif.is-open { width: min(23rem, calc(100vw - 1rem)); margin-right: 0; }
+            #lr-notif .lr-np-card { width: min(23rem, calc(100vw - 1rem)); }
+        }
+        html.in-tab #app-sidebar, html.in-tab #app-header, html.in-tab #mobile-drawer, html.in-tab #lr-tabs, html.in-tab #lr-notif { display: none !important; }
+        #lr-tabs { display: flex; align-items: center; gap: .55rem; margin: 0 .75rem .65rem; padding: .32rem .32rem .32rem .38rem; border: 1px solid #e2e8f0; border-radius: 1.2rem; background: linear-gradient(180deg, #ffffff, #f8fafc); box-shadow: 0 1px 2px rgba(15,23,42,.05), 0 14px 28px -20px rgba(15,23,42,.4); flex-shrink: 0; position: relative; z-index: 15; }
+        html.dark #lr-tabs { background: linear-gradient(180deg, #0f172a, #0b1220); border-color: #1e293b; box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 16px 30px -20px rgba(0,0,0,.8); }
+        #lr-tablist { display: flex; align-items: center; gap: .3rem; min-width: 0; flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; position: relative; scroll-behavior: smooth; padding: .1rem 0; }
+        #lr-tablist::-webkit-scrollbar { display: none; }
+        /* Text can be selected and copied everywhere. Only controls stay non-selectable, so clicking feels like an app. */
+        body { -webkit-user-select: text; user-select: text; }
+        button, [role="button"], summary, #app-sidebar, #sb-nav, .lr-tab, .lrs-trigger, .lr-nosel { -webkit-user-select: none; user-select: none; }
+        input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+        .lr-tab { position: relative; display: flex; align-items: center; gap: .5rem; height: 2.45rem; min-width: 6.75rem; max-width: 14.5rem; flex: 0 1 13rem; padding: 0 .4rem 0 .4rem; border-radius: .9rem; font-size: .76rem; font-weight: 700; color: #64748b; cursor: pointer; user-select: none; transition: background .18s, color .18s, box-shadow .18s; animation: lr-tab-in .24s cubic-bezier(.2,.9,.3,1.1); }
+        .lr-tab:hover { background: rgba(99,102,241,.08); color: #0f172a; }
+        html.dark .lr-tab { color: #94a3b8; }
+        html.dark .lr-tab:hover { background: rgba(148,163,184,.12); color: #f1f5f9; }
+        .lr-tab.active { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,.08), 0 10px 20px -12px rgb(var(--lr-a-rgb) / .55), inset 0 0 0 1px rgb(var(--lr-a-rgb) / .28); }
+        html.dark .lr-tab.active { background: #1e293b; color: #fff; box-shadow: 0 10px 22px -12px rgb(var(--lr-a-rgb) / .6), inset 0 0 0 1px rgb(var(--lr-a-rgb) / .4); }
+        .lr-tab.active::after { content: ""; position: absolute; left: 26%; right: 26%; bottom: 2px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--lr-a), var(--lr-a2)); }
+        .lr-ic { width: 1.7rem; height: 1.7rem; border-radius: .6rem; display: grid; place-items: center; flex-shrink: 0; background: #f1f5f9; color: #64748b; transition: background .18s, color .18s, transform .18s; }
+        html.dark .lr-ic { background: #1e293b; color: #94a3b8; }
+        .lr-tab:hover .lr-ic { transform: scale(1.06); }
+        .lr-tab.active .lr-ic { background: linear-gradient(135deg, var(--lr-a), var(--lr-a2)); color: #fff; box-shadow: 0 6px 14px -6px rgb(var(--lr-a-rgb) / .8); }
+        .lr-ic svg { width: .9rem; height: .9rem; display: block; }
+        .lr-tab.loading .lr-ic svg { display: none; }
+        .lr-tab.loading .lr-ic::after { content: ""; width: .85rem; height: .85rem; border-radius: 50%; border: 2px solid var(--lr-a); border-right-color: transparent; animation: lr-spin .7s linear infinite; }
+        .lr-tab.active.loading .lr-ic::after { border-color: #fff; border-right-color: transparent; }
+        .lr-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .lr-x { width: 1.35rem; height: 1.35rem; border-radius: .5rem; display: inline-grid; place-items: center; color: inherit; opacity: 0; flex-shrink: 0; background: transparent; border: 0; cursor: pointer; transition: opacity .15s, background .15s; }
+        .lr-tab:hover .lr-x, .lr-tab.active .lr-x { opacity: .6; }
+        .lr-x:hover { background: rgba(244,63,94,.14); color: #e11d48; opacity: 1 !important; }
+        .lr-x svg { width: .75rem; height: .75rem; display: block; }
+        .lr-plus-wrap { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: .5rem; }
+        #lr-plus { width: 2.45rem; height: 2.45rem; border-radius: .9rem; display: inline-grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--lr-a), var(--lr-a2)); border: 0; cursor: pointer; box-shadow: 0 10px 20px -10px rgb(var(--lr-a-rgb) / .85); transition: transform .18s, filter .18s; }
+        #lr-plus:hover { filter: brightness(1.07); transform: translateY(-1px); }
+        #lr-plus svg { transition: transform .22s; }
+        #lr-plus[aria-expanded="true"] svg { transform: rotate(135deg); }
+        #lr-count { font-size: .68rem; font-weight: 800; color: #94a3b8; letter-spacing: .02em; white-space: nowrap; }
+        #lr-menu { position: absolute; left: 0; top: 3.1rem; width: 21rem; max-width: calc(100vw - 2rem); max-height: 26rem; overflow-y: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 1.2rem; box-shadow: 0 30px 60px -20px rgba(15,23,42,.45); padding: .6rem; z-index: 60; animation: lr-pop .16s ease; }
+        html.dark #lr-menu { background: #0f172a; border-color: #1e293b; box-shadow: 0 30px 60px -20px rgba(0,0,0,.8); }
+        #lr-menu[hidden] { display: none; }
+        #lr-menu input { width: 100%; padding: .6rem .8rem .6rem 2.15rem; font-size: .78rem; font-weight: 600; border-radius: .8rem; border: 1px solid #e2e8f0; background: #f8fafc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat .75rem center; color: #0f172a; margin-bottom: .45rem; outline: none; transition: border-color .15s, box-shadow .15s; }
+        #lr-menu input:focus { border-color: var(--lr-a); box-shadow: 0 0 0 3px rgb(var(--lr-a-rgb) / .18); }
+        html.dark #lr-menu input { background-color: #020617; border-color: #1e293b; color: #f1f5f9; }
+        #lr-menu button.lr-mi { display: flex; align-items: center; gap: .65rem; width: 100%; text-align: left; padding: .4rem .55rem; font-size: .78rem; font-weight: 700; border-radius: .75rem; color: #334155; background: transparent; border: 0; cursor: pointer; transition: background .12s; }
+        html.dark #lr-menu button.lr-mi { color: #cbd5e1; }
+        #lr-menu button.lr-mi:hover, #lr-menu button.lr-mi:focus { background: rgb(var(--lr-a-rgb) / .1); outline: none; }
+        #lr-menu button.lr-mi .lr-ic { width: 1.8rem; height: 1.8rem; }
+        #lr-menu button.lr-mi .lr-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #lr-menu button.lr-mi .lr-open { font-size: .6rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #10b981; background: rgba(16,185,129,.12); padding: .12rem .4rem; border-radius: .4rem; }
+        #lr-menu .lr-none { padding: 1rem; text-align: center; font-size: .75rem; color: #94a3b8; }
+        #lr-note { font-size: .7rem; font-weight: 700; color: #f59e0b; padding: 0 .5rem; white-space: nowrap; }
+        @keyframes lr-tab-in { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+        @keyframes lr-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+        #tab-frames { display: none; flex: 1 1 0; min-height: 0; position: relative; }
+        .lr-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 1rem; background: transparent; display: none; }
+
+        /* Diagonal Stripe Pattern for Bar Chart */
+        .chart-striped-bar {
+            background-image: repeating-linear-gradient(
+                -45deg,
+                rgba(255, 255, 255, 0.25),
+                rgba(255, 255, 255, 0.25) 4px,
+                transparent 4px,
+                transparent 8px
+            );
+        }
+    </style>
+    {% if tool_brand.font_link %}<link href="{{ tool_brand.font_link }}" rel="stylesheet">{% endif %}
+    <!-- Tool branding: colours, font and name of this dashboard (Settings > Tool Branding). Not used by the public portfolio. -->
+    <style id="lr-tool-theme">{{ tool_brand.css|safe }}{% if tool_brand.font and tool_brand.font != 'Plus Jakarta Sans' %}
+        body, .heading-font, .swal2-container { font-family: '{{ tool_brand.font }}', -apple-system, BlinkMacSystemFont, sans-serif !important; }{% endif %}</style>
+    <script>window.LR_ACCENT = '{{ tool_brand.accent|default:"#FF5B26" }}'; window.LR_PRIMARY = '{{ tool_brand.primary|default:"#4f46e5" }}'; window.LR_TOOL_NAME = '{{ tool_brand.name|default:"LeadRadar AI"|escapejs }}';
+        if (window.LR_TOOL_NAME !== 'LeadRadar AI') { document.title = document.title.split('LeadRadar AI').join(window.LR_TOOL_NAME); }</script>
+    <link rel="stylesheet" href="{% static 'css/animations.css' %}?v=2">
+    <script defer src="{% static 'js/animations.js' %}?v=2"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="h-full antialiased overflow-hidden flex bg-[#F4F5F8] dark:bg-[#090D16] text-slate-800 dark:text-slate-100 transition-colors duration-200" 
+      x-data="{ 
+          sidebarOpen: false, 
+          sidebarCollapsed: document.documentElement.classList.contains('sb-collapsed'),
+          isDark: document.documentElement.classList.contains('dark'),
+          toggleSidebar() {
+              this.sidebarCollapsed = !this.sidebarCollapsed;
+              document.documentElement.classList.toggle('sb-collapsed', this.sidebarCollapsed);
+              try { localStorage.setItem('sidebar_collapsed', this.sidebarCollapsed); } catch (e) {}
+              this.$nextTick(() => window.lucide && lucide.createIcons());
+          },
+          toggleTheme() {
+              this.isDark = !this.isDark;
+              if (this.isDark) {
+                  document.documentElement.classList.add('dark');
+                  document.documentElement.classList.remove('light');
+                  try { localStorage.setItem('theme', 'dark'); } catch (e) {}
+              } else {
+                  document.documentElement.classList.remove('dark');
+                  document.documentElement.classList.add('light');
+                  try { localStorage.setItem('theme', 'light'); } catch (e) {}
+              }
+              this.$nextTick(() => window.lucide && lucide.createIcons());
+          }
+      }">
+
+    <div id="lr-progress" aria-hidden="true"></div>
+    <div id="lr-loader" role="status" aria-live="polite" aria-label="Loading">
+        <div class="lr-logo"><div class="lr-logo-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19.07 4.93a10 10 0 0 0-14.14 0"/><path d="M16.24 7.76a6 6 0 0 0-8.48 0"/><circle cx="12" cy="12" r="2"/><path class="lr-hand" d="m12 12 5-5"/>
+            </svg>
+        </div></div>
+        <div class="lr-dots"><span></span><span></span><span></span></div>
+        <div class="lr-loader-text">Loading</div>
+    </div>
+
+    {% if user.is_authenticated %}
+    <!-- Left Detached Floating Dock / Expandable Sidebar -->
+    <aside id="app-sidebar" class="hidden lg:flex lg:flex-col justify-between my-3 ml-3 py-4 rounded-[28px] border border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-[#111827]/90 backdrop-blur-2xl shrink-0 z-20 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)]">
+        
+        <!-- Top Dock Controls: Sun/Moon Mode Switcher & Collapse Toggle Button -->
+        <div class="sb-top border-b border-slate-100 dark:border-slate-800/80">
+            
+            <!-- Sun / Moon Mode Switcher Capsule -->
+            <div class="sb-capsule flex items-center p-1 rounded-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 transition shadow-inner">
+                <button @click="if (isDark) toggleTheme()" 
+                        type="button" 
+                        title="Light Mode" 
+                        class="w-7 h-7 rounded-full flex items-center justify-center transition"
+                        :class="!isDark ? 'bg-white text-amber-500 shadow-sm' : 'text-slate-400 hover:text-slate-200'">
+                    <!-- Real Sun SVG -->
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2"></path>
+                        <path d="M12 20v2"></path>
+                        <path d="m4.93 4.93 1.41 1.41"></path>
+                        <path d="m17.66 17.66 1.41 1.41"></path>
+                        <path d="M2 12h2"></path>
+                        <path d="M20 12h2"></path>
+                        <path d="m6.34 17.66-1.41 1.41"></path>
+                        <path d="m19.07 4.93-1.41 1.41"></path>
+                    </svg>
+                </button>
+                <button @click="if (!isDark) toggleTheme()" 
+                        type="button" 
+                        title="Dark Mode" 
+                        class="w-7 h-7 rounded-full flex items-center justify-center transition"
+                        :class="isDark ? 'bg-slate-900 text-indigo-400 shadow-sm' : 'text-slate-400 hover:text-slate-600'">
+                    <!-- Real Moon SVG -->
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Collapsed rail: one button that switches the theme (the two-button capsule needs too much height) -->
+            <button @click="toggleTheme()" type="button"
+                    :title="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+                    :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+                    class="sb-only-collapsed w-10 h-10 rounded-full border border-slate-200/70 dark:border-slate-700/60 bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center transition hover:scale-105">
+                <svg x-show="!isDark" class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
+                </svg>
+                <svg x-show="isDark" class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                </svg>
+            </button>
+
+            <!-- Collapse / Expand Toggle Button -->
+            <button @click="toggleSidebar()" 
+                    type="button" 
+                    :title="sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'"
+                    class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center transition shadow-sm">
+                <span class="sb-only-collapsed">
+                    <!-- Right Arrow / Expand SVG -->
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m9 18 6-6-6-6"/>
+                    </svg>
+                </span>
+                <span class="sb-hide">
+                    <!-- Left Arrow / Collapse SVG -->
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m15 18-6-6 6-6"/>
+                    </svg>
+                </span>
+            </button>
+        </div>
+
+        <!-- Middle Dock: Navigation Links (Collapsible & Expandable) -->
+        <nav id="sb-nav" class="flex flex-col gap-1.5 overflow-y-auto py-2 w-full">
+            {% comment %}Menu items come from apps/accounts/context_processors.py (NAV_GROUPS): one list for desktop and mobile.{% endcomment %}
+            {% for group in nav_groups %}
+            {% if group.title %}
+            <div class="sb-hide px-3.5 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ group.title }}</div>
+            <div class="sb-only-collapsed my-1 w-8 mx-auto border-t border-slate-100 dark:border-slate-800/80"></div>
+            {% endif %}
+            {% for item in group.items %}
+            <a href="{{ item.url }}"
+               :title="sidebarCollapsed ? '{{ item.label|escapejs }}' : ''"
+               {% if item.active %}aria-current="page"{% endif %}
+               class="sb-item flex items-center gap-3 rounded-2xl transition font-bold text-xs {% if item.admin %}text-amber-500 hover:bg-amber-500/10 {% if item.active %}bg-amber-500 text-white shadow-md{% endif %}{% elif item.active %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md{% else %}text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80{% endif %}">
+                <i data-lucide="{{ item.icon }}" class="w-5 h-5 shrink-0"></i>
+                <span class="sb-hide whitespace-nowrap truncate{% if item.key == 'livechat' %} flex-1{% endif %}">{{ item.label }}</span>
+                {% if item.key == 'livechat' and chat_unread %}<span class="sb-hide px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white">{{ chat_unread }}</span>{% endif %}
+            </a>
+            {% endfor %}
+            {% endfor %}
+        </nav>
+
+        <!-- Bottom Dock: Help & Logout (Stacked vertically in expanded mode, centered icons in collapsed mode) -->
+        <div class="sb-bottom flex flex-col gap-1.5 pt-3 border-t border-slate-100 dark:border-slate-800/80 w-full">
+            <a href="{% url 'guide:index' %}"
+               :title="sidebarCollapsed ? 'How it works (Guide)' : ''"
+               class="sb-item rounded-2xl flex items-center gap-3 font-bold text-xs transition {% if request.resolver_match.app_name == 'guide' %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md{% else %}text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-800/80{% endif %}">
+                <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
+                <span class="sb-hide whitespace-nowrap truncate">How it works (Guide)</span>
+            </a>
+            {% if help_whatsapp_url %}
+            <button type="button" 
+                    :title="sidebarCollapsed ? 'Help &amp; Documentation' : ''" 
+                    @click="window.open('{{ help_whatsapp_url|escapejs }}', '_blank', 'noopener')"
+                    class="sb-item rounded-2xl flex items-center gap-3 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 font-bold text-xs transition">
+                <i data-lucide="help-circle" class="w-5 h-5 shrink-0"></i>
+                <span class="sb-hide whitespace-nowrap truncate">Help Center</span>
+            </button>
+            {% endif %}
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit"
+                   :title="sidebarCollapsed ? 'Log Out' : ''" 
+                   class="sb-item rounded-2xl flex items-center gap-3 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold text-xs transition">
+                    <i data-lucide="log-out" class="w-5 h-5 shrink-0 text-rose-500"></i>
+                    <span class="sb-hide whitespace-nowrap truncate text-rose-500">Log Out</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+    {% endif %}
+
+    <!-- Main Content Frame -->
+    <div class="flex-1 flex flex-col h-full overflow-hidden p-2 sm:p-3 transition-colors duration-200">
+        
+        {% if user.is_authenticated %}
+        <!-- Top Modern Navigation Bar (Matching Finexy floating top bar in screenshot) -->
+        <header id="app-header" class="h-16 px-4 sm:px-6 flex items-center justify-between shrink-0 relative z-30 mb-2 transition-colors">
+            
+            <!-- Left: Brand Logo Capsule & Sidebar Toggle -->
+            <div class="flex items-center gap-2.5">
+                <button class="lg:hidden p-2 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300" @click="sidebarOpen = !sidebarOpen">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Desktop Sidebar Collapse Toggle Button -->
+                <button @click="toggleSidebar()" 
+                        type="button" 
+                        class="hidden lg:flex p-2 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 transition shadow-sm" 
+                        :title="sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                        <line x1="9" x2="9" y1="3" y2="21"/>
+                    </svg>
+                </button>
+
+                <a href="{% url 'dashboard:index' %}" class="flex items-center gap-2.5 group">
+                    {% if tool_brand.logo %}
+                    <img src="{{ tool_brand.logo }}" alt="{{ tool_brand.name }}" class="h-9 w-auto max-w-[9rem] object-contain rounded-xl group-hover:scale-105 transition-transform">
+                    {% else %}
+                    <div class="w-9 h-9 rounded-2xl bg-tool flex items-center justify-center text-white shadow-md shadow-tool/25 group-hover:scale-105 transition-transform">
+                        <!-- Real Modern Radar Vector SVG -->
+                        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19.07 4.93a10 10 0 0 0-14.14 0"/>
+                            <path d="M16.24 7.76a6 6 0 0 0-8.48 0"/>
+                            <circle cx="12" cy="12" r="2"/>
+                            <path d="m12 12 5-5"/>
+                        </svg>
+                    </div>
+                    {% endif %}
+                    <span class="font-black text-xl tracking-tight text-slate-900 dark:text-white heading-font">{{ tool_brand.short|default:"LeadRadar" }}</span>
+                </a>
+            </div>
+
+            <!-- Center: Floating Pill Navigation Tabs (Overview, Activity, Manage, etc.) -->
+            <div class="hidden md:flex items-center gap-1 p-1 rounded-full bg-white/90 dark:bg-[#111827]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_2px_12px_rgba(0,0,0,0.03)] backdrop-blur-xl">
+                <!-- Overview Tab -->
+                <a href="{% url 'dashboard:index' %}" 
+                   class="px-5 py-2 rounded-full text-xs font-bold transition-all duration-200
+                   {% if request.resolver_match.app_name == 'dashboard' %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{% endif %}">
+                    Overview
+                </a>
+
+                <!-- Leads Tab -->
+                <a href="{% url 'leads:list' %}" 
+                   class="px-5 py-2 rounded-full text-xs font-bold transition-all duration-200
+                   {% if request.resolver_match.app_name == 'leads' %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{% endif %}">
+                    Leads
+                </a>
+
+                <!-- Audits Tab -->
+                <a href="{% url 'scanner:index' %}" 
+                   class="px-5 py-2 rounded-full text-xs font-bold transition-all duration-200
+                   {% if request.resolver_match.app_name == 'scanner' %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{% endif %}">
+                    Audits
+                </a>
+
+                <!-- Proposals Tab -->
+                <a href="{% url 'proposals:list' %}" 
+                   class="px-5 py-2 rounded-full text-xs font-bold transition-all duration-200
+                   {% if request.resolver_match.app_name == 'proposals' %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{% endif %}">
+                    Proposals
+                </a>
+
+                <!-- Outreach / Inbox Tab -->
+                <a href="{% url 'outreach:inbox' %}" 
+                   class="px-5 py-2 rounded-full text-xs font-bold transition-all duration-200
+                   {% if request.resolver_match.app_name == 'outreach' %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{% endif %}">
+                    Outreach
+                </a>
+
+                <!-- Reports Tab -->
+                <a href="{% url 'reports:index' %}" 
+                   class="px-5 py-2 rounded-full text-xs font-bold transition-all duration-200
+                   {% if request.resolver_match.app_name == 'reports' %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white{% endif %}">
+                    Reports
+                </a>
+            </div>
+
+            <!-- Right Controls: Search, Bell, Info & User Profile Pill -->
+            <div class="flex items-center gap-2.5">
+                
+                <!-- Quick Search Trigger -->
+                <div class="relative" x-data="{ searchOpen: false }">
+                    <button @click="searchOpen = !searchOpen" 
+                            type="button" 
+                            title="Search Leads"
+                            class="w-10 h-10 rounded-full bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition shadow-sm">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Search Modal Dropdown -->
+                    <div x-show="searchOpen" 
+                         @click.away="searchOpen = false" 
+                         x-cloak 
+                         class="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-3 shadow-2xl z-50">
+                        <form action="{% url 'leads:list' %}" method="GET">
+                            <input type="text" name="q" placeholder="Type city, industry, business name..." 
+                                   class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-tool">
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Notification Bell: opens the right-side drawer (see #lr-notif below) -->
+                <div class="relative" x-data="{ unread: 2 }" @lr-notif-read.window="unread = 0">
+                    <button @click="$dispatch('lr-notif-toggle')"
+                            type="button"
+                            title="Notifications"
+                            aria-label="Open notifications"
+                            class="relative w-10 h-10 rounded-full bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition shadow-sm">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                        <span x-show="unread > 0" class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-tool ring-2 ring-white dark:ring-[#111827]"></span>
+                    </button>
+                </div>
+
+                <!-- Info (i) Button -->
+                <button type="button" 
+                        @click="window.open('{% url 'public_portfolio' slug=current_workspace.slug %}', '_blank')"
+                        title="View Public Portfolio"
+                        class="w-10 h-10 rounded-full bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition shadow-sm">
+                    <i data-lucide="info" class="w-4 h-4"></i>
+                </button>
+
+                <!-- User Profile Pill (Avatar + Full Name + Email + Caret) -->
+                <div class="relative" x-data="{ userMenuOpen: false }">
+                    <button @click="userMenuOpen = !userMenuOpen" 
+                            type="button" 
+                            class="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-slate-300 transition">
+                        <!-- Avatar circle with user initials / photo -->
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-tool to-tool-soft text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-sm">
+                            {{ user.full_name|default:user.username|slice:":1"|upper }}
+                        </div>
+                        <div class="text-left hidden sm:block">
+                            <p class="text-xs font-extrabold text-slate-900 dark:text-white leading-tight">
+                                {{ user.full_name|default:user.username }}
+                            </p>
+                            <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium leading-none">
+                                {{ user.email|truncatechars:18 }}
+                            </p>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                    </button>
+
+                    <!-- User Menu Dropdown -->
+                    <div x-show="userMenuOpen" 
+                         @click.away="userMenuOpen = false" 
+                         @keydown.escape.window="userMenuOpen = false"
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 -translate-y-1 scale-95"
+                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 scale-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         x-cloak 
+                         class="absolute right-0 mt-2 w-56 origin-top-right rounded-3xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-2 shadow-2xl z-50 space-y-1">
+                        <a href="{% url 'accounts:settings' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-2xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                            <i data-lucide="user" class="w-4 h-4 text-tool"></i>
+                            <span>My Profile &amp; Branding</span>
+                        </a>
+                        <a href="{% url 'portfolio:list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-2xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                            <i data-lucide="briefcase" class="w-4 h-4 text-emerald-500"></i>
+                            <span>Agency Case Studies</span>
+                        </a>
+                        <div class="border-t border-slate-100 dark:border-slate-800 my-1"></div>
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-2xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                                <span>Log Out</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </header>
+        {% endif %}
+
+        {% if user.is_authenticated %}
+        <!-- In-app tabs: open several pages side by side, like browser tabs -->
+        <div id="lr-tabs">
+            <div id="lr-tablist" role="tablist" aria-label="Open pages"></div>
+            <div class="lr-plus-wrap">
+                <button id="lr-plus" type="button" title="New tab" aria-label="New tab" aria-haspopup="true" aria-expanded="false">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+                <span id="lr-count"></span>
+                <div id="lr-menu" hidden>
+                    <input id="lr-menu-q" type="text" placeholder="Open a page in a new tab..." autocomplete="off">
+                    <div id="lr-menu-list"></div>
+                </div>
+            </div>
+            <span id="lr-note" role="status"></span>
+        </div>
+        {% endif %}
+
+        <!-- Toast Messages -->
+        {% if messages %}
+        <div id="app-messages" class="px-4 sm:px-6 pb-2 shrink-0 space-y-2">
+            {% for message in messages %}
+            <div data-lr-msg data-lr-tags="{{ message.tags }}" data-lr-text="{{ message }}" x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 6000)" 
+                 class="flex items-center justify-between p-3.5 rounded-2xl border text-sm shadow-lg transition
+                 {% if message.tags == 'success' %}bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-200
+                 {% elif message.tags == 'error' %}bg-rose-500/15 border-rose-500/30 text-rose-800 dark:text-rose-200
+                 {% elif message.tags == 'warning' %}bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-200
+                 {% else %}bg-tool/10 border-tool/30 text-tool dark:text-tool-soft{% endif %}">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+                    <span>{{ message }}</span>
+                </div>
+                <button @click="show = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Main Body Scroll Area -->
+        <main id="app-main" class="flex-1 overflow-y-auto px-4 sm:px-6 pb-6">
+            {% block content %}{% endblock %}
+        </main>
+        {% if user.is_authenticated %}<div id="tab-frames"></div>{% endif %}
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div id="mobile-drawer" x-show="sidebarOpen" x-cloak class="fixed inset-0 z-50 lg:hidden flex">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="sidebarOpen = false"></div>
+        <div class="relative w-72 bg-white dark:bg-[#111827] h-full p-5 flex flex-col border-r border-slate-200 dark:border-slate-800 shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    {% if tool_brand.logo %}
+                    <img src="{{ tool_brand.logo }}" alt="{{ tool_brand.name }}" class="h-8 w-auto max-w-[8rem] object-contain rounded-lg">
+                    {% else %}
+                    <div class="w-8 h-8 rounded-xl bg-tool flex items-center justify-center text-white font-bold">
+                        <i data-lucide="radar" class="w-4 h-4"></i>
+                    </div>
+                    {% endif %}
+                    <span class="font-black text-slate-900 dark:text-white text-base heading-font">{{ tool_brand.name|default:"LeadRadar AI" }}</span>
+                </div>
+                <button @click="sidebarOpen = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <nav class="space-y-1.5 py-4 overflow-y-auto flex-1 text-sm">
+                {% for group in nav_groups %}
+                {% if group.title %}<div class="px-3 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ group.title }}</div>{% endif %}
+                {% for item in group.items %}
+                <a href="{{ item.url }}" class="block px-3 py-2 rounded-xl {% if item.admin %}text-amber-500 hover:bg-amber-500/10 font-bold border border-amber-500/30{% elif item.active %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium{% endif %}">{{ item.label }}{% if item.key == 'livechat' and chat_unread %} ({{ chat_unread }}){% endif %}</a>
+                {% endfor %}
+                {% endfor %}
+                <a href="{% url 'guide:index' %}" class="block px-3 py-2 rounded-xl text-indigo-600 dark:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold">How it works (Guide)</a>
+            </nav>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+            function icons() { if (window.lucide) { try { lucide.createIcons(); } catch (e) {} } }
+            /* lucide is loaded with `defer`, so it is ready by DOMContentLoaded */
+            document.addEventListener('DOMContentLoaded', icons);
+            window.addEventListener('load', icons);
+
+            /* Sidebar menu: keep its scroll position across refreshes and keep the active item in view. */
+            function navRestore(bind) {
+                var nav = document.getElementById('sb-nav');
+                if (!nav) return;
+                var y = 0;
+                try { y = parseInt(sessionStorage.getItem('sb_nav_y') || '0', 10) || 0; } catch (e) {}
+                nav.scrollTop = y;
+                var a = nav.querySelector('[aria-current="page"]');
+                if (a) {
+                    var ar = a.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+                    if (ar.top < nr.top + 8 || ar.bottom > nr.bottom - 8) {
+                        nav.scrollTop += (ar.top - nr.top) - (nav.clientHeight - a.offsetHeight) / 2;
+                    }
+                }
+                if (bind && !nav.__sbBound) {
+                    nav.__sbBound = true;
+                    nav.addEventListener('scroll', function () { try { sessionStorage.setItem('sb_nav_y', String(nav.scrollTop)); } catch (e) {} }, { passive: true });
+                }
+            }
+            navRestore(false);
+            window.addEventListener('load', function () { navRestore(true); });
+
+            /* show a soft fade on the menu edge that has more items hidden behind it */
+            (function () {
+                var nav = document.getElementById('sb-nav');
+                if (!nav) return;
+                function more() {
+                    nav.classList.toggle('sb-more-above', nav.scrollTop > 4);
+                    nav.classList.toggle('sb-more-below', nav.scrollHeight - nav.scrollTop - nav.clientHeight > 4);
+                }
+                nav.addEventListener('scroll', more, { passive: true });
+                window.addEventListener('resize', more);
+                window.addEventListener('load', more);
+                new MutationObserver(function () { setTimeout(more, 330); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+                more(); setTimeout(more, 300);
+            })();
+
+            /* hover / keyboard tooltip with the item name, only while the sidebar is collapsed */
+            (function () {
+                var aside = document.getElementById('app-sidebar');
+                if (!aside) return;
+                var tip = document.createElement('div');
+                tip.id = 'sb-tip';
+                tip.setAttribute('role', 'tooltip');
+                document.body.appendChild(tip);
+                var SEL = '.sb-item, .sb-top button', cur = null;
+                function label(el) {
+                    var t = el.getAttribute('title');
+                    if (t) { el.removeAttribute('title'); return t; }       /* hide the slow native tooltip, ours replaces it */
+                    var sp = el.querySelector('span.sb-hide');
+                    if (sp && sp.textContent.trim()) return sp.textContent.trim();
+                    return el.getAttribute('aria-label') || '';
+                }
+                function hide() { tip.classList.remove('on'); cur = null; }
+                function show(el) {
+                    if (!root.classList.contains('sb-collapsed')) return hide();
+                    var text = label(el);
+                    if (!text) return hide();
+                    tip.textContent = text;
+                    var r = el.getBoundingClientRect();
+                    tip.style.left = (r.right + 12) + 'px';
+                    tip.style.top = (r.top + r.height / 2) + 'px';
+                    tip.classList.add('on');
+                    cur = el;
+                }
+                aside.addEventListener('mouseover', function (e) {
+                    var el = e.target.closest(SEL);
+                    if (!el || !aside.contains(el)) return hide();
+                    if (el !== cur) show(el);
+                });
+                aside.addEventListener('mouseleave', hide);
+                aside.addEventListener('focusin', function (e) { var el = e.target.closest(SEL); if (el) show(el); });
+                aside.addEventListener('focusout', hide);
+                aside.addEventListener('mousedown', hide);
+                aside.addEventListener('scroll', hide, true);
+                document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+                new MutationObserver(hide).observe(root, { attributes: true, attributeFilter: ['class'] });
+            })();
+
+            /* switch the width animation on only after the first paint */
+            requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.add('sb-ready'); }); });
+        })();
+    </script>
+
+    {% if user.is_authenticated %}
+    <script>
+    /* In-app tabs. Tab 1 is the page you are on; extra tabs are frames of this same site (loaded only when you open them).
+       "+" or Ctrl/middle-click on any link opens a tab. The open tabs are remembered for this browser tab until it is closed. */
+    (function () {
+        var root = document.documentElement, origin = location.origin;
+        var inTab = root.classList.contains('in-tab');
+        var KEY = 'lr_tabs_v1', MAX = 30;
+
+        function clean(t) { t = (t || '').replace(/\s+[—–-]\s+LeadRadar.*$/i, '').trim(); if (window.LR_TOOL_NAME && window.LR_TOOL_NAME !== 'LeadRadar AI') { var i = t.lastIndexOf(' \u2014 ' + window.LR_TOOL_NAME); if (i > 0) { t = t.slice(0, i).trim(); } } return t || 'Untitled'; }
+        function txt(a) { return clean((a.textContent || '').replace(/\s+/g, ' ')); }
+        /* returns "/path?query" for a normal in-app link, otherwise null */
+        function appPath(a) {
+            if (!a || !a.getAttribute) return null;
+            var h = a.getAttribute('href');
+            if (!h || h.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(h)) return null;
+            if ((a.target && a.target !== '_self') || a.hasAttribute('download')) return null;
+            var u; try { u = new URL(a.href, location.href); } catch (e) { return null; }
+            if (u.origin !== origin || /^\/(logout|static|media)(\/|$)/.test(u.pathname)) return null;
+            return u.pathname + u.search + u.hash;
+        }
+
+        if (inTab) {
+            /* inside a tab: keep the theme in sync and let Ctrl/middle-click open yet another tab */
+            window.addEventListener('storage', function (e) {
+                if (e.key !== 'theme') return;
+                var light = e.newValue === 'light';
+                root.classList.toggle('dark', !light); root.classList.toggle('light', light);
+            });
+            var openFromFrame = function (e) {
+                var a = e.target.closest && e.target.closest('a'), p = appPath(a), top_ = null;
+                if (!p) return;
+                try { top_ = window.parent.__lrTabs; } catch (x) {}
+                if (!top_) return;
+                e.preventDefault();
+                top_.open(p, { background: true, title: txt(a) });
+            };
+            document.addEventListener('click', function (e) { if (e.button === 0 && (e.ctrlKey || e.metaKey)) openFromFrame(e); }, true);
+            document.addEventListener('auxclick', function (e) { if (e.button === 1) openFromFrame(e); }, true);
+            return;
+        }
+
+        var bar = document.getElementById('lr-tabs'), list = document.getElementById('lr-tablist');
+        var frames = document.getElementById('tab-frames'), main = document.getElementById('app-main'), msgs = document.getElementById('app-messages');
+        if (!bar || !list || !frames || !main) return;
+        var fbar = document.createElement('div'); fbar.id = 'lr-frame-bar'; frames.appendChild(fbar);
+
+        /* ---- state ---- */
+        var loadingIds = {};
+        var here = location.pathname + location.search, state = null;
+        try { state = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
+        if (!state || !Array.isArray(state.tabs)) state = { tabs: [], active: 'host' };
+        state.tabs = state.tabs.filter(function (t) { return t && (t.host || (typeof t.url === 'string' && t.url.charAt(0) === '/')); });
+        function su(a, b) { return String(a || '').split('#')[0] === String(b || '').split('#')[0]; }
+        /* The address bar shows the active tab's page. If this page was reloaded while another tab was showing, the page
+           that just loaded IS that tab: swap roles so the old first page becomes a normal tab again. */
+        (function () {
+            var cur = null; state.tabs.forEach(function (t) { if (t.id === state.active) cur = t; });
+            if (!cur || cur.host || !state.hostUrl || su(state.hostUrl, here)) return;
+            if (su(cur.url, here)) {
+                var old = null; state.tabs.forEach(function (t) { if (t.host) old = t; });
+                if (old) {
+                    if (old.closed) { state.tabs.splice(state.tabs.indexOf(old), 1); }
+                    else { old.host = false; old.id = 't' + Date.now().toString(36) + 'o'; old.url = state.hostUrl; }
+                }
+                cur.host = true; cur.id = 'host'; cur.closed = false;
+            }
+            state.active = 'host';                                   /* a new address was typed: show that page */
+        })();
+        var host = null;
+        state.tabs.forEach(function (t) { if (t.host) host = t; });
+        if (!host) { host = { id: 'host', host: true }; state.tabs.unshift(host); }
+        host.url = here; host.title = clean(document.title); host.closed = !!host.closed && state.tabs.length > 1;
+        state.hostUrl = here;
+        function vis() { return state.tabs.filter(function (t) { return !t.closed; }); }
+        function byId(id) { return state.tabs.filter(function (t) { return t.id === id; })[0]; }
+        if (!byId(state.active) || byId(state.active).closed) state.active = vis()[0].id;
+        function save() { try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+        /* ---- address bar, window title and sidebar highlight follow the active tab ---- */
+        var docTitle0 = document.title, booted = false;
+        var sbLinks = Array.prototype.slice.call(document.querySelectorAll('#app-sidebar a.sb-item[href]'));
+        sbLinks.forEach(function (a) {
+            a.__lrKind = a.closest('.sb-bottom') ? 'guide' : (/amber/.test(a.className) ? 'admin' : 'normal');
+            a.__lrCur = a.hasAttribute('aria-current');
+            try { a.__lrPath = new URL(a.href, location.href).pathname; } catch (e) { a.__lrPath = ''; }
+        });
+        function bestLink(path) {
+            var best = null, len = -1;
+            sbLinks.forEach(function (a) {
+                var p = a.__lrPath; if (!p) return;
+                if (p === '/') { if (path === '/' && len < 1) { best = a; len = 1; } return; }
+                var base = p.charAt(p.length - 1) === '/' ? p : p + '/';
+                if ((path === p || path.indexOf(base) === 0) && p.length > len) { best = a; len = p.length; }
+            });
+            return best;
+        }
+        function syncChrome() {
+            var t = byId(state.active); if (!t) return;
+            sbLinks.forEach(function (a) {
+                a.classList.remove('sb-on', 'sb-off', 'sb-k-admin', 'sb-k-guide');
+                if (t.host) { if (a.__lrCur) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+            });
+            if (!t.host) {
+                var best = bestLink(String(t.url || '').split('#')[0].split('?')[0]);
+                sbLinks.forEach(function (a) {
+                    a.classList.add(a === best ? 'sb-on' : 'sb-off');
+                    if (a.__lrKind === 'admin') a.classList.add('sb-k-admin');
+                    if (a.__lrKind === 'guide') a.classList.add('sb-k-guide');
+                    if (a === best) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+                });
+                var nav = document.getElementById('sb-nav');
+                if (best && nav && nav.contains(best)) {
+                    var ar = best.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+                    if (ar.top < nr.top + 8 || ar.bottom > nr.bottom - 8) nav.scrollTop += (ar.top - nr.top) - (nav.clientHeight - best.offsetHeight) / 2;
+                }
+            }
+            document.title = (!t.host && t.title && t.title !== 'Loading...') ? t.title + ' \u2014 ' + (window.LR_TOOL_NAME || 'LeadRadar AI') : docTitle0;
+            if (booted) {
+                var target = String((t.host ? host.url : t.url) || '').split('#')[0];
+                if (target && target !== location.pathname + location.search) { try { history.replaceState(null, '', target); } catch (e) {} }
+            }
+        }
+        function boot() { booted = true; syncChrome(); }
+        if (document.readyState === 'complete') { boot(); } else { window.addEventListener('load', boot); }
+
+        /* ---- frames ---- */
+        function frameOf(t) { return frames.querySelector('iframe[data-id="' + t.id + '"]'); }
+        function ensureFrame(t) {
+            var f = frameOf(t);
+            if (f) return f;
+            f = document.createElement('iframe');
+            loadingIds[t.id] = 1;
+            f.className = 'lr-frame'; f.setAttribute('data-id', t.id); f.setAttribute('title', t.title || 'Tab');
+            f.addEventListener('load', function () { onLoad(t, f); });
+            f.src = t.url;
+            frames.appendChild(f);
+            return f;
+        }
+        function onLoad(t, f) {
+            delete loadingIds[t.id];
+            try {
+                var loc = f.contentWindow.location;
+                if (/\/login\/?$/i.test(loc.pathname)) { window.top.location.href = loc.href; return; }   /* session ended: leave the tab view */
+                t.url = loc.pathname + loc.search; t.title = clean(f.contentDocument.title);
+            } catch (e) {}
+            save(); render();
+        }
+
+        /* ---- tab icons: chosen from the page address ---- */
+        var ICONS = {
+            x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+            home: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+            leads: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+            scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
+            bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>',
+            spark: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4"/>',
+            kanban: '<path d="M6 5v11M12 5v6M18 5v14"/>',
+            mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+            proposal: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>',
+            chart: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+            layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+            repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+            mega: '<path d="m3 11 18-5v12L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+            book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
+            bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/>',
+            chat: '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-5A8.5 8.5 0 1 1 21 11.5z"/>',
+            globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+            images: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L8 19"/>',
+            gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+            file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'
+        };
+        var ICON_BY_PATH = { dashboard: 'home', leads: 'leads', scanner: 'scan', opportunities: 'bulb', ai: 'spark', crm: 'kanban', outreach: 'mail', proposals: 'proposal',
+            p: 'proposal', reports: 'chart', 'my-portfolio': 'layers', automation: 'repeat', social: 'mega', 'email-marketing': 'mail', guide: 'book', 'auto-leads': 'bot',
+            'live-chat': 'chat', 'my-website': 'globe', 'media-library': 'images', accounts: 'gear' };
+        function iconFor(url) {
+            var seg = String(url || '').split('#')[0].split('?')[0].split('/')[1] || '';
+            var key = seg === '' ? 'home' : (ICON_BY_PATH[seg] || 'file');
+            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[key] + '</svg>';
+        }
+
+        /* ---- drawing ---- */
+        function render() {
+            var v = vis(), canClose = v.length > 1;
+            list.innerHTML = '';
+            v.forEach(function (t) {
+                var el = document.createElement('div');
+                el.className = 'lr-tab' + (t.id === state.active ? ' active' : '') + (loadingIds[t.id] ? ' loading' : '');
+                el.setAttribute('role', 'tab'); el.setAttribute('data-id', t.id); el.setAttribute('aria-selected', t.id === state.active ? 'true' : 'false');
+                el.title = t.title || '';
+                var ic = document.createElement('span'); ic.className = 'lr-ic'; ic.innerHTML = iconFor(t.url);
+                var ti = document.createElement('span'); ti.className = 'lr-title'; ti.textContent = t.title || 'Loading...';
+                el.appendChild(ic); el.appendChild(ti);
+                if (canClose) { var x = document.createElement('button'); x.type = 'button'; x.className = 'lr-x'; x.setAttribute('aria-label', 'Close tab'); x.innerHTML = ICONS.x; el.appendChild(x); }
+                list.appendChild(el);
+            });
+            var cnt = document.getElementById('lr-count'); if (cnt) { cnt.textContent = v.length + ' / ' + MAX; }
+            var plus = document.getElementById('lr-plus');
+            if (plus) { var tip = 'New tab (' + v.length + ' of ' + MAX + ')'; plus.title = tip; plus.setAttribute('aria-label', tip); }
+            /* with many tabs, keep the active one in view */
+            var act = list.querySelector('.lr-tab.active');
+            if (act) {
+                var l = act.offsetLeft, r = l + act.offsetWidth;
+                if (l < list.scrollLeft) { list.scrollLeft = Math.max(0, l - 8); }
+                else if (r > list.scrollLeft + list.clientWidth) { list.scrollLeft = r - list.clientWidth + 8; }
+            }
+            show();
+        }
+        function show() {
+            var isHost = state.active === 'host';
+            main.style.display = isHost ? '' : 'none';
+            if (msgs) msgs.style.display = isHost ? '' : 'none';
+            frames.style.display = isHost ? 'none' : 'block';
+            fbar.style.display = (!isHost && loadingIds[state.active]) ? 'block' : 'none';
+            syncChrome();
+            state.tabs.forEach(function (t) {
+                if (t.host) return;
+                if (t.id === state.active) { ensureFrame(t).style.display = 'block'; }
+                else { var f = frameOf(t); if (f) f.style.display = 'none'; }
+            });
+        }
+        var noteTimer = null;
+        function note(m) { var n = document.getElementById('lr-note'); if (!n) return; n.textContent = m; clearTimeout(noteTimer); noteTimer = setTimeout(function () { n.textContent = ''; }, 3500); }
+
+        /* ---- actions ---- */
+        function open(url, o) {
+            o = o || {};
+            if (state.tabs.length >= MAX) { note('Up to ' + MAX + ' tabs. Close one first.'); return null; }
+            var t = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), url: url, title: o.title || 'Loading...' };
+            var i = state.tabs.indexOf(byId(state.active));
+            state.tabs.splice(i + 1, 0, t);
+            if (!o.background) state.active = t.id;
+            save(); render();
+            return t;
+        }
+        list.addEventListener('wheel', function (e) {
+            if (list.scrollWidth <= list.clientWidth || e.ctrlKey) return;
+            var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+            if (!d) return;
+            list.scrollLeft += d; e.preventDefault();
+        }, { passive: false });
+        function activate(id) { if (!byId(id) || byId(id).closed) return; state.active = id; save(); render(); if (id !== 'host') { var f = frameOf(byId(id)); if (f) f.focus(); } }
+        function close(id) {
+            var t = byId(id); if (!t || vis().length <= 1) return;
+            var vi = vis().indexOf(t);
+            if (t.host) { t.closed = true; }
+            else { state.tabs.splice(state.tabs.indexOf(t), 1); var f = frameOf(t); if (f) f.parentNode.removeChild(f); }
+            if (state.active === id) { var v = vis(); state.active = (v[vi] || v[v.length - 1]).id; }
+            save(); render();
+        }
+        function navigateActive(p) {
+            var t = byId(state.active); if (!t || t.host) return;
+            t.url = p; t.title = 'Loading...';
+            loadingIds[t.id] = 1;
+            var f = ensureFrame(t); f.src = p; save(); render();
+        }
+        function sameUrl(a, b) { return String(a || '').split('#')[0] === String(b || '').split('#')[0]; }
+        function openOrSwitch(url, title) {
+            var found = null;
+            state.tabs.forEach(function (t) { if (!found && sameUrl(t.url, url)) found = t; });
+            if (found) { found.closed = false; activate(found.id); return; }
+            open(url, { title: title });
+        }
+        window.__lrTabs = { open: open };
+
+        /* ---- tab strip events ---- */
+        list.addEventListener('click', function (e) {
+            var el = e.target.closest('.lr-tab'); if (!el) return;
+            if (e.target.closest('.lr-x')) { close(el.getAttribute('data-id')); return; }
+            activate(el.getAttribute('data-id'));
+        });
+        list.addEventListener('auxclick', function (e) {
+            if (e.button !== 1) return;
+            var el = e.target.closest('.lr-tab'); if (!el) return;
+            e.preventDefault(); close(el.getAttribute('data-id'));
+        });
+        list.addEventListener('mousedown', function (e) { if (e.button === 1) e.preventDefault(); });
+
+        /* ---- "+" menu: every page of the sidebar ---- */
+        var plus = document.getElementById('lr-plus'), menu = document.getElementById('lr-menu'), mq = document.getElementById('lr-menu-q'), ml = document.getElementById('lr-menu-list');
+        function menuItems() {
+            var out = [], seen = {};
+            document.querySelectorAll('#sb-nav a[href], #app-sidebar .sb-bottom a[href]').forEach(function (a) {
+                var p = appPath(a); if (!p || seen[p]) return; seen[p] = 1;
+                out.push({ url: p, label: txt(a) });
+            });
+            return out;
+        }
+        function fillMenu() {
+            var q = (mq.value || '').toLowerCase(); ml.innerHTML = '';
+            var openUrls = {}; vis().forEach(function (t) { openUrls[String(t.url || '').split('#')[0]] = 1; });
+            var items = menuItems().filter(function (i) { return !q || i.label.toLowerCase().indexOf(q) !== -1; });
+            if (!items.length) { ml.innerHTML = '<div class="lr-none">No page matches.</div>'; return; }
+            items.forEach(function (i) {
+                var b = document.createElement('button'); b.type = 'button'; b.className = 'lr-mi';
+                var ic = document.createElement('span'); ic.className = 'lr-ic'; ic.innerHTML = iconFor(i.url);
+                var lb = document.createElement('span'); lb.className = 'lr-lbl'; lb.textContent = i.label;
+                b.appendChild(ic); b.appendChild(lb);
+                if (openUrls[i.url]) { var o = document.createElement('span'); o.className = 'lr-open'; o.textContent = 'Open'; b.appendChild(o); }
+                b.addEventListener('click', function () { setMenu(false); openOrSwitch(i.url, i.label); });
+                ml.appendChild(b);
+            });
+        }
+        function setMenu(on) {
+            menu.hidden = !on; plus.setAttribute('aria-expanded', on ? 'true' : 'false');
+            if (on) {                                                   /* keep the menu on screen when the "+" sits near the right edge */
+                menu.style.left = '0'; menu.style.right = 'auto';
+                if (menu.getBoundingClientRect().right > window.innerWidth - 8) { menu.style.left = 'auto'; menu.style.right = '0'; }
+            }
+        }
+        plus.addEventListener('click', function (e) { e.stopPropagation(); setMenu(menu.hidden); if (!menu.hidden) { mq.value = ''; fillMenu(); mq.focus(); } });
+        mq.addEventListener('input', fillMenu);
+        mq.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { var b = ml.querySelector('button'); if (b) b.click(); }
+            else if (e.key === 'ArrowDown') { var f = ml.querySelector('button'); if (f) { e.preventDefault(); f.focus(); } }
+        });
+        ml.addEventListener('keydown', function (e) {
+            var cur = document.activeElement; if (!cur || cur.className.indexOf('lr-mi') < 0) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); (cur.nextElementSibling || cur).focus(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); if (cur.previousElementSibling) cur.previousElementSibling.focus(); else mq.focus(); }
+        });
+        document.addEventListener('click', function (e) { if (!menu.hidden && !e.target.closest('.lr-plus-wrap')) setMenu(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+
+        /* ---- links ---- */
+        document.addEventListener('click', function (e) {
+            var a = e.target.closest && e.target.closest('a'), p = appPath(a);
+            if (!p || e.defaultPrevented || e.button !== 0) return;
+            if (e.ctrlKey || e.metaKey) { e.preventDefault(); open(p, { background: true, title: txt(a) }); return; }
+            if (e.shiftKey || e.altKey) return;
+            /* a sidebar menu item opens in its own tab (or jumps to the tab that already shows it) */
+            if (a.closest('#app-sidebar, #mobile-drawer')) {
+                e.preventDefault();
+                openOrSwitch(p, txt(a));
+                try { Alpine.$data(document.body).sidebarOpen = false; } catch (x) {}
+                return;
+            }
+            /* the top bar steers the tab you are looking at */
+            if (state.active !== 'host' && a.closest('#app-header')) { e.preventDefault(); navigateActive(p); }
+        }, true);
+        document.addEventListener('auxclick', function (e) {
+            if (e.button !== 1) return;
+            var a = e.target.closest && e.target.closest('a'), p = appPath(a);
+            if (!p) return;
+            e.preventDefault(); open(p, { background: true, title: txt(a) });
+        }, true);
+
+        save(); render();
+    })();
+    </script>
+    {% endif %}
+
+    <script>
+    /* Loading feedback for every click: top progress bar for page changes, spinner inside the pressed button, no double submits. */
+    (function () {
+        var root = document.documentElement, loader = document.getElementById('lr-loader'), loaderTimer = null, loaderMax = null;
+        var bar = document.getElementById('lr-progress'), barTimer = null, active = [];
+        function showLoader() {
+            if (!loader) return;
+            clearTimeout(loaderTimer); clearTimeout(loaderMax);
+            loaderTimer = setTimeout(function () { loader.classList.add('lr-show'); }, 150);   /* quick pages never flash it */
+            loaderMax = setTimeout(hideLoader, 45000);
+        }
+        function hideLoader() { clearTimeout(loaderTimer); clearTimeout(loaderMax); if (loader) loader.classList.remove('lr-show'); }
+        function ready() { root.classList.remove('lr-booting'); }
+        if (document.readyState === 'complete') { ready(); } else { window.addEventListener('load', ready); document.addEventListener('DOMContentLoaded', function () { setTimeout(ready, 400); }); }
+        setTimeout(ready, 5000);                              /* safety: never keep the page covered */
+        var SKIP = /(export|download|\.csv|\.pdf|\.xlsx?|\.zip|\/media\/)/i;   /* downloads do not leave the page, so no spinner for them */
+        function startBar() {
+            if (!bar) { showLoader(); return; }
+            bar.classList.remove('on'); void bar.offsetWidth; bar.classList.add('on');
+            showLoader();
+            clearTimeout(barTimer); barTimer = setTimeout(stopBar, 45000);
+        }
+        function stopBar() { if (bar) bar.classList.remove('on'); hideLoader(); }
+        function release(rec) {
+            rec.form.__lrBusy = false;
+            if (rec.btn) { rec.btn.classList.remove('lr-loading'); rec.btn.removeAttribute('aria-busy'); }
+            if (rec.spin && rec.spin.parentNode) rec.spin.parentNode.removeChild(rec.spin);
+        }
+        function clearAll() { stopBar(); active.forEach(release); active = []; }
+        window.addEventListener('pageshow', clearAll);       /* coming back with the browser Back button */
+
+        /* a second press while the first is still running is ignored */
+        document.addEventListener('submit', function (e) {
+            if (e.target && e.target.__lrBusy) { e.preventDefault(); e.stopImmediatePropagation(); }
+        }, true);
+
+        document.addEventListener('submit', function (e) {
+            var f = e.target;
+            if (e.defaultPrevented || !f || f.tagName !== 'FORM' || f.hasAttribute('data-no-loader')) return;
+            var btn = e.submitter || null;
+            var action = (btn && btn.getAttribute && btn.getAttribute('formaction')) || f.getAttribute('action') || location.pathname;
+            if ((f.target && f.target !== '_self') || (btn && btn.formTarget && btn.formTarget !== '_self') || SKIP.test(action)) return;
+            if (!btn) btn = f.querySelector('button:not([type=button]):not([type=reset]), input[type=submit]');
+            var rec = { form: f, btn: btn, spin: null };
+            f.__lrBusy = true;
+            if (btn) {
+                btn.classList.add('lr-loading'); btn.setAttribute('aria-busy', 'true');
+                if (btn.tagName === 'BUTTON') {
+                    rec.spin = document.createElement('span'); rec.spin.className = 'lr-spin'; rec.spin.setAttribute('aria-hidden', 'true');
+                    btn.insertBefore(rec.spin, btn.firstChild);
+                }
+            }
+            active.push(rec); startBar();
+            setTimeout(function () { release(rec); }, 60000);   /* safety: never leave a button stuck */
+        });
+
+        document.addEventListener('click', function (e) {
+            if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            var a = e.target.closest && e.target.closest('a[href]');
+            if (!a) return;
+            var h = a.getAttribute('href');
+            if (!h || h.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(h)) return;
+            if ((a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+            var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+            if (u.origin !== location.origin || SKIP.test(u.pathname + u.search)) return;
+            if (u.pathname === location.pathname && u.search === location.search && u.hash) return;
+            startBar();
+        });
+    })();
+    </script>
+
+    <script>
+    /* Messages from the server (success / warning / error) are shown as SweetAlert2 popups, one after another. */
+    (function () {
+        var root = document.documentElement;
+        function isDark() { return root.classList.contains('dark'); }
+        var LEVELS = {
+            success: { icon: 'success', title: 'Success', timer: 3500 },
+            warning: { icon: 'warning', title: 'Warning', timer: 0 },
+            error:   { icon: 'error',   title: 'Error',   timer: 0 },
+            info:    { icon: 'info',    title: 'Notice',  timer: 4500 }
+        };
+        function levelOf(tags) {
+            tags = ' ' + (tags || '') + ' ';
+            if (/\berror\b|\bdanger\b/.test(tags)) return 'error';
+            if (/\bwarning\b/.test(tags)) return 'warning';
+            if (/\bsuccess\b/.test(tags)) return 'success';
+            return 'info';
+        }
+        function fire(level, text, title) {
+            var L = LEVELS[level] || LEVELS.info;
+            var opts = {
+                icon: L.icon, title: title || L.title, text: text, confirmButtonText: 'OK', confirmButtonColor: (window.LR_ACCENT || '#FF5B26'),
+                background: isDark() ? '#111827' : '#ffffff', color: isDark() ? '#f1f5f9' : '#0f172a', heightAuto: false, returnFocus: false
+            };
+            if (L.timer) { opts.timer = L.timer; opts.timerProgressBar = true; }
+            return Swal.fire(opts);
+        }
+        /* for scripts: lrAlert('success'|'warning'|'error'|'info', 'text', 'optional title') */
+        window.lrAlert = function (level, text, title) { if (window.Swal) return fire(level, text, title); alert(text); };
+
+        function run() {
+            if (!window.Swal) return;                                  /* library blocked: the old toasts stay visible */
+            var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-lr-msg]'));
+            if (!nodes.length) return;
+            var items = nodes.map(function (n) { return { level: levelOf(n.getAttribute('data-lr-tags')), text: n.getAttribute('data-lr-text') || '' }; })
+                             .filter(function (m) { return m.text; });
+            var chain = Promise.resolve();
+            items.forEach(function (m) { chain = chain.then(function () { return fire(m.level, m.text); }); });
+        }
+        function go() { setTimeout(run, 350); }                          /* after the page loader has faded */
+        if (document.readyState === 'complete') { go(); } else { window.addEventListener('load', go); }
+    })();
+    </script>
+
+    <script>
+    /* "Are you sure?" popups: forms and buttons that used the browser's confirm() (onsubmit / onclick="return confirm('...')")
+       now ask with SweetAlert2 instead. If the library is blocked, the browser dialog still works as before. */
+    (function () {
+        var PAT = /^\s*return\s+confirm\(\s*(['"])([\s\S]*)\1\s*\)\s*;?\s*$/;
+        function parse(code) {
+            var m = PAT.exec(code || '');
+            if (!m) return null;
+            return m[2].replace(/\\u([0-9a-fA-F]{4})/g, function (_, h) { return String.fromCharCode(parseInt(h, 16)); }).replace(/\\(['"\\])/g, '$1');
+        }
+        function ask(msg) {
+            var danger = /delete|remove|discard|cancel|unsubscribe/i.test(msg);
+            var dark = document.documentElement.classList.contains('dark');
+            return Swal.fire({
+                icon: danger ? 'warning' : 'question', title: 'Are you sure?', text: msg,
+                showCancelButton: true, confirmButtonText: danger ? 'Yes, do it' : 'Yes, continue', cancelButtonText: 'Cancel',
+                confirmButtonColor: danger ? '#e11d48' : (window.LR_ACCENT || '#FF5B26'), cancelButtonColor: '#64748b', reverseButtons: true, focusCancel: danger,
+                background: dark ? '#111827' : '#ffffff', color: dark ? '#f1f5f9' : '#0f172a', heightAuto: false, returnFocus: false
+            }).then(function (r) { return !!r.isConfirmed; });
+        }
+
+        document.addEventListener('submit', function (e) {
+            var f = e.target;
+            if (!window.Swal || !f || f.tagName !== 'FORM' || f.__lrAsked) return;
+            var msg = parse(f.getAttribute('onsubmit'));
+            if (msg === null) return;
+            e.preventDefault(); e.stopImmediatePropagation();
+            var submitter = e.submitter || null;
+            ask(msg).then(function (ok) {
+                if (!ok) return;
+                var code = f.getAttribute('onsubmit');
+                f.__lrAsked = true; f.removeAttribute('onsubmit');          /* so the old browser dialog does not ask a second time */
+                try { f.requestSubmit(submitter || undefined); } catch (x) { f.submit(); }
+                f.setAttribute('onsubmit', code); f.__lrAsked = false;
+            });
+        }, true);
+
+        document.addEventListener('click', function (e) {
+            if (!window.Swal || e.button !== 0) return;
+            var el = e.target.closest && e.target.closest('[onclick]');
+            if (!el || el.__lrAsked) return;
+            var msg = parse(el.getAttribute('onclick'));
+            if (msg === null) return;
+            e.preventDefault(); e.stopImmediatePropagation();
+            ask(msg).then(function (ok) {
+                if (!ok) return;
+                var code = el.getAttribute('onclick');
+                el.__lrAsked = true; el.removeAttribute('onclick');
+                el.click();
+                el.setAttribute('onclick', code); el.__lrAsked = false;
+            });
+        }, true);
+    })();
+    </script>
+    {% if request.user.is_authenticated %}
+    <script>
+    /* New client replies: the mailbox is checked quietly in the background (about once a minute while this page is open),
+       so a reply shows up by itself. A small popup tells you when one arrives. */
+    (function () {
+        var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+        if (framed) { return; }
+        var URL_ = '{% url "automation:auto_check_replies" %}', REPLIES = '{% url "automation:replies" %}', csrf = '{{ csrf_token }}';
+        var stopped = false, busy = false;
+        function ping() {
+            if (stopped || busy || document.hidden) { return; }
+            busy = true;
+            fetch(URL_, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                    if (!d) { return; }
+                    if (d.configured === false || d.error) { stopped = true; return; }       // no mailbox set up, or it cannot be read: stop asking
+                    if (d.new_replies > 0) { announce(d.new_replies); }
+                })
+                .catch(function () {})
+                .then(function () { busy = false; });
+        }
+        function announce(n) {
+            var text = n === 1 ? 'A client replied to your email.' : n + ' clients replied to your emails.';
+            if (window.Swal) {
+                var dark = document.documentElement.classList.contains('dark');
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'New reply', text: text, showConfirmButton: true, confirmButtonText: 'Open',
+                            timer: 12000, timerProgressBar: true, background: dark ? '#111827' : '#fff', color: dark ? '#f1f5f9' : '#0f172a', confirmButtonColor: (window.LR_ACCENT || '#FF5B26') })
+                    .then(function (r) { if (r.isConfirmed) { window.location.href = REPLIES; } });
+            }
+        }
+        setTimeout(ping, 6000);
+        setInterval(ping, 90000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) { setTimeout(ping, 1500); } });
+    })();
+    </script>
+    {% endif %}
+    {% if user.is_authenticated %}
+    <!-- Notifications drawer: slides in from the right, like the sidebar -->
+    <div id="lr-notif" x-data="{ open: false, unread: 2, tab: 'all' }"
+         :class="{ 'is-open': open }" :inert="!open"
+         @lr-notif-toggle.window="open = !open"
+         @keydown.escape.window="open = false">
+        <!-- phone / small tablet only: the panel floats, so dim the page behind it -->
+        <div x-show="open" x-cloak @click="open = false" aria-hidden="true"
+             x-transition:enter="transition-opacity ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+             x-transition:leave="transition-opacity ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+             class="lg:hidden fixed inset-0 -z-10 bg-slate-900/40 dark:bg-black/60 backdrop-blur-[2px]"></div>
+
+        <aside role="complementary" aria-label="Notifications"
+               class="lr-np-card h-full flex flex-col rounded-[28px] border border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-[#111827]/90 backdrop-blur-2xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)] overflow-hidden">
+
+            <div class="relative px-5 pt-5 pb-4 border-b border-slate-100 dark:border-slate-800/80">
+                <div class="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-tool/10 to-transparent pointer-events-none"></div>
+                <div class="relative flex items-center gap-3">
+                    <span class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-tool to-tool-soft text-white flex items-center justify-center shadow-lg shadow-tool/30 shrink-0">
+                        <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <h2 class="font-extrabold text-[15px] text-slate-900 dark:text-white leading-tight">Notifications</h2>
+                        <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5" x-text="unread > 0 ? unread + ' new since you last looked' : 'You are all caught up'"></p>
+                    </div>
+                    <button type="button" @click="open = false" aria-label="Close notifications"
+                            class="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="relative flex items-center gap-1.5 mt-4">
+                    <template x-for="t in [['all','All'],['leads','Leads'],['proposals','Proposals']]" :key="t[0]">
+                        <button type="button" @click="tab = t[0]"
+                                :class="tab === t[0] ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent' : 'text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                class="px-3 py-1.5 rounded-full border text-[11px] font-bold transition" x-text="t[1]"></button>
+                    </template>
+                    <button type="button" x-show="unread > 0" @click="unread = 0; $dispatch('lr-notif-read')"
+                            class="ml-auto text-[11px] font-bold text-tool hover:underline inline-flex items-center gap-1">
+                        <i data-lucide="check-check" class="w-3.5 h-3.5"></i> Mark all read
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto px-3 py-3 space-y-1.5">
+                <p class="px-2 pt-1 pb-1 text-[10px] font-extrabold uppercase tracking-[.14em] text-slate-400">Today</p>
+
+                <a href="{% url 'leads:list' %}" x-show="tab === 'all' || tab === 'leads'"
+                   class="group flex items-start gap-3 p-3 rounded-2xl border border-transparent hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                    <span class="w-10 h-10 rounded-xl bg-tool/10 text-tool flex items-center justify-center shrink-0"><i data-lucide="radar" class="w-[18px] h-[18px]"></i></span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <p class="text-[13px] font-bold text-slate-900 dark:text-slate-100 truncate">New targeted leads discovered</p>
+                            <span x-show="unread > 0" class="w-2 h-2 rounded-full bg-tool shrink-0"></span>
+                        </div>
+                        <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">14 verified businesses were added to your pipeline.</p>
+                        <p class="text-[11px] font-semibold text-slate-400 mt-1.5 group-hover:text-tool transition">View leads &rarr;</p>
+                    </div>
+                </a>
+
+                <a href="{% url 'proposals:list' %}" x-show="tab === 'all' || tab === 'proposals'"
+                   class="group flex items-start gap-3 p-3 rounded-2xl border border-transparent hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                    <span class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"><i data-lucide="file-check-2" class="w-[18px] h-[18px]"></i></span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <p class="text-[13px] font-bold text-slate-900 dark:text-slate-100 truncate">Proposal viewed by client</p>
+                            <span x-show="unread > 0" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                        </div>
+                        <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">Saffron Bistro reviewed the scope of work.</p>
+                        <p class="text-[11px] font-semibold text-slate-400 mt-1.5 group-hover:text-emerald-600 transition">Open proposals &rarr;</p>
+                    </div>
+                </a>
+            </div>
+
+            <div class="p-3 border-t border-slate-100 dark:border-slate-800/80">
+                <a href="{% url 'outreach:inbox' %}"
+                   class="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-gradient-to-r from-tool to-tool-soft text-white text-xs font-extrabold shadow-lg shadow-tool/25 hover:brightness-110 transition">
+                    <i data-lucide="inbox" class="w-4 h-4"></i> Open Client Inbox
+                </a>
+            </div>
+        </aside>
+    </div>
+    {% endif %}
+    {% if user.is_authenticated %}{% include 'media_library/_picker.html' %}{% endif %}
+    {% include 'base/_select.html' %}
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

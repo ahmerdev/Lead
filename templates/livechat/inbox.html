@@ -1,0 +1,293 @@
+{% extends 'base/base.html' %}
+{% block title %}Live Chat — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-5" x-data="chatInbox()" x-init="init()">
+
+  <!-- Header -->
+  <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="messages-square" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Live Chat</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed mt-0.5">Visitors who write in the chat bubble on your website appear here. Reply in real time. Anyone who leaves an email becomes a lead automatically.</p></div></div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-2 text-[11px] font-bold">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-500/25"><span class="w-1.5 h-1.5 rounded-full bg-rose-500" :class="unread > 0 ? 'animate-pulse' : ''"></span><span x-text="unread"></span> waiting</span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25"><span x-text="count('OPEN')"></span> open</span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-500/25"><span x-text="count('CLOSED')"></span> closed</span>
+      </div>
+      <button type="button" @click="clearClosed()" x-show="count('CLOSED') > 0" x-cloak class="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-rose-600 hover:text-white text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 text-xs font-bold transition">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+        Clear closed chats
+      </button>
+      {% if not has_site %}<a href="{% url 'website:overview' %}" class="px-4 h-9 inline-flex items-center rounded-xl bg-indigo-600 text-white text-xs font-bold">Create your website first</a>{% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-4 lg:h-[72vh]">
+
+    <!-- Conversation list -->
+    <aside class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden flex flex-col shadow-sm min-h-[50vh] lg:min-h-0" :class="current ? 'hidden lg:flex' : 'flex'">
+      <div class="p-3 space-y-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="relative">
+          <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" x-model="q" placeholder="Search name or email" class="w-full h-10 pl-10 pr-3 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-slate-50 dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+        </div>
+        <div class="flex gap-1.5 text-[11px] font-bold">
+          <template x-for="f in filters" :key="f.key">
+            <button type="button" @click="filter = f.key" class="px-3 py-1.5 rounded-full border transition"
+                    :class="filter === f.key ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'">
+              <span x-text="f.label"></span> <span class="opacity-70" x-text="countFilter(f.key)"></span>
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto">
+        <template x-for="s in shown" :key="s.id">
+          <div class="group relative border-b border-slate-100 dark:border-slate-800/80">
+            <button type="button" @click="open(s.id)" class="w-full text-left px-4 py-3.5 flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
+                    :class="current === s.id ? 'bg-indigo-50 dark:bg-slate-800/80' : ''">
+              <span class="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-xs font-extrabold text-white" :style="'background:' + color(s.name)" x-text="initials(s.name)"></span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-slate-900 dark:text-white truncate" x-text="s.name"></span>
+                  <span class="shrink-0 text-[10px] text-slate-400" x-text="s.at"></span>
+                </span>
+                <span class="flex items-center justify-between gap-2 mt-0.5">
+                  <span class="text-xs truncate" :class="s.unread > 0 ? 'text-slate-800 dark:text-slate-100 font-semibold' : 'text-slate-500 dark:text-slate-400'"><span x-show="s.last_who === 'owner'" class="text-slate-400">You: </span><span x-text="s.last"></span></span>
+                  <span x-show="s.unread > 0" class="shrink-0 min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[10px] font-extrabold bg-rose-500 text-white" x-text="s.unread"></span>
+                </span>
+                <span class="flex items-center gap-1.5 mt-1.5 text-[10px] font-bold">
+                  <span x-show="s.status === 'CLOSED'" class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Closed</span>
+                  <span x-show="s.lead" class="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">Lead</span>
+                  <span class="text-slate-400 font-medium"><span x-text="s.count"></span> message<span x-show="s.count !== 1">s</span></span>
+                </span>
+              </span>
+            </button>
+            <button type="button" @click.stop="remove(s.id, s.name)" title="Delete this chat" class="absolute right-2 bottom-2 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-rose-600 opacity-0 group-hover:opacity-100 focus:opacity-100 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </template>
+
+        <div x-show="!sessions.length && loaded" x-cloak class="p-8 text-center space-y-2">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></div>
+          <p class="text-sm font-bold text-slate-800 dark:text-slate-100">No chats yet</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">When a visitor writes on your website it shows up here within seconds.</p>
+        </div>
+        <p x-show="sessions.length && !shown.length" x-cloak class="p-8 text-center text-xs text-slate-500 dark:text-slate-400">Nothing matches. Try another filter or search.</p>
+      </div>
+    </aside>
+
+    <!-- Conversation -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden flex-col shadow-sm min-h-[70vh] lg:min-h-0" :class="current ? 'flex' : 'hidden lg:flex'">
+      <template x-if="!current">
+        <div class="flex-1 flex flex-col items-center justify-center text-center p-8 gap-2">
+          <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center"><svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <p class="text-sm font-bold text-slate-700 dark:text-slate-200">Pick a conversation</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Choose a chat on the left to read it and reply.</p>
+        </div>
+      </template>
+
+      <template x-if="current">
+        <div class="flex-1 flex flex-col min-h-0">
+          <!-- chat header -->
+          <div class="px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button type="button" @click="current = null" class="lg:hidden p-2 -ml-1 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="Back to chats">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <span class="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-xs font-extrabold text-white" :style="'background:' + color(meta.name || '')" x-text="initials(meta.name || '')"></span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-extrabold text-slate-900 dark:text-white truncate" x-text="meta.name"></span>
+                  <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full" :class="meta.status === 'OPEN' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'" x-text="meta.status === 'OPEN' ? 'Open' : 'Closed'"></span>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  <span x-text="meta.email || 'no email given'"></span><span x-show="meta.page"> · from <span x-text="meta.page"></span></span><span x-show="meta.started"> · started <span x-text="meta.started"></span></span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <a x-show="meta.email" :href="'mailto:' + meta.email" title="Send an email" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-600 hover:text-white transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </a>
+              <a x-show="meta.lead" :href="'/leads/' + meta.lead + '/'" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-bold border border-indigo-500/20 hover:bg-indigo-600 hover:text-white transition">Open lead</a>
+              <button type="button" @click="toggle()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition" x-text="meta.status === 'OPEN' ? 'Close chat' : 'Reopen'"></button>
+              <button type="button" @click="remove(current, meta.name)" title="Delete this chat" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-900/60 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- messages -->
+          <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-4 bg-slate-50 dark:bg-slate-950/40" id="chatScroll">
+            <template x-for="g in groups" :key="g.day">
+              <div class="space-y-2">
+                <div class="flex items-center gap-3 py-1"><span class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></span><span class="text-[10px] font-bold uppercase tracking-wider text-slate-400" x-text="g.day"></span><span class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></span></div>
+                <template x-for="m in g.items" :key="m.id">
+                  <div class="flex" :class="m.who === 'owner' ? 'justify-end' : 'justify-start'">
+                    <div class="max-w-[82%] sm:max-w-[70%] px-3.5 py-2 rounded-2xl shadow-sm"
+                         :class="m.who === 'owner' ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-br-md' : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-md'">
+                      <p class="text-sm leading-relaxed whitespace-pre-wrap break-words" x-text="m.text"></p>
+                      <p class="text-[10px] mt-1 text-right" :class="m.who === 'owner' ? 'text-indigo-100/80' : 'text-slate-400'" x-text="m.at"></p>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <p x-show="meta.status === 'CLOSED'" x-cloak class="text-center text-[11px] text-slate-400 pt-2">This chat is closed. It reopens by itself if the visitor writes again.</p>
+          </div>
+
+          <!-- composer -->
+          <div class="border-t border-slate-100 dark:border-slate-800 p-3 space-y-2">
+            <div class="flex flex-wrap gap-1.5">
+              <template x-for="(r, i) in quick" :key="i">
+                <button type="button" @click="useQuick(r)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition" x-text="r.label"></button>
+              </template>
+            </div>
+            <form @submit.prevent="send()" class="flex gap-2 items-end">
+              <div class="flex-1 relative">
+                <textarea x-ref="box" x-model="draft" @keydown.enter="if(!$event.shiftKey){ $event.preventDefault(); send(); }" rows="2" maxlength="1000" placeholder="Type your reply. Enter to send, Shift+Enter for a new line"
+                          class="w-full px-4 py-2.5 pb-6 rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"></textarea>
+                <span class="absolute right-3 bottom-2 text-[10px] text-slate-400" x-text="draft.length + ' / 1000'"></span>
+              </div>
+              <button type="submit" :disabled="sending || !draft.trim()" class="h-12 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-extrabold disabled:opacity-50 shadow-md shadow-indigo-600/25 transition">Send</button>
+            </form>
+            <p x-show="error" x-text="error" x-cloak class="text-xs text-rose-500" role="alert"></p>
+            <p class="text-[10px] text-slate-400">Your reply shows inside the visitor's chat window. It is not emailed, so if they left an email address you can also write to them with the mail button above.</p>
+          </div>
+        </div>
+      </template>
+    </section>
+  </div>
+</div>
+
+<script>
+function chatInbox() {
+  const csrf = "{{ csrf_token }}";
+  const URLS = {
+    sessions: "{% url 'livechat:api_sessions' %}",
+    clear: "{% url 'livechat:api_clear_closed' %}"
+  };
+  const J = (u, o) => fetch(u, Object.assign({headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf}}, o)).then(r => r.json());
+  const COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#ef4444'];
+  const ask = (text) => {
+    if (!window.Swal) return Promise.resolve(window.confirm(text));
+    const dark = document.documentElement.classList.contains('dark');
+    return Swal.fire({
+      icon: 'warning', title: 'Are you sure?', text: text, showCancelButton: true, confirmButtonText: 'Yes, delete', cancelButtonText: 'Cancel',
+      confirmButtonColor: '#e11d48', cancelButtonColor: '#64748b', reverseButtons: true, focusCancel: true,
+      background: dark ? '#111827' : '#ffffff', color: dark ? '#f1f5f9' : '#0f172a', heightAuto: false, returnFocus: false
+    }).then(r => !!r.isConfirmed);
+  };
+  const say = (level, text) => { if (window.lrAlert) window.lrAlert(level, text); };
+
+  return {
+    sessions: [], unread: 0, loaded: false, current: null, meta: {}, messages: [], last: 0, draft: '', sending: false, error: '', timer: null,
+    q: '', filter: 'all',
+    filters: [{key: 'all', label: 'All'}, {key: 'unread', label: 'Unread'}, {key: 'open', label: 'Open'}, {key: 'closed', label: 'Closed'}],
+    quick: [
+      {label: 'Greeting', text: 'Hi {name}! Thanks for writing. How can I help you today?'},
+      {label: 'Need details', text: 'Could you tell me a little more about your business and what you are looking for?'},
+      {label: 'Call', text: 'Happy to explain on a quick call. What day and time suit you?'},
+      {label: 'Will email', text: 'Thank you! I will send the details to your email shortly.'},
+      {label: 'Thanks', text: 'Thank you for your time, {name}. Feel free to write any time.'}
+    ],
+
+    init() {
+      this.load();
+      this.timer = setInterval(() => { if (!document.hidden) { this.load(); if (this.current) this.pull(); } }, 5000);
+    },
+    count(status) { return this.sessions.filter(s => s.status === status).length; },
+    countFilter(key) {
+      if (key === 'unread') return this.sessions.filter(s => s.unread > 0).length;
+      if (key === 'open') return this.count('OPEN');
+      if (key === 'closed') return this.count('CLOSED');
+      return this.sessions.length;
+    },
+    get shown() {
+      const q = this.q.trim().toLowerCase();
+      return this.sessions.filter(s => {
+        if (this.filter === 'unread' && !(s.unread > 0)) return false;
+        if (this.filter === 'open' && s.status !== 'OPEN') return false;
+        if (this.filter === 'closed' && s.status !== 'CLOSED') return false;
+        return !q || (s.name || '').toLowerCase().includes(q) || (s.email || '').toLowerCase().includes(q);
+      });
+    },
+    get groups() {
+      const out = [];
+      this.messages.forEach(m => {
+        let g = out[out.length - 1];
+        if (!g || g.day !== m.day) { g = {day: m.day, items: []}; out.push(g); }
+        g.items.push(m);
+      });
+      return out;
+    },
+    initials(name) {
+      const parts = (name || '?').trim().split(/\s+/).filter(Boolean);
+      return ((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+    },
+    color(name) {
+      let h = 0; for (const c of (name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      return COLORS[h % COLORS.length];
+    },
+
+    load() {
+      J(URLS.sessions).then(d => { this.sessions = d.sessions; this.unread = d.unread; this.loaded = true; }).catch(() => { this.loaded = true; });
+    },
+    open(id) { this.current = id; this.messages = []; this.last = 0; this.error = ''; this.draft = ''; this.meta = {}; this.pull(true); },
+    pull(scroll) {
+      if (!this.current) return;
+      const id = this.current;
+      J(`/live-chat/api/${id}/messages/?after=${this.last}`).then(d => {
+        if (id !== this.current || d.error) return;
+        this.meta = d;
+        d.messages.forEach(m => { this.messages.push(m); this.last = Math.max(this.last, m.id); });
+        if (d.messages.length || scroll) this.$nextTick(() => { const el = document.getElementById('chatScroll'); if (el) el.scrollTop = el.scrollHeight; });
+      }).catch(() => {});
+    },
+    useQuick(r) {
+      const first = ((this.meta.name || '').split(/\s+/)[0] || 'there');
+      this.draft = r.text.replace(/\{name\}/g, first);
+      this.$nextTick(() => { if (this.$refs.box) this.$refs.box.focus(); });
+    },
+    send() {
+      const text = this.draft.trim();
+      if (!text || this.sending) return;
+      this.sending = true; this.error = '';
+      J(`/live-chat/api/${this.current}/reply/`, {method: 'POST', body: JSON.stringify({message: text})}).then(d => {
+        if (d.error) { this.error = d.error; return; }
+        this.draft = ''; this.pull(true); this.load();
+      }).catch(() => { this.error = 'Could not send. Check your connection.'; }).finally(() => { this.sending = false; });
+    },
+    toggle() {
+      J(`/live-chat/api/${this.current}/status/`, {method: 'POST', body: '{}'}).then(d => { this.meta.status = d.status; this.load(); });
+    },
+    remove(id, name) {
+      ask(`Delete the chat with ${name || 'this visitor'}? All its messages are removed for good. A lead made from it is kept.`).then(ok => {
+        if (!ok) return;
+        J(`/live-chat/api/${id}/delete/`, {method: 'POST', body: '{}'}).then(d => {
+          if (d.error) { say('error', 'Could not delete the chat.'); return; }
+          if (this.current === id) { this.current = null; this.messages = []; }
+          this.sessions = this.sessions.filter(s => s.id !== id);
+          this.unread = this.sessions.reduce((n, s) => n + s.unread, 0);
+          say('success', 'Chat deleted.');
+        }).catch(() => say('error', 'Could not delete the chat. Check your connection.'));
+      });
+    },
+    clearClosed() {
+      const n = this.count('CLOSED');
+      ask(`Delete all ${n} closed chat${n === 1 ? '' : 's'}? This cannot be undone. Open chats are not touched.`).then(ok => {
+        if (!ok) return;
+        J(URLS.clear, {method: 'POST', body: '{}'}).then(() => {
+          if (this.current && this.sessions.some(s => s.id === this.current && s.status === 'CLOSED')) { this.current = null; this.messages = []; }
+          this.load();
+          say('success', 'Closed chats deleted.');
+        }).catch(() => say('error', 'Could not delete the chats. Check your connection.'));
+      });
+    }
+  };
+}
+</script>
+{% endblock %}

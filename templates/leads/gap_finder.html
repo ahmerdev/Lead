@@ -1,0 +1,449 @@
+{% extends 'base/base.html' %}
+{% block title %}Gap Finder — LeadRadar AI{% endblock %}
+{% block content %}
+{% with field='w-full px-3.5 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-white dark:bg-slate-950/70 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 transition focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/15' label='block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400' hint='mt-1.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400' card='rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm' %}
+{{ location_data|json_script:"gf-locations" }}
+<script>
+/* Alpine component for the Gap Finder form: searchable country -> that country's cities (multi-select), state hints, search counter. */
+window.gapFinder = function () {
+  var DATA = [];
+  try { DATA = JSON.parse(document.getElementById('gf-locations').textContent) || []; } catch (e) {}
+  var STATES = {
+    'Pakistan': ['Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan', 'Islamabad Capital Territory', 'Gilgit-Baltistan', 'Azad Jammu and Kashmir'],
+    'United Arab Emirates': ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'],
+    'United Kingdom': ['England', 'Scotland', 'Wales', 'Northern Ireland'],
+    'Canada': ['Alberta', 'British Columbia', 'Manitoba', 'New Brunswick', 'Newfoundland and Labrador', 'Nova Scotia', 'Ontario', 'Prince Edward Island', 'Quebec', 'Saskatchewan'],
+    'Australia': ['New South Wales', 'Victoria', 'Queensland', 'Western Australia', 'South Australia', 'Tasmania', 'Australian Capital Territory', 'Northern Territory'],
+    'India': ['Andhra Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'],
+    'United States': ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming']
+  };
+  function split(t) {
+    var out = [], seen = {};
+    String(t || '').replace(/[;\n]/g, ',').split(',').forEach(function (x) {
+      x = x.trim();
+      var k = x.toLowerCase();
+      if (x && !seen[k]) { seen[k] = 1; out.push(x); }
+    });
+    return out;
+  }
+  function find(name) {
+    var l = String(name || '').trim().toLowerCase();
+    return DATA.filter(function (c) { return c.name.toLowerCase() === l; })[0] || null;
+  }
+  return {
+    mode: 'area', busy: false, names: '',
+    country: 'Pakistan', resolved: '', cOpen: false, showAll: false, cHi: 0,
+    selected: [], q: '', open: false, max: 5, hint: '',
+    state: '', count: '15', minSize: '0',
+    init: function () {
+      var d = this.$el.dataset;
+      this.max = parseInt(d.max, 10) || 5;
+      this.mode = d.mode === 'list' ? 'list' : 'area';
+      var hit = find(d.country || 'Pakistan');
+      this.country = hit ? hit.name : (d.country || 'Pakistan').trim();
+      this.resolved = hit ? hit.name : '';
+      this.selected = split(d.city).slice(0, this.max);
+      this.state = d.state || '';
+      this.count = d.count || '15';
+      this.minSize = d.size || '0';
+    },
+    /* ---------- country (searchable) ---------- */
+    get filteredCountries() {
+      var q = this.country.trim().toLowerCase();
+      if (this.showAll || !q) return DATA;
+      return DATA.filter(function (c) { return c.name.toLowerCase().indexOf(q) > -1; });
+    },
+    get customCountry() { var q = this.country.trim(); return q && !find(q) ? q : ''; },
+    get cityOptions() { var h = find(this.resolved); return h ? h.cities : []; },
+    get stateOptions() { return STATES[this.resolved] || []; },
+    openCountry: function () {
+      this.cOpen = true; this.showAll = true;
+      var r = this.resolved;
+      this.cHi = Math.max(0, DATA.map(function (c) { return c.name; }).indexOf(r));
+      var self = this;
+      this.$nextTick(function () { self.scrollHi(); });
+    },
+    closeCountry: function () {
+      this.cOpen = false;
+      var h = find(this.country);
+      if (h) { this.country = h.name; }
+    },
+    onCountryInput: function () {
+      this.cOpen = true; this.showAll = false;
+      var h = find(this.country), name = h ? h.name : '';
+      if (name !== this.resolved) {
+        this.resolved = name;
+        this.selected = []; this.q = ''; this.hint = ''; this.state = '';
+      }
+      var list = this.filteredCountries;
+      this.cHi = Math.max(0, list.map(function (c) { return c.name; }).indexOf(name));
+    },
+    pickCountry: function (name) {
+      this.country = name; this.showAll = false;
+      this.onCountryInput();
+      this.cOpen = false;
+      var self = this;
+      this.$nextTick(function () { if (self.$refs.cityq) { self.$refs.cityq.focus(); } });
+    },
+    useCustomCountry: function () {
+      this.cOpen = false;
+      var self = this;
+      this.$nextTick(function () { if (self.$refs.cityq) { self.$refs.cityq.focus(); } });
+    },
+    cMove: function (step) {
+      this.cOpen = true;
+      var n = this.filteredCountries.length + (this.customCountry ? 1 : 0);
+      if (!n) return;
+      this.cHi = (this.cHi + step + n) % n;
+      var self = this;
+      this.$nextTick(function () { self.scrollHi(); });
+    },
+    scrollHi: function () {
+      var box = this.$refs.clist;
+      if (!box) return;
+      var el = box.querySelector('[data-i="' + this.cHi + '"]');
+      if (el) { var top = el.offsetTop, bottom = top + el.offsetHeight;
+        if (top < box.scrollTop) { box.scrollTop = top - 6; } else if (bottom > box.scrollTop + box.clientHeight) { box.scrollTop = bottom - box.clientHeight + 6; } }
+    },
+    cEnter: function () {
+      var list = this.filteredCountries;
+      if (this.cHi < list.length) { this.pickCountry(list[this.cHi].name); }
+      else if (this.customCountry) { this.useCustomCountry(); }
+    },
+    /* ---------- cities (multi-select, any city can be typed) ---------- */
+    get filtered() {
+      var q = this.q.trim().toLowerCase();
+      return this.cityOptions.filter(function (c) { return !q || c.toLowerCase().indexOf(q) > -1; });
+    },
+    get canAddTyped() {
+      var q = this.q.trim().toLowerCase();
+      if (!q) return false;
+      return !this.cityOptions.some(function (c) { return c.toLowerCase() === q; }) && !this.has(q);
+    },
+    get perCity() { return parseInt(this.count, 10) || 15; },
+    get total() { return Math.max(this.selected.length, 1) * this.perCity; },
+    get lines() { return this.names.split('\n').filter(function (x) { return x.trim(); }).length; },
+    has: function (c) { var l = String(c).toLowerCase(); return this.selected.some(function (x) { return x.toLowerCase() === l; }); },
+    add: function (c) {
+      c = String(c).replace(/[,;]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!c || this.has(c)) return;
+      if (this.selected.length >= this.max) { this.hint = 'One search covers up to ' + this.max + ' cities. Remove one to add another.'; return; }
+      this.hint = '';
+      this.selected.push(c);
+    },
+    remove: function (c) { var l = String(c).toLowerCase(); this.selected = this.selected.filter(function (x) { return x.toLowerCase() !== l; }); this.hint = ''; },
+    toggle: function (c) { if (this.has(c)) { this.remove(c); } else { this.add(c); } },
+    addTyped: function () {
+      var q = this.q.trim();
+      if (!q) return;
+      var l = q.toLowerCase();
+      var match = this.cityOptions.filter(function (c) { return c.toLowerCase() === l; })[0];
+      this.add(match || q);
+      this.q = '';
+    },
+    clearCities: function () { this.selected = []; this.hint = ''; }
+  };
+};
+
+/* Results table: search box + quick filters (works on what is already on the page). */
+window.gapResults = function () {
+  return {
+    q: '', f: 'all',
+    ok: function (row, q, f) {
+      var d = row.dataset;
+      if (q && (d.q || '').indexOf(q.toLowerCase()) < 0) return false;
+      if (f === 'nosite') return d.nosite === '1';
+      if (f === 'high') return parseInt(d.gap, 10) >= 60;
+      return true;
+    },
+    shown: function () {
+      var q = this.q, f = this.f, self = this, rows = this.$refs.tb ? Array.prototype.slice.call(this.$refs.tb.children) : [];
+      return rows.filter(function (r) { return self.ok(r, q, f); }).length;
+    }
+  };
+};
+</script>
+
+<div class="w-full space-y-6">
+
+  {# ---------- Hero ---------- #}
+  <section class="relative overflow-hidden {{ card }} p-6 sm:p-8">
+    <div class="pointer-events-none absolute -top-28 -right-24 w-80 h-80 rounded-full bg-amber-500/10 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-32 left-1/3 w-72 h-72 rounded-full bg-orange-500/5 blur-3xl"></div>
+    <div class="relative grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto] gap-6 xl:gap-10 items-center">
+      <div class="min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"><i data-lucide="target" class="w-3 h-3"></i>Find clients who need you</span>
+        <div class="flex items-center gap-3.5 mt-2.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="target" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Gap Finder</h1>
+<p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400 max-w-3xl mt-0.5">Finds businesses with <b class="text-slate-900 dark:text-white">no website</b>, only a Facebook page, a dead or outdated site, no SEO basics or no tracking. Bigger, more established businesses are ranked first. Every gap shown is something the tool really measured.</p></div></div>
+      </div>
+      <ol class="grid grid-cols-1 sm:grid-cols-3 gap-3 xl:w-[34rem]">
+        <li class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center gap-2 text-amber-600 dark:text-amber-400"><i data-lucide="map-pin" class="w-4 h-4"></i><span class="text-[10px] font-black uppercase tracking-wider">Step 1</span></div>
+          <div class="mt-1 text-xs font-extrabold text-slate-900 dark:text-white">Pick a place</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">Country, cities and industry.</div>
+        </li>
+        <li class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center gap-2 text-amber-600 dark:text-amber-400"><i data-lucide="scan-search" class="w-4 h-4"></i><span class="text-[10px] font-black uppercase tracking-wider">Step 2</span></div>
+          <div class="mt-1 text-xs font-extrabold text-slate-900 dark:text-white">We check each one</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">Website, SEO, tracking, size.</div>
+        </li>
+        <li class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center gap-2 text-amber-600 dark:text-amber-400"><i data-lucide="send" class="w-4 h-4"></i><span class="text-[10px] font-black uppercase tracking-wider">Step 3</span></div>
+          <div class="mt-1 text-xs font-extrabold text-slate-900 dark:text-white">Pitch the gap</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">WhatsApp or email in one click.</div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-[27rem_minmax(0,1fr)] gap-6 items-start">
+
+    {# ---------- Search form ---------- #}
+    <form method="post" class="{{ card }} p-6 space-y-6" x-data="gapFinder()" @submit="busy = true" @pageshow.window="busy = false"
+          data-mode="{{ last.mode|default:'area' }}" data-country="{{ last.country|default:'Pakistan' }}" data-city="{{ last.city|default:'' }}" data-state="{{ last.state|default:'' }}"
+          data-count="{{ last.count|default:'15' }}" data-size="{{ last.min_size|default:'0' }}" data-max="{{ max_cities }}">
+      {% csrf_token %}
+      <input type="hidden" name="mode" :value="mode">
+
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/70" role="tablist">
+        <button type="button" role="tab" @click="mode='area'" :aria-selected="mode==='area'" :class="mode==='area' ? 'bg-white dark:bg-slate-950 shadow text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold transition"><i data-lucide="map" class="w-4 h-4"></i>Search an area</button>
+        <button type="button" role="tab" @click="mode='list'" :aria-selected="mode==='list'" :class="mode==='list' ? 'bg-white dark:bg-slate-950 shadow text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold transition"><i data-lucide="list-checks" class="w-4 h-4"></i>Audit my list</button>
+      </div>
+
+      {# Country - shared by both modes, searchable #}
+      <div @click.outside="closeCountry()" @keydown.escape="closeCountry()" class="relative">
+        <label class="{{ label }}" for="g-country">Country</label>
+        <div class="relative">
+          <input id="g-country" name="country" type="text" required autocomplete="off" role="combobox" aria-autocomplete="list" :aria-expanded="cOpen"
+                 x-model="country" @focus="openCountry(); $el.select()" @click="if (!cOpen) openCountry()" @input="onCountryInput()"
+                 @keydown.arrow-down.prevent="cMove(1)" @keydown.arrow-up.prevent="cMove(-1)" @keydown.enter.prevent="cEnter()" @keydown.tab="closeCountry()"
+                 placeholder="Search a country…" class="{{ field }} h-11 pr-10">
+          <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </div>
+        <div x-show="cOpen" x-cloak x-transition.opacity.duration.100ms class="absolute z-30 left-0 right-0 mt-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+          <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Countries</span>
+            <span class="text-[11px] font-semibold text-slate-400" x-text="filteredCountries.length + ' found'"></span>
+          </div>
+          <div class="max-h-64 overflow-y-auto p-1.5 relative" x-ref="clist">
+            <template x-for="(c, i) in filteredCountries" :key="c.name">
+              <button type="button" :data-i="i" @mousedown.prevent @click="pickCountry(c.name)" @mouseenter="cHi = i"
+                      class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition"
+                      :class="[cHi === i ? 'bg-slate-100 dark:bg-slate-800' : '', c.name === resolved ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-700 dark:text-slate-200']">
+                <svg class="w-4 h-4 shrink-0" :class="c.name === resolved ? 'opacity-100' : 'opacity-0'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                <span class="flex-1 truncate" x-text="c.name"></span>
+                <span class="text-[10px] font-semibold text-slate-400 shrink-0" x-text="c.cities.length + (c.cities.length === 1 ? ' city' : ' cities')"></span>
+              </button>
+            </template>
+            <button type="button" x-show="customCountry" :data-i="filteredCountries.length" @mousedown.prevent @click="useCustomCountry()" @mouseenter="cHi = filteredCountries.length"
+                    class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm font-semibold text-amber-600 dark:text-amber-400 transition" :class="cHi === filteredCountries.length ? 'bg-amber-500/10' : 'hover:bg-amber-500/10'">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Use “<span x-text="customCountry"></span>” (type any other country)</span>
+            </button>
+          </div>
+        </div>
+        <p class="{{ hint }}" x-show="!resolved && country.trim()" x-cloak>Not in the list — that is fine, type the city yourself below.</p>
+      </div>
+
+      {# ===== Area search ===== #}
+      <div x-show="mode==='area'" class="space-y-5">
+        <div @click.outside="open = false" @keydown.escape="open = false" class="relative">
+          <div class="flex items-center justify-between">
+            <label class="{{ label }}" for="g-city">City / cities</label>
+            <span class="mb-1.5 text-[11px] font-semibold text-slate-400" x-text="selected.length + ' / ' + max"></span>
+          </div>
+          <div class="relative">
+            {# Real form value + the browser's native "please fill this" bubble #}
+            <input type="text" name="city" tabindex="-1" aria-hidden="true" :required="mode==='area'" :disabled="mode!=='area'" :value="selected.join(', ')" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+            <div @click="open = true; $refs.cityq.focus()" class="{{ field }} min-h-[46px] py-1.5 flex flex-wrap items-center gap-1.5 cursor-text" :class="open ? '!border-amber-500 ring-4 ring-amber-500/15' : ''">
+              <template x-for="c in selected" :key="c">
+                <span class="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-200 text-xs font-bold">
+                  <span x-text="c"></span>
+                  <button type="button" @click.stop="remove(c)" :aria-label="'Remove ' + c" class="w-4 h-4 rounded-md flex items-center justify-center text-amber-600 hover:bg-amber-500/20 transition">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  </button>
+                </span>
+              </template>
+              <input id="g-city" x-ref="cityq" type="text" x-model="q" autocomplete="off"
+                     @focus="open = true"
+                     @keydown.enter.prevent="addTyped()"
+                     @keydown="if ($event.key === ',') { $event.preventDefault(); addTyped(); }"
+                     @keydown.backspace="if (!q && selected.length) selected.pop()"
+                     :placeholder="selected.length ? 'Add another city…' : (cityOptions.length ? 'Search or type a city…' : 'Type a city and press Enter')"
+                     class="flex-1 min-w-[9rem] bg-transparent border-0 outline-none focus:ring-0 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 py-1">
+            </div>
+          </div>
+          <div x-show="open" x-cloak x-transition.opacity.duration.100ms class="absolute z-20 left-0 right-0 mt-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate" x-text="cityOptions.length ? ('Cities in ' + resolved) : 'Type your own city'"></span>
+              <button type="button" x-show="selected.length" @click="clearCities()" class="text-[11px] font-bold text-rose-500 hover:text-rose-600 shrink-0">Clear all</button>
+            </div>
+            <div class="max-h-60 overflow-y-auto p-1.5">
+              <template x-for="c in filtered" :key="c">
+                <button type="button" @click="toggle(c)" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                        :class="has(c) ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-700 dark:text-slate-200'">
+                  <span class="w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0" :class="has(c) ? 'bg-amber-500 border-amber-500' : 'border-slate-300 dark:border-slate-600'">
+                    <svg x-show="has(c)" class="w-3 h-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                  </span>
+                  <span x-text="c"></span>
+                </button>
+              </template>
+              <button type="button" x-show="canAddTyped" @click="addTyped()" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Add “<span x-text="q.trim()"></span>”</span>
+              </button>
+              <p x-show="!filtered.length && !canAddTyped" class="px-3 py-4 text-center text-xs text-slate-500 dark:text-slate-400">No city found. Type the name and press Enter to add it.</p>
+            </div>
+          </div>
+          <p x-show="hint" x-cloak x-text="hint" class="mt-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400"></p>
+          <p class="{{ hint }}" x-show="!hint">Pick from the list or type any city. Up to <span x-text="max"></span> cities per search.</p>
+        </div>
+
+        <div>
+          <label class="{{ label }}" for="g-state">State / Province <span class="font-medium normal-case tracking-normal text-slate-400">(optional)</span></label>
+          <input id="g-state" name="state" type="text" x-model="state" :disabled="mode!=='area'" list="g-states" maxlength="100" autocomplete="off" :placeholder="stateOptions.length ? stateOptions[0] : 'Only if the city name exists in more than one place'" class="{{ field }} h-11">
+          <datalist id="g-states"><template x-for="s in stateOptions" :key="s"><option :value="s"></option></template></datalist>
+          <p class="{{ hint }}">Use it when a city name is shared (for example Hyderabad in Sindh, Pakistan, or Telangana, India).</p>
+        </div>
+
+        <div>
+          <label class="{{ label }}" for="g-ind">Industry</label>
+          <div class="relative">
+            <select id="g-ind" name="industry" :disabled="mode!=='area'" class="{{ field }} h-11 appearance-none pr-10 cursor-pointer">{% for k, v in industries %}<option value="{{ k }}" {% if k == last.industry and last.mode != 'list' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+            <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="{{ label }}" for="g-count">Per city</label>
+            <div class="relative">
+              <select id="g-count" name="count" x-model="count" :disabled="mode!=='area'" class="{{ field }} h-11 appearance-none pr-10 cursor-pointer"><option value="10">10 prospects</option><option value="15">15 prospects</option><option value="25">25 prospects</option><option value="40">40 prospects</option></select>
+              <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </div>
+          <div>
+            <label class="{{ label }}" for="g-size">Business size</label>
+            <div class="relative">
+              <select id="g-size" name="min_size" x-model="minSize" :disabled="mode!=='area'" class="{{ field }} h-11 appearance-none pr-10 cursor-pointer"><option value="0">Any size</option><option value="15">Established</option><option value="30">Bigger (branches)</option></select>
+              <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-2.5 px-3.5 py-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-[11px] leading-snug text-amber-800 dark:text-amber-200">
+          <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span x-show="selected.length === 0" x-cloak>Pick at least one city to search.</span><span x-show="selected.length > 0">This search looks up <b x-text="selected.length + (selected.length > 1 ? ' cities' : ' city')"></b> for up to <b x-text="total"></b> prospects in total. More cities means a longer wait.</span>
+        </div>
+        <p class="{{ hint }}">Uses OpenStreetMap. Only businesses with a phone or email are saved. &quot;No website listed&quot; means the map has none on record - it is not proof the business has no website, so check before you pitch.</p>
+      </div>
+
+      {# ===== Audit my list ===== #}
+      <div x-show="mode==='list'" x-cloak class="space-y-5">
+        <div>
+          <div class="flex items-center justify-between">
+            <label class="{{ label }}" for="g-names">Businesses to check</label>
+            <span class="mb-1.5 text-[11px] font-semibold" :class="lines > 40 ? 'text-rose-500' : 'text-slate-400'" x-text="lines + ' / 40 lines'"></span>
+          </div>
+          <textarea id="g-names" name="names" rows="8" x-model="names" :disabled="mode!=='list'" class="{{ field }} py-3 font-mono text-[13px] leading-relaxed" placeholder="Acme Foods | acmefoods.pk | Karachi&#10;City Hospital | cityhospital.com&#10;Al Noor Traders"></textarea>
+          <p class="{{ hint }}">One per line: <b>name | website | city</b>. A name alone means &quot;no website&quot;. Up to 40 lines. Great for companies you found on LinkedIn, Google Maps or a directory.</p>
+        </div>
+        <div>
+          <label class="{{ label }}" for="g-ind2">Industry</label>
+          <div class="relative">
+            <select id="g-ind2" name="industry" :disabled="mode!=='list'" class="{{ field }} h-11 appearance-none pr-10 cursor-pointer">{% for k, v in industries %}<option value="{{ k }}" {% if last.mode == 'list' and last.industry %}{% if k == last.industry %}selected{% endif %}{% elif k == 'Other' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+            <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <p class="{{ hint }}">The country above is used for lines that have no city.</p>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <button type="submit" :disabled="busy" class="w-full inline-flex items-center justify-center gap-2.5 h-12 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-extrabold text-sm shadow-lg shadow-amber-500/25 transition disabled:opacity-70 disabled:cursor-wait">
+          <i data-lucide="target" class="w-4 h-4" x-show="!busy"></i>
+          <svg x-show="busy" x-cloak class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+          <span x-text="busy ? 'Checking… this can take up to a minute' : (mode === 'list' ? 'Audit my list' : 'Find prospects')"></span>
+        </button>
+        <p class="{{ hint }}">Honest note: the size score is an estimate from public map tags (branches, brand, rooms, opening hours...). It is not revenue. Big companies almost always have a website, so the best finds are usually well-established local businesses with a weak or missing one.</p>
+      </div>
+    </form>
+
+    {# ---------- Results ---------- #}
+    <section class="{{ card }} p-6 min-w-0 space-y-5" x-data="gapResults()">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Best prospects found so far</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Highest gap first. Your latest 60 Gap Finder leads.</p>
+        </div>
+        <a href="{% url 'leads:list' %}" class="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition">Open all leads<i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>
+      </div>
+
+      {% if summary %}
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-200">
+        <span class="inline-flex items-center gap-1.5 font-extrabold"><i data-lucide="check-circle-2" class="w-4 h-4"></i>Last {% if summary.mode == 'list' %}audit{% else %}search{% endif %}</span>
+        <span>checked <b>{{ summary.found }}</b></span><span><b>{{ summary.created }}</b> new</span><span><b>{{ summary.refreshed }}</b> updated</span>
+        {% if summary.skipped %}<span><b>{{ summary.skipped }}</b> skipped (no phone or email, or too small)</span>{% endif %}
+        {% if summary.duplicates %}<span><b>{{ summary.duplicates }}</b> possible duplicates left untouched</span>{% endif %}
+      </div>
+      {% endif %}
+
+      {% if leads %}
+      <div class="grid grid-cols-3 gap-3">
+        <div class="px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Prospects</div><div class="text-xl font-black text-slate-900 dark:text-white mt-0.5">{{ stats.total }}</div></div>
+        <div class="px-4 py-3 rounded-2xl bg-rose-500/5 border border-rose-500/20"><div class="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">No website</div><div class="text-xl font-black text-slate-900 dark:text-white mt-0.5">{{ stats.no_site }}</div></div>
+        <div class="px-4 py-3 rounded-2xl bg-amber-500/5 border border-amber-500/20"><div class="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Big gap (60+)</div><div class="text-xl font-black text-slate-900 dark:text-white mt-0.5">{{ stats.high_gap }}</div></div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="relative flex-1">
+          <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" x-model="q" placeholder="Search by business or city…" class="{{ field }} h-10 pl-10">
+        </div>
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800/70 p-1 shrink-0">
+          <button type="button" @click="f='all'" :class="f==='all' ? 'bg-white dark:bg-slate-950 shadow text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition">All</button>
+          <button type="button" @click="f='nosite'" :class="f==='nosite' ? 'bg-white dark:bg-slate-950 shadow text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition">No website</button>
+          <button type="button" @click="f='high'" :class="f==='high' ? 'bg-white dark:bg-slate-950 shadow text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition">Big gap</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto -mx-2 px-2">
+        <table class="w-full text-left text-xs">
+          <thead class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400"><tr><th class="py-2 pr-3 font-bold">Business</th><th class="py-2 pr-3 font-bold">Gap</th><th class="py-2 pr-3 font-bold">Size</th><th class="py-2 pr-3 font-bold">What to pitch</th><th class="py-2 font-bold">Contact</th></tr></thead>
+          <tbody x-ref="tb">
+          {% for l in leads %}
+            <tr class="border-t border-slate-100 dark:border-slate-800 align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition" data-q="{{ l.business_name|lower }} {{ l.city|lower }}" data-nosite="{% if l.website %}0{% else %}1{% endif %}" data-gap="{{ l.gap_score }}" x-show="ok($el, q, f)">
+              <td class="py-3 pr-3 min-w-[11rem]"><a class="font-extrabold text-slate-900 dark:text-white hover:text-amber-600 dark:hover:text-amber-400 transition" href="{% url 'leads:detail' l.pk %}">{{ l.business_name }}</a><div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ l.city }}{% if l.city %} · {% endif %}{{ l.get_industry_display }}{% if not l.website %} · <span class="text-rose-500 font-bold">no website</span>{% endif %}</div></td>
+              <td class="py-3 pr-3">
+                <div class="flex items-center gap-2">
+                  <span class="min-w-[2.25rem] text-center px-1.5 py-0.5 rounded-lg font-extrabold {% if l.gap_score >= 60 %}bg-rose-500/10 text-rose-600 dark:text-rose-400{% elif l.gap_score >= 30 %}bg-amber-500/10 text-amber-600 dark:text-amber-400{% else %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400{% endif %}">{{ l.gap_score }}</span>
+                  <span class="hidden md:block w-14 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><span class="block h-full rounded-full {% if l.gap_score >= 60 %}bg-rose-500{% elif l.gap_score >= 30 %}bg-amber-500{% else %}bg-emerald-500{% endif %}" style="width: {{ l.gap_score }}%"></span></span>
+                </div>
+              </td>
+              <td class="py-3 pr-3 text-slate-600 dark:text-slate-300">{% if l.size_score %}~{{ l.size_score }}{% else %}—{% endif %}</td>
+              <td class="py-3 pr-3 max-w-[18rem]">{% with labels=l.gap_service_labels %}{% for t in labels|slice:":3" %}<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold">{{ t }}</span>{% endfor %}{% if labels|length > 3 %}<span class="inline-block mb-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-bold">+{{ labels|length|add:"-3" }}</span>{% endif %}{% endwith %}</td>
+              <td class="py-3 whitespace-nowrap">{% if l.whatsapp_digits %}<a href="https://wa.me/{{ l.whatsapp_digits }}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold hover:bg-emerald-500/20 transition">WhatsApp</a>{% endif %}{% if l.email %} <a href="mailto:{{ l.email }}" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Email</a>{% endif %}{% if l.phone %}<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ l.phone }}</div>{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <p x-show="shown() === 0" x-cloak class="py-8 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">No prospect matches this filter.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1 pt-1 text-[11px] text-slate-500 dark:text-slate-400">
+        <span class="font-bold uppercase tracking-wider text-[10px]">Gap score</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>60+ big opportunity</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>30–59 some gaps</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>under 30 mostly fine</span>
+      </div>
+      {% else %}
+      <div class="py-14 text-center text-slate-500 dark:text-slate-400">
+        <div class="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto mb-3"><i data-lucide="target" class="w-7 h-7"></i></div>
+        <p class="text-sm font-extrabold text-slate-800 dark:text-slate-200">No prospects yet.</p>
+        <p class="text-xs mt-1 max-w-sm mx-auto leading-relaxed">Pick a country and one or more cities on the left, or paste a list of businesses, then press <b>Find prospects</b>.</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Personalized Outreach — {{ lead.display_name }} | LeadRadar AI{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-4 space-y-6" x-data="{ tab: 'email' }">
+    <!-- Breadcrumb & Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <a href="{% url 'muse:dashboard' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white transition mb-1">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Muse AI Lead Finder
+            </a>
+            <h1 class="text-2xl font-black heading-font text-slate-900 dark:text-white flex items-center gap-2.5">
+                <i data-lucide="send" class="w-6 h-6 text-[#FF5B26]"></i> Personalized Outreach Generator
+            </h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Draft tailored messages for <strong>{{ lead.display_name }}</strong> based on their explicit requirement on <strong>{{ lead.platform }}</strong>.
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                Score: {{ lead.lead_score }}/100
+            </span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                {{ lead.service_category }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Lead Context Card -->
+    <div class="p-5 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                    {{ lead.platform }}
+                </span>
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ lead.author_name|default:"Client Requirement" }}</span>
+                {% if lead.country %}<span class="text-xs text-slate-400">• {{ lead.country }}</span>{% endif %}
+            </div>
+            <a href="{{ lead.post_url }}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-[#FF5B26] hover:underline flex items-center gap-1">
+                View Original Post <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+        </div>
+        <div>
+            <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Requirement Text</p>
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 leading-relaxed max-h-36 overflow-y-auto">
+                {{ lead.requirement_text|linebreaksbr }}
+            </div>
+        </div>
+        {% if lead.budget_signal %}
+        <div class="flex items-center gap-2 pt-1">
+            <span class="text-xs font-bold text-slate-500">Stated Budget:</span>
+            <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                {{ lead.budget_signal }}
+            </span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Outreach Editor Form -->
+    <form method="POST" action="{% url 'muse:lead_outreach' pk=lead.pk %}" class="space-y-4">
+        {% csrf_token %}
+        <div class="rounded-3xl bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+            <!-- Tabs -->
+            <div class="flex items-center gap-2 p-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+                <button type="button" @click="tab = 'email'" :class="tab === 'email' ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2 rounded-2xl text-xs font-bold transition flex items-center gap-2">
+                    <i data-lucide="mail" class="w-4 h-4 text-[#FF5B26]"></i> Email Draft
+                </button>
+                <button type="button" @click="tab = 'linkedin'" :class="tab === 'linkedin' ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2 rounded-2xl text-xs font-bold transition flex items-center gap-2">
+                    <i data-lucide="message-square" class="w-4 h-4 text-blue-500"></i> LinkedIn / Social DM
+                </button>
+                <button type="button" @click="tab = 'inquiry'" :class="tab === 'inquiry' ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2 rounded-2xl text-xs font-bold transition flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-4 h-4 text-emerald-500"></i> Business Inquiry
+                </button>
+            </div>
+
+            <!-- Tab 1: Email -->
+            <div x-show="tab === 'email'" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Email Subject</label>
+                    <input type="text" name="subject" value="{{ drafts.subject }}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF5B26]">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Email Body</label>
+                    <textarea name="email_body" rows="9" class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF5B26] font-mono leading-relaxed">{{ drafts.email_body }}</textarea>
+                </div>
+            </div>
+
+            <!-- Tab 2: LinkedIn -->
+            <div x-show="tab === 'linkedin'" class="p-5 space-y-4" x-cloak>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Direct Message / InMail</label>
+                    <textarea name="linkedin_message" rows="6" class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono leading-relaxed">{{ drafts.linkedin_message }}</textarea>
+                </div>
+            </div>
+
+            <!-- Tab 3: Business Inquiry -->
+            <div x-show="tab === 'inquiry'" class="p-5 space-y-4" x-cloak>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Web Contact Form / Inquiry Pitch</label>
+                    <textarea name="inquiry_message" rows="6" class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono leading-relaxed">{{ drafts.inquiry_message }}</textarea>
+                </div>
+            </div>
+
+            <!-- Actions footer -->
+            <div class="p-4 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <button type="button" @click="navigator.clipboard.writeText(tab === 'email' ? $el.form.email_body.value : (tab === 'linkedin' ? $el.form.linkedin_message.value : $el.form.inquiry_message.value)); alert('Copied to clipboard!');" class="px-4 py-2 rounded-2xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy to Clipboard
+                </button>
+                <div class="flex items-center gap-2">
+                    <a href="{% url 'muse:dashboard' %}" class="px-4 py-2 rounded-2xl text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white">Cancel</a>
+                    <button type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-black bg-[#FF5B26] hover:bg-[#FF6A3D] text-white shadow-md shadow-[#FF5B26]/20 transition flex items-center gap-1.5">
+                        <i data-lucide="check" class="w-4 h-4"></i> Save Draft &amp; Update Lead
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

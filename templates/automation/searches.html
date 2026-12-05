@@ -1,0 +1,203 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Daily Searches — LeadRadar AI{% endblock %}
+
+{% block content %}
+{% with field='w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-white dark:bg-slate-950/70 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 transition focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15' label='block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400' hint='mt-1.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400' %}
+{{ location_data|json_script:"ds-locations" }}
+<script>
+/* Daily search form: country -> city list (dynamic), free typing still allowed, live summary line. */
+window.dailySearchForm = function () {
+  var DATA = [];
+  try { DATA = JSON.parse(document.getElementById('ds-locations').textContent) || []; } catch (e) {}
+  var OTHER = '__other__';
+  return {
+    countries: DATA, countrySel: '', customCountry: '', city: '', open: false, industry: '', perRun: 10,
+    init: function () {
+      var d = this.$el.dataset;
+      var want = (d.country || 'Pakistan').trim().toLowerCase();
+      var hit = this.countries.filter(function (c) { return c.name.toLowerCase() === want; })[0];
+      if (hit) { this.countrySel = hit.name; } else { this.countrySel = OTHER; this.customCountry = d.country || ''; }
+      this.city = d.city || '';
+      this.perRun = parseInt(d.perrun, 10) || 10;
+      var self = this;
+      this.$nextTick(function () { var s = self.$refs.industry; self.industry = s && s.selectedOptions[0] ? s.selectedOptions[0].text : ''; });
+    },
+    get countryName() { return this.countrySel === OTHER ? this.customCountry.trim() : this.countrySel; },
+    get all() {
+      var name = this.countrySel;
+      var hit = this.countries.filter(function (c) { return c.name === name; })[0];
+      return hit ? hit.cities : [];
+    },
+    get options() {
+      var q = this.city.trim().toLowerCase();
+      var exact = this.all.some(function (c) { return c.toLowerCase() === q; });
+      if (!q || exact) return this.all;
+      return this.all.filter(function (c) { return c.toLowerCase().indexOf(q) > -1; });
+    },
+    pick: function (c) { this.city = c; this.open = false; },
+    onCountry: function () {
+      this.open = false;
+      this.city = this.all[0] || '';
+      if (this.countrySel === OTHER) { var s = this; this.$nextTick(function () { if (s.$refs.customCountry) s.$refs.customCountry.focus(); }); }
+    },
+    syncIndustry: function () { var s = this.$refs.industry; this.industry = s && s.selectedOptions[0] ? s.selectedOptions[0].text : ''; }
+  };
+};
+</script>
+
+<div class="w-full space-y-6">
+  {# ---------- Header ---------- #}
+  <div class="relative overflow-hidden p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl">
+    <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-indigo-600 via-violet-500 to-emerald-500"></div>
+    <a href="{% url 'automation:sequences' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Sequences</a>
+    <div class="flex items-center gap-3.5 mt-2.5">
+      <span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="calendar-search" class="w-6 h-6"></i></span>
+      <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">Daily lead searches</h1>
+    </div>
+    <p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400 mt-3 max-w-3xl">Save a search once and it finds new businesses every day by itself, researches them with AI, and can add them to a sequence. Their first email still waits for your approval.</p>
+
+    <div class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="flex gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800">
+        <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">1</span>
+        <div><div class="text-xs font-extrabold text-slate-900 dark:text-white">Finds businesses</div><p class="text-[11px] leading-snug text-slate-500 dark:text-slate-400 mt-0.5">Looks up real businesses of your industry in the city on public map data, opens each website and keeps only live ones.</p></div>
+      </div>
+      <div class="flex gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800">
+        <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">2</span>
+        <div><div class="text-xs font-extrabold text-slate-900 dark:text-white">Saves new leads</div><p class="text-[11px] leading-snug text-slate-500 dark:text-slate-400 mt-0.5">Phone and email are read from the site. Businesses you already have are skipped, then AI research is added to each new lead.</p></div>
+      </div>
+      <div class="flex gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800">
+        <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">3</span>
+        <div><div class="text-xs font-extrabold text-slate-900 dark:text-white">Runs every day</div><p class="text-[11px] leading-snug text-slate-500 dark:text-slate-400 mt-0.5">It runs automatically once a day. You can also press “Run now” any time. Leads with an email can join a sequence, and the first email still needs your approval.</p></div>
+      </div>
+    </div>
+  </div>
+
+  {# ---------- New search ---------- #}
+  <form method="POST" action="{% url 'automation:search_create' %}" x-data="dailySearchForm()" data-country="Pakistan" data-city="Karachi" data-perrun="10"
+        class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+    {% csrf_token %}
+    <div class="px-6 sm:px-7 pt-6 pb-5 border-b border-slate-100 dark:border-slate-800">
+      <h2 class="text-base font-extrabold text-slate-900 dark:text-white">New daily search</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pick the industry and the place. The city list follows the country you choose.</p>
+    </div>
+
+    <div class="px-6 sm:px-7 py-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-x-4 gap-y-5">
+      <div class="xl:col-span-2">
+        <label class="{{ label }}" for="ds-name">Name <span class="normal-case tracking-normal font-medium text-slate-400">(optional)</span></label>
+        <input id="ds-name" type="text" name="name" placeholder="e.g. Karachi dental clinics" class="{{ field }}">
+      </div>
+
+      <div>
+        <label class="{{ label }}" for="ds-industry">Industry</label>
+        <div class="relative">
+          <select id="ds-industry" name="industry" x-ref="industry" data-lr-search="on" @change="syncIndustry()" class="{{ field }} appearance-none pr-10 cursor-pointer">{% for key, label_text in industries %}<option value="{{ key }}">{{ label_text }}</option>{% endfor %}</select>
+          <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+      </div>
+
+      <div>
+        <label class="{{ label }}" for="ds-per">New leads per day</label>
+        <input id="ds-per" type="number" name="per_run" x-model.number="perRun" value="10" min="1" max="30" class="{{ field }}">
+        <p class="{{ hint }}">1 – 30</p>
+      </div>
+
+      <div>
+        <label class="{{ label }}" for="ds-country">Country</label>
+        <div class="relative">
+          <select id="ds-country" x-model="countrySel" data-lr-search="on" @change="$nextTick(() => onCountry())" class="{{ field }} appearance-none pr-10 cursor-pointer">
+            {% for c in location_data %}<option value="{{ c.name }}">{{ c.name }}</option>{% endfor %}
+            <option value="__other__">Other country (type it)…</option>
+          </select>
+          <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <input type="text" x-ref="customCountry" x-show="countrySel === '__other__'" x-cloak x-model="customCountry" :required="countrySel === '__other__'" placeholder="Type the country name" class="{{ field }} mt-2">
+        <input type="hidden" name="country" :value="countryName">
+      </div>
+
+      <div class="relative" @click.outside="open = false" @keydown.escape="open = false">
+        <label class="{{ label }}" for="ds-city">City</label>
+        <div class="relative">
+          <input id="ds-city" type="text" name="city" required maxlength="100" autocomplete="off" x-model="city"
+                 @focus="open = true" @input="open = true" @keydown.enter="open = false" @keydown.tab="open = false"
+                 :placeholder="all.length ? 'Search or type a city…' : 'Type a city'" class="{{ field }} pr-10">
+          <button type="button" tabindex="-1" @click="open = !open" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" aria-label="Show cities">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div x-show="open && options.length" x-cloak x-transition.opacity.duration.100ms class="absolute z-30 left-0 right-0 mt-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+          <div class="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate" x-text="'Cities in ' + countryName"></div>
+          <div class="max-h-60 overflow-y-auto p-1.5">
+            <template x-for="c in options" :key="c">
+              <button type="button" @click="pick(c)" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left text-sm transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                      :class="c === city ? 'text-indigo-600 dark:text-indigo-300 font-bold' : 'text-slate-700 dark:text-slate-200'">
+                <span x-text="c"></span>
+                <svg x-show="c === city" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </button>
+            </template>
+          </div>
+        </div>
+        <p class="{{ hint }}">Pick from the list or type any city.</p>
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="{{ label }}" for="ds-seq">Add new leads to this sequence <span class="normal-case tracking-normal font-medium text-slate-400">(optional)</span></label>
+        <div class="relative">
+          <select id="ds-seq" name="sequence" data-lr-search="on" class="{{ field }} appearance-none pr-10 cursor-pointer"><option value="">Do not enrol, just collect leads</option>{% for s in sequences %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select>
+          <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <p class="{{ hint }}">Only leads that have an email are enrolled. Their first email still waits in Email Approvals.</p>
+      </div>
+
+      <div class="md:col-span-2 flex items-end">
+        <label class="w-full flex items-center justify-between gap-4 px-4 h-11 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Run AI research on every new lead</span>
+          <input type="checkbox" name="auto_research" class="peer sr-only" checked>
+          <span class="relative h-5 w-9 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700 transition-colors peer-checked:bg-indigo-600 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-500/25 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="px-6 sm:px-7 pb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Every day it will look for up to <b x-text="perRun || 10"></b> new <b x-text="industry || 'businesses'"></b> leads in <b x-text="(city.trim() || 'your city') + (countryName ? ', ' + countryName : '')"></b>.</p>
+      <button type="submit" class="shrink-0 inline-flex items-center justify-center gap-2 h-11 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-xs shadow-lg shadow-indigo-600/25 transition"><i data-lucide="plus" class="w-4 h-4"></i> Save daily search</button>
+    </div>
+  </form>
+
+  {# ---------- Saved searches ---------- #}
+  <div class="flex items-center justify-between -mb-2"><h2 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><i data-lucide="list-checks" class="w-4 h-4 text-indigo-500"></i>Your saved searches <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-black text-slate-600 dark:text-slate-300">{{ searches|length }}</span></h2></div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    {% for s in searches %}
+    <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-6 {% if not s.is_active %}opacity-75{% endif %}">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white truncate">{{ s.name }}</h3>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-600 dark:text-slate-300"><i data-lucide="briefcase" class="w-3 h-3"></i>{{ s.get_industry_display }}</span>
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-600 dark:text-slate-300"><i data-lucide="map-pin" class="w-3 h-3"></i>{{ s.city }}, {{ s.country }}</span>
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-600 dark:text-slate-300"><i data-lucide="repeat" class="w-3 h-3"></i>{{ s.per_run }} per day</span>
+          </div>
+        </div>
+        <span class="shrink-0 text-[10px] font-black uppercase px-2.5 py-1 rounded-full {% if s.is_active %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400{% else %}bg-slate-500/10 text-slate-500{% endif %}">{% if s.is_active %}Active{% else %}Paused{% endif %}</span>
+      </div>
+      <dl class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs grid grid-cols-[8rem_1fr] gap-y-2">
+        <dt class="text-slate-500">Last run</dt><dd class="font-bold text-slate-900 dark:text-white">{% if s.last_run_at %}{{ s.last_run_at|timesince }} ago ({{ s.last_found }} new){% else %}Not yet{% endif %}</dd>
+        <dt class="text-slate-500">Total found</dt><dd class="font-bold text-slate-900 dark:text-white">{{ s.total_found }}</dd>
+        <dt class="text-slate-500">Sequence</dt><dd class="font-bold text-slate-900 dark:text-white">{{ s.sequence.name|default:"None (collect only)" }}</dd>
+        <dt class="text-slate-500">AI research</dt><dd class="font-bold text-slate-900 dark:text-white">{% if s.auto_research %}On{% else %}Off{% endif %}</dd>
+      </dl>
+      {% if s.last_error %}<div class="mt-3 text-xs text-rose-600 dark:text-rose-400">{{ s.last_error }}</div>{% endif %}
+      <form method="POST" action="{% url 'automation:search_action' search_id=s.pk %}" class="mt-4 flex flex-wrap gap-2">
+        {% csrf_token %}
+        <button name="action" value="run" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-[11px] transition"><i data-lucide="play" class="w-3.5 h-3.5"></i>Run now</button>
+        <button name="action" value="toggle" class="inline-flex items-center h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] transition">{% if s.is_active %}Pause{% else %}Resume{% endif %}</button>
+        <button name="action" value="delete" onclick="return confirm('Delete this search? Leads it already found are kept.');" class="inline-flex items-center h-9 px-3.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-[11px] transition">Delete</button>
+      </form>
+    </div>
+    {% empty %}
+    <div class="lg:col-span-2 text-center text-xs text-slate-500 dark:text-slate-400 py-10 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700">No daily searches yet. Save one above and the automatic run will fill your pipeline every day.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

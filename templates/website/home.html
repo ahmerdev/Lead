@@ -1,0 +1,329 @@
+{% extends 'website/base.html' %}
+{% load rich %}
+{% block content %}
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-4 g-lg-5">
+      <div class="col-lg-7">
+        {% if site.hero_badge %}<span class="eyebrow reveal in"><span class="pulse"></span>{{ site.hero_badge }}</span>{% endif %}
+        <h1 class="display-font mt-4 mb-4" id="heroHeadline">{{ site.hero_title }} <span class="grad-text">{{ site.hero_highlight }}</span></h1>
+        <p class="lead mb-4 reveal in">{{ site.hero_subtitle }}</p>
+        <div class="d-flex flex-column flex-sm-row flex-wrap gap-3 mb-4 mb-lg-5 reveal in">
+          <a class="btn btn-brand btn-lg btn-sheen" href="{% url 'site:contact' slug %}">{{ site.cta_text|default:"Get a Free Quote" }} <i class="bi bi-arrow-right ms-2"></i></a>
+          <a class="btn btn-ghost btn-lg" href="{% url 'site:portfolio' slug %}"><i class="bi bi-play-circle me-2"></i>View our work</a>
+        </div>
+        <div class="trust-row reveal in">
+          <span><i class="bi bi-patch-check-fill"></i>Written quote before we start</span>
+          <span><i class="bi bi-chat-heart-fill"></i>Reply within one business day</span>
+          <span><i class="bi bi-shield-lock-fill"></i>Your data stays yours</span>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="hero-3d-wrap" id="heroStageWrap">
+          <div class="hero-halo h1" aria-hidden="true"></div>
+          <div class="hero-halo h2" aria-hidden="true"></div>
+          <canvas id="heroCanvas" class="hero-canvas" aria-label="Interactive 3D showcase"></canvas>
+
+          <div class="hero-float-badge b-tl" aria-hidden="true">
+            <div class="b-ico"><i class="bi bi-layers-half"></i></div>
+            <div><b>Brand &amp; Systems</b><small>Web · Mobile · ERP</small></div>
+          </div>
+
+          <div class="hero-float-badge b-br" aria-hidden="true">
+            <div class="b-ico"><i class="bi bi-cpu"></i></div>
+            <div><b>3D &amp; AI Experiences</b><small>Real-time Automation</small></div>
+          </div>
+
+          <div class="hero-float-preview d-none d-sm-block" aria-hidden="true">
+            <div class="tag">{% if projects %}{{ projects.0.industry|default:"Featured Build" }}{% else %}Live Systems{% endif %}</div>
+            <b>{% if projects %}{{ projects.0.title }}{% elif services %}{{ services.0.title }}{% else %}{{ agency_name }}{% endif %}</b>
+            <div class="mini-bar"></div>
+          </div>
+
+          <div class="drag-pill" aria-hidden="true">
+            <i class="bi bi-arrows-move"></i> Interactive 3D &middot; Drag &amp; Rotate
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if site.tech_list %}
+<div class="marquee" aria-label="Technologies we use">
+  <div class="marquee-track">
+    {% for t in site.tech_list %}<span>{{ t }}</span>{% endfor %}
+    {% for t in site.tech_list %}<span aria-hidden="true">{{ t }}</span>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if site.stats %}
+<section class="section py-4 py-lg-5">
+  <div class="container">
+    <div class="row g-3 g-lg-4 justify-content-center">
+      {% for st in site.stats %}
+      <div class="col-6 col-lg-3 reveal-3d">
+        <div class="tilt-wrap">
+          <div class="tilt stat stat-card" data-tilt="7">
+            <div class="num z1" data-count="{{ st.value }}">{{ st.value }}+</div>
+            <div class="lbl z2">{{ st.label }}</div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- SERVICES BENTO GRID -->
+{% if services %}
+<section class="section" id="services">
+  <div class="container">
+    <div class="section-head reveal-3d">
+      <span class="eyebrow"><span class="pulse"></span>What we do</span>
+      <h2 class="display-font mt-3">Everything your business needs to <span class="grad-text">get found and grow</span></h2>
+      <p>From a first website to complete business software - one team, one point of contact.</p>
+    </div>
+    <div class="row g-4 justify-content-center">
+      {% for s in services %}
+      <div class="{% if forloop.first %}col-12 col-lg-8{% else %}col-md-6 col-lg-4{% endif %} reveal-3d">
+        {% include 'website/_service_card.html' with featured=forloop.first %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="text-center mt-5 reveal"><a class="btn btn-ghost" href="{% url 'site:services' slug %}">See all services <i class="bi bi-arrow-right ms-2"></i></a></div>
+  </div>
+</section>
+{% endif %}
+
+<!-- STORY / WHY US -->
+{% if site.why_list or site.about_body %}
+<section class="section">
+  <div class="container">
+    <div class="story-panel reveal-3d">
+      <div class="row g-4 g-lg-5 align-items-center">
+        <div class="col-lg-7">
+          <span class="eyebrow">Why {{ agency_name }}</span>
+          <h2 class="display-font mt-3 mb-3" style="font-size:clamp(1.75rem,3.4vw,2.6rem);font-weight:800">{{ site.about_title }}</h2>
+          {% if site.about_body %}<div class="rich text-muted-2 mb-4">{{ site.about_body|rich|truncatewords_html:55 }}</div>{% endif %}
+          {% if site.why_list %}
+          <div class="row g-3 mb-4">
+            {% for title, text in site.why_list %}
+            <div class="col-sm-6">
+              <div class="why-card">
+                <div class="ico"><i class="bi bi-check2-circle"></i></div>
+                <div><h4>{{ title }}</h4><p>{{ text }}</p></div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <a class="btn btn-brand btn-sheen" href="{% url 'site:about' slug %}">More about us <i class="bi bi-arrow-right ms-2"></i></a>
+        </div>
+        <div class="col-lg-5">
+          <div class="story-3d-stage">
+            <span class="story-chip c1"><i class="bi bi-bezier2 me-1 text-info"></i>Custom Architecture</span>
+            <span class="story-chip c2"><i class="bi bi-box me-1 text-primary"></i>3D Web Experiences</span>
+            <span class="story-chip c3"><i class="bi bi-shield-check me-1 text-success"></i>100% Ownership</span>
+            <span class="story-chip c4"><i class="bi bi-globe me-1 text-warning"></i>Global Delivery</span>
+            <div class="story-3d-card">
+              <div class="ico mx-auto mb-3" style="width:68px;height:68px;border-radius:20px;font-size:1.9rem">
+                {% if logo_url %}<img src="{{ logo_url }}" alt="" style="width:42px;height:42px;object-fit:contain">{% else %}<i class="bi bi-lightning-charge-fill"></i>{% endif %}
+              </div>
+              <span class="chip ind mb-2">{{ agency_name }}</span>
+              <h3 class="display-font fw-bold mb-2">Built for Real Growth</h3>
+              <p class="text-muted-2 small mb-0">{{ site.mission|default:"Engineering scalable software, modern web platforms, and AI automation for ambitious brands." }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- METHODOLOGY / PROCESS -->
+{% if site.process_list %}
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal-3d">
+      <span class="eyebrow">How we work</span>
+      <h2 class="display-font mt-3">A simple process, <span class="grad-text">no surprises</span></h2>
+    </div>
+    <div class="row g-4">
+      {% for title, text in site.process_list %}
+      <div class="col-sm-6 col-lg-3 reveal-3d">
+        <div class="tilt-wrap">
+          <div class="tilt" data-tilt="8">
+            <div class="method-no z1">0{{ forloop.counter }}</div>
+            <h3 class="display-font z2">{{ title }}</h3>
+            <p class="mb-0 z2">{{ text }}</p>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- CASE STUDIES SHOWCASE -->
+{% if case_studies %}
+<section class="section" id="caseStudies">
+  <div class="container">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 reveal-3d">
+      <div>
+        <span class="eyebrow">Case studies</span>
+        <h2 class="display-font mt-3 mb-0">Real problems, <span class="grad-text">real results</span></h2>
+      </div>
+      {% if case_studies|length > 1 %}
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="icon-btn" id="casePrev" aria-label="Previous case study"><i class="bi bi-arrow-left"></i></button>
+        <button type="button" class="icon-btn" id="caseNext" aria-label="Next case study"><i class="bi bi-arrow-right"></i></button>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="reveal-3d" id="caseShowcase">
+      {% for c in case_studies %}
+      <article class="case-split {% if not forloop.first %}d-none{% endif %}" data-case-slide="{{ forloop.counter0 }}">
+        <div class="row g-0 align-items-stretch">
+          <div class="col-lg-6">
+            <div class="shot h-100">
+              <div class="frame">
+                <div class="bar"><i></i><i></i><i></i></div>
+                {% if c.cover %}<img src="{{ c.cover }}" alt="{{ c.title }}" loading="lazy" decoding="async">{% else %}<div class="ph">{{ c.title|slice:":1" }}</div>{% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6 p-4 p-lg-5 d-flex flex-column justify-content-center">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              {% if c.industry %}<span class="chip ind">{{ c.industry }}</span>{% endif %}
+              {% if c.service %}<span class="chip">{{ c.service.title }}</span>{% endif %}
+            </div>
+            <h3 class="display-font fw-bold mb-3">{{ c.title }}</h3>
+            <p class="text-muted-2 mb-4">{{ c.summary }}</p>
+            {% if c.metric_list %}
+            <div class="row g-2 mb-4">
+              {% for val, lbl in c.metric_list|slice:":3" %}
+              <div class="col-4"><div class="metric p-2 p-sm-3"><b style="font-size:1.35rem">{{ val }}</b><span class="small">{{ lbl }}</span></div></div>
+              {% endfor %}
+            </div>
+            {% endif %}
+            <div><a class="btn btn-brand btn-sheen" href="{% url 'site:case_study' slug c.slug %}">Read Full Case Study <i class="bi bi-arrow-right ms-2"></i></a></div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {% if case_studies|length > 1 %}
+    <div class="car-dots" id="caseDots" role="tablist" aria-label="Case study slides">
+      {% for c in case_studies %}
+      <button type="button" class="car-dot {% if forloop.first %}active{% endif %}" data-case-dot="{{ forloop.counter0 }}" aria-label="Show case study {{ forloop.counter }}"></button>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="text-center mt-4 reveal"><a class="btn btn-ghost" href="{% url 'site:case_studies' slug %}">All case studies <i class="bi bi-arrow-right ms-2"></i></a></div>
+  </div>
+</section>
+{% endif %}
+
+<!-- PORTFOLIO CAROUSEL -->
+{% if projects %}
+<section class="section" id="portfolioSection">
+  <div class="container">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 reveal-3d">
+      <div>
+        <span class="eyebrow">Portfolio</span>
+        <h2 class="display-font mt-3 mb-0">Recent <span class="grad-text">live projects</span></h2>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="icon-btn" id="projPrev" aria-label="Scroll projects left"><i class="bi bi-arrow-left"></i></button>
+        <button type="button" class="icon-btn" id="projNext" aria-label="Scroll projects right"><i class="bi bi-arrow-right"></i></button>
+      </div>
+    </div>
+
+    <div class="car-track reveal-3d" id="projTrack">
+      {% for p in projects %}
+      <div class="car-slide-proj">
+        {% include 'website/_project_card.html' with image=p.cover title=p.title industry=p.industry text=p.description result=p.results link=p.live_url external=True %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="text-center mt-4 reveal"><a class="btn btn-ghost" href="{% url 'site:portfolio' slug %}">Full portfolio <i class="bi bi-arrow-right ms-2"></i></a></div>
+  </div>
+</section>
+{% endif %}
+
+<!-- TESTIMONIALS INTERACTIVE SWITCHER -->
+{% if testimonials %}
+<section class="section" id="testimonialsSection">
+  <div class="container">
+    <div class="section-head reveal-3d">
+      <span class="eyebrow">Client feedback</span>
+      <h2 class="display-font mt-3">What clients say <span class="grad-text">about working with us</span></h2>
+    </div>
+
+    <div class="testi-stage reveal-3d" id="testiStage">
+      {% for t in testimonials %}
+      <div class="testi-slide {% if not forloop.first %}d-none{% endif %}" data-testi-slide="{{ forloop.counter0 }}">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div class="stars" aria-label="{{ t.rating }} out of 5">{% for i in "12345" %}{% if forloop.counter <= t.rating %}&#9733;{% endif %}{% endfor %} <span class="ms-2 small fw-bold text-muted-2">{{ t.rating }}.0 / 5.0</span></div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="small fw-bold text-muted-2">0{{ forloop.counter }} / 0{{ testimonials|length }}</span>
+            {% if testimonials|length > 1 %}
+            <button type="button" class="icon-btn" data-testi-prev aria-label="Previous testimonial"><i class="bi bi-arrow-left"></i></button>
+            <button type="button" class="icon-btn" data-testi-next aria-label="Next testimonial"><i class="bi bi-arrow-right"></i></button>
+            {% endif %}
+          </div>
+        </div>
+        <p class="testi-quote-text mb-4">&ldquo;{{ t.feedback }}&rdquo;</p>
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar">{% if t.avatar_url %}<img src="{{ t.avatar_url }}" alt="" loading="lazy" decoding="async">{% else %}{{ t.client_name|slice:":1" }}{% endif %}</div>
+          <div><b>{{ t.client_name }}</b><br><small class="text-muted-2">{{ t.role_display }}</small></div>
+        </div>
+      </div>
+      {% endfor %}
+
+      {% if testimonials|length > 1 %}
+      <div class="testi-switcher" role="tablist" aria-label="Select client review">
+        {% for t in testimonials %}
+        <button type="button" class="testi-tab {% if forloop.first %}active{% endif %}" data-testi-tab="{{ forloop.counter0 }}">
+          <div class="avatar" style="width:36px;height:36px;font-size:.85rem">{% if t.avatar_url %}<img src="{{ t.avatar_url }}" alt="" loading="lazy" decoding="async">{% else %}{{ t.client_name|slice:":1" }}{% endif %}</div>
+          <div class="min-w-0">
+            <b class="d-block text-truncate" style="font-size:.86rem">{{ t.client_name }}</b>
+            <small class="d-block text-muted-2 text-truncate" style="font-size:.74rem">{{ t.role_display }}</small>
+          </div>
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- FAQ -->
+{% if faqs %}
+<section class="section">
+  <div class="container" style="max-width:860px">
+    <div class="section-head reveal-3d"><span class="eyebrow">FAQ</span><h2 class="display-font mt-3">Questions we hear often</h2></div>
+    <div class="accordion reveal-3d" id="faqAcc">
+      {% for f in faqs %}
+      <div class="accordion-item">
+        <h3 class="accordion-header"><button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ f.pk }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">{{ f.question }}</button></h3>
+        <div id="faq{{ f.pk }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#faqAcc"><div class="accordion-body"><div class="rich">{{ f.answer|rich }}</div></div></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% include 'website/_cta.html' %}
+{% endblock %}

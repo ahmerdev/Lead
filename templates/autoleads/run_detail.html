@@ -1,0 +1,30 @@
+{% extends 'base/base.html' %}
+{% block title %}Agent run — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+  <a href="{% url 'autoleads:dashboard' %}" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">← Back to Auto Lead Agent</a>
+  <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="activity" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{{ run.agent.name }} <span class="ml-2 px-2 py-0.5 rounded-full text-[11px] font-bold {% if run.status == 'DONE' %}bg-emerald-500/10 text-emerald-600{% elif run.status == 'FAILED' %}bg-rose-500/10 text-rose-600{% else %}bg-indigo-500/10 text-indigo-600 animate-pulse{% endif %}">{{ run.get_status_display }}</span></h1>
+<p class="text-xs text-slate-500 mt-0.5">Started {{ run.started_at|date:"d M Y H:i" }} · {{ run.duration_seconds }}s</p></div></div>
+    <div class="mt-4 grid grid-cols-2 sm:grid-cols-6 gap-3 text-center">
+      {% for label, value in stats %}<div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950"><div class="text-lg font-black text-slate-900 dark:text-white">{{ value }}</div><div class="text-[10px] uppercase tracking-wider text-slate-500">{{ label }}</div></div>{% endfor %}
+    </div>
+    {% if run.error %}<div class="mt-4 p-3 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-semibold">{{ run.error }}</div>{% endif %}
+  </div>
+
+  <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+    <h2 class="text-sm font-extrabold text-slate-900 dark:text-white mb-3">Leads saved in this run</h2>
+    {% if leads %}
+    <ul class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+      {% for l in leads %}<li class="py-2.5 flex items-center justify-between gap-3"><a class="font-bold text-slate-900 dark:text-white hover:text-indigo-600" href="{% url 'leads:detail' l.pk %}">{{ l.business_name }}</a><span class="text-slate-500">{{ l.city }} · score {{ l.opportunity_score }} · gap {{ l.gap_score }}</span></li>{% endfor %}
+    </ul>
+    {% else %}<p class="text-xs text-slate-500">No leads were saved in this run.</p>{% endif %}
+  </div>
+
+  <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+    <h2 class="text-sm font-extrabold text-slate-900 dark:text-white mb-3">Log</h2>
+    <pre class="text-[11px] leading-relaxed whitespace-pre-wrap font-mono text-slate-600 dark:text-slate-300 max-h-96 overflow-y-auto">{{ run.log|default:"(empty)" }}</pre>
+  </div>
+</div>
+{% if run.status == 'RUNNING' %}<script>setTimeout(function () { window.location.replace(window.__lrHostUrl || window.location.href); }, 5000);</script>{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Approvals — LeadRadar AI{% endblock %}
+
+{% block content %}
+<div class="space-y-8 w-full">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <a href="{% url 'automation:sequences' %}" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">&larr; Sequences</a>
+            <div class="flex items-center gap-3.5 mt-2.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="mail-check" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Emails waiting for your approval</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Read each email, edit it if you like, then approve. Nothing is sent until you do. Approved emails go out at the next automatic run, inside your sending hours and daily limit.</p></div></div>
+        </div>
+        {% if total_pending %}
+        <form method="POST" action="{% url 'automation:approve_all' %}" onsubmit="return confirm('Approve all {{ total_pending }} emails as they are written?');">{% csrf_token %}
+            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition"><i data-lucide="check-check" class="w-4 h-4"></i> Approve all ({{ total_pending }})</button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if not email_ready %}
+    <div class="rounded-2xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-500/30 p-4 text-xs text-amber-800 dark:text-amber-300 font-semibold">
+        Email is not set up yet. You can review drafts now, but nothing can be sent until you add your mailbox in <a class="underline" href="{% url 'accounts:settings' %}">Settings &rarr; Email (SMTP)</a>.
+    </div>
+    {% endif %}
+
+    <div class="space-y-5">
+        {% for d in drafts %}
+        <form method="POST" action="{% url 'automation:approval_action' draft_id=d.pk %}" class="bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm backdrop-blur-2xl space-y-3">
+            {% csrf_token %}
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <a href="{% url 'leads:detail' pk=d.enrollment.lead.pk %}" class="font-extrabold text-sm text-slate-900 dark:text-white hover:text-indigo-600">{{ d.enrollment.lead.business_name }}</a>
+                    <div class="text-xs text-slate-500">To {{ d.enrollment.lead.email }} &middot; {{ d.enrollment.sequence.name }} &middot; step {{ d.step_order }}</div>
+                </div>
+                <div class="text-[11px] text-slate-500 text-right">
+                    {% if d.enrollment.lead.insight and d.enrollment.lead.insight.top_service %}<span class="font-bold text-indigo-600 dark:text-indigo-400">Best fit: {{ d.enrollment.lead.insight.top_service.label }}</span><br>{% endif %}
+                    Drafted {{ d.created_at|timesince }} ago
+                </div>
+            </div>
+            <input type="text" name="subject" value="{{ d.subject }}" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <textarea name="body" rows="8" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">{{ d.body }}</textarea>
+            <p class="text-[11px] text-slate-500">Your signature and the opt-out / unsubscribe line are added automatically when it is sent.</p>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button type="submit" name="action" value="approve" class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">Approve</button>
+                <button type="submit" name="action" value="save" class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition border border-slate-200 dark:border-slate-700/60">Save edit</button>
+                <button type="submit" name="action" value="reject" class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 text-rose-700 dark:text-rose-400 font-bold text-xs transition border border-rose-200 dark:border-rose-500/30">Reject (do not email this lead)</button>
+            </div>
+        </form>
+        {% empty %}
+        <div class="text-center text-xs text-slate-500 dark:text-slate-400 py-12 bg-white/95 dark:bg-slate-900/80 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl">
+            Nothing waiting. When a sequence is due to email a new lead, the email is written here first (the automatic run does this, or press "Send due emails now" on a sequence).
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

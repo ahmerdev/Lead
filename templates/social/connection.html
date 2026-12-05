@@ -1,0 +1,39 @@
+{% extends 'base/base.html' %}
+{% block title %}Meta Connection — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+  <div><div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="share-2" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Social &amp; Ads</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Connect your own Facebook Page, Instagram and ad account.</p></div></div></div>
+  {% include 'social/_tabs.html' %}
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+    <form method="post" class="xl:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-5 shadow-sm">
+      {% csrf_token %}
+      {% include 'auth/_form_fields.html' with form=form %}
+      {% if conn.access_token_enc %}<p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">A token is saved (hidden).</p>{% endif %}
+      <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+        <button name="action" value="save" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-xs shadow-md">Save</button>
+        <button name="action" value="test" class="px-5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700">Save &amp; test connection</button>
+      </div>
+      {% if checks %}
+      <ul class="space-y-1.5 text-xs">
+        {% for label, ok, msg in checks %}<li class="{% if ok %}text-emerald-600 dark:text-emerald-400{% else %}text-rose-600 dark:text-rose-400{% endif %} font-semibold">{% if ok %}OK{% else %}Problem{% endif %} · {{ label }}: <span class="font-normal">{{ msg }}</span></li>{% endfor %}
+      </ul>
+      {% elif conn.last_checked_at %}
+      <p class="text-[11px] text-slate-500">Last test {{ conn.last_checked_at|date:"d M H:i" }}: {% if conn.last_check_ok %}all OK{% else %}had problems{% endif %}. {{ conn.last_check_message }}</p>
+      {% endif %}
+    </form>
+    <aside class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3 shadow-sm text-xs text-slate-600 dark:text-slate-300">
+      <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">What you need</h2>
+      <ol class="list-decimal pl-4 space-y-1.5">
+        <li>A Meta developer app (developers.facebook.com) and a Facebook Page you manage.</li>
+        <li>A Page access token with permissions: <code>pages_manage_posts</code>, <code>pages_read_engagement</code>; for Instagram <code>instagram_basic</code>, <code>instagram_content_publish</code>; for ads <code>ads_management</code>.</li>
+        <li>Instagram must be a Business/Creator account linked to the Page.</li>
+        <li>For ads: an ad account with a payment method in Meta Ads Manager.</li>
+        <li>Instagram downloads the image from the internet, so set your <b>Public site URL</b> in Settings{% if public_base %} (now: {{ public_base }}){% else %} (currently empty){% endif %}.</li>
+      </ol>
+      <p class="text-[11px] text-slate-500">Meta may require app review before these permissions work for pages you do not own. Using your own Page in development mode is usually enough. API version: {{ graph_version }}.</p>
+      <p class="text-[11px] text-slate-500">The token is stored encrypted and never shown again.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends 'website/base.html' %}
+{% block content %}
+<section class="page-hero">
+  <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>
+  <div class="container position-relative">
+    <div class="crumbs mb-3"><a href="{% url 'site:home' slug %}">Home</a> / Services</div>
+    <h1 class="display-font reveal">Services built to <span class="grad-text">grow your business</span></h1>
+    <p class="reveal">Pick one service or combine several - we plan the whole journey with you.</p>
+  </div>
+</section>
+<section class="section pt-4">
+  <div class="container">
+    <div class="row g-4 justify-content-center">
+      {% for s in services %}<div class="col-md-6 col-lg-4 reveal">{% include 'website/_service_card.html' %}</div>
+      {% empty %}<div class="col-12 text-center text-muted-2 py-5">Services will be listed here soon.</div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% include 'website/_cta.html' %}
+{% endblock %}

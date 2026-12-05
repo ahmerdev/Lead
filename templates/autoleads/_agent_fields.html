@@ -1,0 +1,287 @@
+{# Shared by the "new agent" form and the edit page. Expects: agent (optional), presets, mode_choices, every_choices, sequences, location_data, max_cities #}
+{% with field='w-full px-3.5 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-white dark:bg-slate-950/70 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 transition focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15' label='block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400' hint='mt-1.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400' %}
+{{ location_data|json_script:"ala-locations" }}
+<script>
+/* Alpine component for the agent form: keywords, country -> cities (dynamic) and the search counter. */
+window.leadAgentForm = function () {
+  var DATA = [];
+  try { DATA = JSON.parse(document.getElementById('ala-locations').textContent) || []; } catch (e) {}
+  var OTHER = '__other__';
+  function split(t) {
+    var out = [], seen = {};
+    String(t || '').replace(/[;\n]/g, ',').split(',').forEach(function (x) {
+      x = x.trim();
+      var k = x.toLowerCase();
+      if (x && !seen[k]) { seen[k] = 1; out.push(x); }
+    });
+    return out;
+  }
+  return {
+    countries: DATA, countrySel: '', customCountry: '', kw: '', selected: [], q: '', open: false, max: 12, hint: '',
+    init: function () {
+      var d = this.$el.dataset;
+      this.max = parseInt(d.max, 10) || 12;
+      this.kw = d.keywords || '';
+      var want = (d.country || 'Pakistan').trim().toLowerCase();
+      var hit = this.countries.filter(function (c) { return c.name.toLowerCase() === want; })[0];
+      if (hit) { this.countrySel = hit.name; } else { this.countrySel = OTHER; this.customCountry = (d.country || '').trim(); }
+      this.selected = split(d.city).slice(0, this.max);
+    },
+    get countryName() { return this.countrySel === OTHER ? this.customCountry.trim() : this.countrySel; },
+    get cityOptions() {
+      var name = this.countrySel;
+      var hit = this.countries.filter(function (c) { return c.name === name; })[0];
+      return hit ? hit.cities : [];
+    },
+    get filtered() {
+      var q = this.q.trim().toLowerCase();
+      return this.cityOptions.filter(function (c) { return !q || c.toLowerCase().indexOf(q) > -1; });
+    },
+    get canAddTyped() {
+      var q = this.q.trim().toLowerCase();
+      if (!q) return false;
+      return !this.cityOptions.some(function (c) { return c.toLowerCase() === q; }) && !this.has(q);
+    },
+    get kwCount() { return split(this.kw).length; },
+    get searches() { return this.kwCount * Math.max(this.selected.length, 1); },
+    has: function (c) { var l = String(c).toLowerCase(); return this.selected.some(function (x) { return x.toLowerCase() === l; }); },
+    add: function (c) {
+      c = String(c).replace(/[,;]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!c || this.has(c)) return;
+      if (this.selected.length >= this.max) { this.hint = 'One agent can search up to ' + this.max + ' cities. Remove one to add another.'; return; }
+      this.hint = '';
+      this.selected.push(c);
+    },
+    remove: function (c) { var l = String(c).toLowerCase(); this.selected = this.selected.filter(function (x) { return x.toLowerCase() !== l; }); this.hint = ''; },
+    toggle: function (c) { if (this.has(c)) { this.remove(c); } else { this.add(c); } },
+    addTyped: function () {
+      var q = this.q.trim();
+      if (!q) return;
+      var l = q.toLowerCase();
+      var match = this.cityOptions.filter(function (c) { return c.toLowerCase() === l; })[0];
+      this.add(match || q);
+      this.q = '';
+    },
+    clearCities: function () { this.selected = []; this.hint = ''; },
+    onCountryChange: function () {
+      this.q = ''; this.hint = '';
+      var first = this.cityOptions[0];
+      this.selected = first ? [first] : [];
+      if (this.countrySel === OTHER) { var self = this; this.$nextTick(function () { if (self.$refs.customCountry) self.$refs.customCountry.focus(); }); }
+    }
+  };
+};
+</script>
+
+<div x-data="leadAgentForm()" data-country="{{ agent.country|default:'Pakistan' }}" data-city="{{ agent.city|default:'Karachi' }}" data-keywords="{{ agent.keywords|default:'' }}" data-max="{{ max_cities|default:12 }}" class="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-7 items-start">
+
+<div class="space-y-7 min-w-0">
+
+  {# ---------- 1. What to find ---------- #}
+  <section class="space-y-4">
+    <div class="flex items-center gap-2.5">
+      <span class="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[11px] font-black flex items-center justify-center">1</span>
+      <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">What to find</h3>
+      <span class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></span>
+    </div>
+
+    <div>
+      <label class="{{ label }}" for="a-name{{ agent.pk }}">Agent name <span class="normal-case tracking-normal font-medium text-slate-400">(optional)</span></label>
+      <input id="a-name{{ agent.pk }}" name="name" value="{{ agent.name|default:'' }}" placeholder="e.g. Karachi restaurants" class="{{ field }} h-11">
+    </div>
+
+    <div>
+      <div class="flex items-center justify-between">
+        <label class="{{ label }}" for="a-kw{{ agent.pk }}">Search on Google Maps</label>
+        <span class="mb-1.5 text-[11px] font-semibold text-slate-400" x-text="kwCount + (kwCount === 1 ? ' term' : ' terms')"></span>
+      </div>
+      <textarea id="a-kw{{ agent.pk }}" name="keywords" rows="3" x-model="kw" required class="{{ field }} py-2.5 leading-relaxed resize-y" placeholder="restaurant&#10;dental clinic&#10;clothing store"></textarea>
+      <div class="mt-2.5 flex flex-wrap gap-1.5">
+        {% for title, words in presets %}
+        <button type="button" @click="kw = '{{ words|escapejs }}'" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 transition">{{ title }}</button>
+        {% endfor %}
+      </div>
+      <p class="{{ hint }}">One per line. Each one is searched in every city you pick below.</p>
+    </div>
+  </section>
+
+  {# ---------- 2. Where ---------- #}
+  <section class="space-y-4">
+    <div class="flex items-center gap-2.5">
+      <span class="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[11px] font-black flex items-center justify-center">2</span>
+      <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Where to look</h3>
+      <span class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></span>
+    </div>
+
+    <div>
+      <label class="{{ label }}" for="a-country{{ agent.pk }}">Country</label>
+      <div class="relative">
+        <select id="a-country{{ agent.pk }}" x-model="countrySel" data-lr-search="on" @change="$nextTick(() => onCountryChange())" class="{{ field }} h-11 appearance-none pr-10 cursor-pointer">
+          {% for c in location_data %}<option value="{{ c.name }}">{{ c.name }}</option>{% endfor %}
+          <option value="__other__">Other country (type it)…</option>
+        </select>
+        <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <input type="text" x-ref="customCountry" x-show="countrySel === '__other__'" x-cloak x-model="customCountry" :required="countrySel === '__other__'" placeholder="Type the country name" class="{{ field }} h-11 mt-2">
+      <input type="hidden" name="country" :value="countryName">
+    </div>
+
+    <div @click.outside="open = false" @keydown.escape="open = false" class="relative">
+      <div class="flex items-center justify-between">
+        <label class="{{ label }}" for="a-city{{ agent.pk }}">City / cities</label>
+        <span class="mb-1.5 text-[11px] font-semibold text-slate-400" x-text="selected.length + ' / ' + max"></span>
+      </div>
+
+      <div class="relative">
+        {# Real form value + native "please fill this" bubble. Invisible, but it still sits on top of the picker. #}
+        <input type="text" name="city" required tabindex="-1" aria-hidden="true" :value="selected.join(', ')" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+
+        <div @click="open = true; $refs.cityq.focus()" class="{{ field }} min-h-[46px] py-1.5 flex flex-wrap items-center gap-1.5 cursor-text" :class="open ? 'border-indigo-500 ring-4 ring-indigo-500/15' : ''">
+          <template x-for="c in selected" :key="c">
+            <span class="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-200 text-xs font-bold">
+              <span x-text="c"></span>
+              <button type="button" @click.stop="remove(c)" :aria-label="'Remove ' + c" class="w-4 h-4 rounded-md flex items-center justify-center text-indigo-500 hover:bg-indigo-500/20 hover:text-indigo-700 dark:hover:text-white transition">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </span>
+          </template>
+          <input id="a-city{{ agent.pk }}" x-ref="cityq" type="text" x-model="q" autocomplete="off"
+                 @focus="open = true"
+                 @keydown.enter.prevent="addTyped()"
+                 @keydown="if ($event.key === ',') { $event.preventDefault(); addTyped(); }"
+                 @keydown.backspace="if (!q && selected.length) selected.pop()"
+                 :placeholder="selected.length ? 'Add another city…' : (cityOptions.length ? 'Search or type a city…' : 'Type a city and press Enter')"
+                 class="flex-1 min-w-[9rem] bg-transparent border-0 outline-none focus:ring-0 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 py-1">
+        </div>
+      </div>
+
+      {# Dropdown: cities of the chosen country #}
+      <div x-show="open" x-cloak x-transition.opacity.duration.100ms class="absolute z-30 left-0 right-0 mt-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate" x-text="cityOptions.length ? ('Cities in ' + countryName) : 'Type your own city'"></span>
+          <button type="button" x-show="selected.length" @click="clearCities()" class="text-[11px] font-bold text-rose-500 hover:text-rose-600 shrink-0">Clear all</button>
+        </div>
+        <div class="max-h-60 overflow-y-auto p-1.5">
+          <template x-for="c in filtered" :key="c">
+            <button type="button" @click="toggle(c)" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                    :class="has(c) ? 'text-indigo-600 dark:text-indigo-300 font-bold' : 'text-slate-700 dark:text-slate-200'">
+              <span class="w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0" :class="has(c) ? 'bg-indigo-600 border-indigo-600' : 'border-slate-300 dark:border-slate-600'">
+                <svg x-show="has(c)" class="w-3 h-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <span x-text="c"></span>
+            </button>
+          </template>
+          <button type="button" x-show="canAddTyped" @click="addTyped()" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm font-semibold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/10 transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add “<span x-text="q.trim()"></span>”</span>
+          </button>
+          <p x-show="!filtered.length && !canAddTyped" class="px-3 py-4 text-center text-xs text-slate-500 dark:text-slate-400">No city found. Type the name and press Enter to add it.</p>
+        </div>
+      </div>
+
+      <p x-show="hint" x-cloak x-text="hint" class="mt-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400"></p>
+      <p class="{{ hint }}">
+        Pick from the list or type any city. <span class="font-semibold text-slate-600 dark:text-slate-300" x-text="kwCount + ' term' + (kwCount === 1 ? '' : 's') + ' × ' + Math.max(selected.length, 1) + ' cit' + (selected.length > 1 ? 'ies' : 'y') + ' = ' + searches + ' searches'"></span>
+        <span x-show="searches > 12" x-cloak class="text-amber-600 dark:text-amber-400"> (a run does the first 12 only — use fewer terms or cities)</span>
+      </p>
+    </div>
+  </section>
+</div>
+
+<div class="space-y-7 min-w-0">
+  {# ---------- 3. Lead quality ---------- #}
+  <section class="space-y-4">
+    <div class="flex items-center gap-2.5">
+      <span class="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[11px] font-black flex items-center justify-center">3</span>
+      <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">What counts as a proper lead</h3>
+      <span class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></span>
+    </div>
+
+    <div>
+      <label class="{{ label }}" for="a-mode{{ agent.pk }}">Lead type</label>
+      <div class="relative">
+        <select id="a-mode{{ agent.pk }}" name="mode" class="{{ field }} h-11 appearance-none pr-10 cursor-pointer">
+          {% for k, v in mode_choices %}<option value="{{ k }}" {% if agent.mode == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+        </select>
+        <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-x-3 gap-y-4">
+      <div>
+        <label class="{{ label }}" for="a-per{{ agent.pk }}">Leads per run</label>
+        <input id="a-per{{ agent.pk }}" type="number" min="1" max="50" name="per_run" value="{{ agent.per_run|default:15 }}" class="{{ field }} h-11">
+        <p class="{{ hint }}">1 – 50</p>
+      </div>
+      <div>
+        <label class="{{ label }}" for="a-gap{{ agent.pk }}">Min. gap score</label>
+        <input id="a-gap{{ agent.pk }}" type="number" min="0" max="100" name="min_gap" value="{{ agent.min_gap|default:30 }}" class="{{ field }} h-11">
+        <p class="{{ hint }}">0 – 100</p>
+      </div>
+      <div>
+        <label class="{{ label }}" for="a-rat{{ agent.pk }}">Min. Google rating</label>
+        <input id="a-rat{{ agent.pk }}" type="number" step="0.1" min="0" max="5" name="min_rating" value="{{ agent.min_rating|default:0 }}" class="{{ field }} h-11">
+        <p class="{{ hint }}">0 = any rating</p>
+      </div>
+      <div>
+        <label class="{{ label }}" for="a-rev{{ agent.pk }}">Min. reviews</label>
+        <input id="a-rev{{ agent.pk }}" type="number" min="0" name="min_reviews" value="{{ agent.min_reviews|default:0 }}" class="{{ field }} h-11">
+        <p class="{{ hint }}">0 = any number</p>
+      </div>
+    </div>
+    <p class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"><b class="text-slate-700 dark:text-slate-200">Gap score</b> = how much website / SEO / marketing is missing (0-100). 30 keeps businesses with a clear problem; 60 keeps only the worst (no website at all).</p>
+
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800">
+      <label class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer">
+        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Save only businesses with a phone or email</span>
+        <input type="checkbox" name="require_contact" class="peer sr-only" {% if not agent or agent.require_contact %}checked{% endif %}>
+        <span class="relative h-5 w-9 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700 transition-colors peer-checked:bg-indigo-600 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-500/25 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"></span>
+      </label>
+      <label class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer">
+        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Run AI Research on every new lead</span>
+        <input type="checkbox" name="auto_research" class="peer sr-only" {% if not agent or agent.auto_research %}checked{% endif %}>
+        <span class="relative h-5 w-9 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700 transition-colors peer-checked:bg-indigo-600 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-500/25 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"></span>
+      </label>
+      {% if agent %}
+      <label class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer">
+        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Agent is active (runs by itself)</span>
+        <input type="checkbox" name="is_active" class="peer sr-only" {% if agent.is_active %}checked{% endif %}>
+        <span class="relative h-5 w-9 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700 transition-colors peer-checked:bg-indigo-600 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-500/25 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"></span>
+      </label>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ---------- 4. Automation ---------- #}
+  <section class="space-y-4">
+    <div class="flex items-center gap-2.5">
+      <span class="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[11px] font-black flex items-center justify-center">4</span>
+      <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Automation</h3>
+      <span class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></span>
+    </div>
+
+    <div>
+      <label class="{{ label }}" for="a-every{{ agent.pk }}">Runs by itself</label>
+      <div class="relative">
+        <select id="a-every{{ agent.pk }}" name="run_every_hours" class="{{ field }} h-11 appearance-none pr-10 cursor-pointer">
+          {% for hours, text in every_choices %}<option value="{{ hours }}" {% if agent.run_every_hours == hours or not agent and hours == 24 %}selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+        <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+    </div>
+
+    <div>
+      <label class="{{ label }}" for="a-seq{{ agent.pk }}">Then enrol in sequence</label>
+      <div class="relative">
+        <select id="a-seq{{ agent.pk }}" name="sequence" data-lr-search="on" class="{{ field }} h-11 appearance-none pr-10 cursor-pointer">
+          <option value="">No — just save the leads</option>
+          {% for s in sequences %}<option value="{{ s.pk }}" {% if agent.sequence_id == s.pk %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+        </select>
+        <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <p class="{{ hint }}">New leads that have an email can join a sequence. Their first email still waits for your approval.</p>
+    </div>
+  </section>
+</div>
+</div>
+{% endwith %}

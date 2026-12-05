@@ -1,0 +1,48 @@
+{% extends 'website/base.html' %}
+{% load rich %}
+{% block content %}
+<section class="page-hero">
+  <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>
+  <div class="container position-relative">
+    <div class="crumbs mb-3"><a href="{% url 'site:home' slug %}">Home</a> / Portfolio</div>
+    <h1 class="display-font reveal">Our <span class="grad-text">portfolio</span></h1>
+    <p class="reveal">Live websites and systems we have built. Click a project to open the real thing.</p>
+  </div>
+</section>
+<section class="section pt-4">
+  <div class="container">
+    {% if industries|length > 1 %}
+    <div class="filter-bar reveal" data-filter-bar role="group" aria-label="Filter projects by industry">
+      <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All</button>
+      {% for ind in industries %}<button type="button" class="filter-btn" data-filter="{{ ind }}" aria-pressed="false">{{ ind }}</button>{% endfor %}
+    </div>
+    {% endif %}
+    <div class="row g-4 justify-content-center">
+      {% for p in items %}
+      <div class="col-md-6 col-lg-4 grid-item" data-industry="{{ p.industry }}">
+        <div class="tilt-wrap" style="height:100%">
+          {% include 'website/_project_card.html' with image=p.cover title=p.title industry=p.industry text=p.description result=p.results link=p.live_url external=True %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12 text-center text-muted-2 py-5"><i class="bi bi-folder2-open fs-1 d-block mb-3"></i>Projects will appear here soon.</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% if testimonials %}
+<section class="section"><div class="container">
+  <div class="section-head reveal"><span class="eyebrow">Client feedback</span><h2 class="display-font mt-3">What clients say</h2></div>
+  <div class="row g-4 justify-content-center">{% for t in testimonials %}<div class="col-md-6 col-lg-4 reveal"><div class="quote"><div class="stars mb-2">{% for i in "12345" %}{% if forloop.counter <= t.rating %}&#9733;{% endif %}{% endfor %}</div><p class="mb-4">{{ t.feedback }}</p><b>{{ t.client_name }}</b><br><small class="text-muted-2">{{ t.role_display }}</small></div></div>{% endfor %}</div>
+</div></section>
+{% endif %}
+{% if faqs %}
+<section class="section"><div class="container" style="max-width:860px">
+  <div class="section-head reveal"><span class="eyebrow">FAQ</span><h2 class="display-font mt-3">Questions we hear often</h2></div>
+  <div class="accordion reveal" id="faqAcc">
+    {% for f in faqs %}<div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ f.pk }}" aria-expanded="false">{{ f.question }}</button></h3><div id="faq{{ f.pk }}" class="accordion-collapse collapse" data-bs-parent="#faqAcc"><div class="accordion-body"><div class="rich">{{ f.answer|rich }}</div></div></div></div>{% endfor %}
+  </div>
+</div></section>
+{% endif %}
+{% include 'website/_cta.html' %}
+{% endblock %}

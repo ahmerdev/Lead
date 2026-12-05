@@ -1,0 +1,775 @@
+{% extends 'base/base.html' %}
+
+{% block title %}{{ lead.business_name }} — LeadRadar AI{% endblock %}
+
+{% block content %}
+<style>
+  .ld-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 1.5rem; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  html.dark .ld-card { background: rgba(15,23,42,.85); border-color: #1e293b; }
+  .ld-chip { display: inline-flex; align-items: center; gap: .375rem; padding: .3rem .65rem; border-radius: .75rem; font-size: .75rem; font-weight: 600; color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; }
+  html.dark .ld-chip { color: #cbd5e1; background: rgba(30,41,59,.7); border-color: #334155; }
+  a.ld-chip:hover { color: #4f46e5; border-color: #a5b4fc; }
+  .ld-bar { height: .4rem; border-radius: 9999px; background: #e2e8f0; overflow: hidden; }
+  html.dark .ld-bar { background: #1e293b; }
+  .ld-bar > i { display: block; height: 100%; border-radius: 9999px; transition: width .6s cubic-bezier(.16,1,.3,1); }
+  .ld-step-line { flex: 1 1 1.25rem; min-width: 1rem; height: 2px; border-radius: 2px; background: #e2e8f0; }
+  html.dark .ld-step-line { background: #1e293b; }
+  .ld-step-line.done { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
+  .ld-label { font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #64748b; }
+</style>
+
+<div class="space-y-6 w-full" x-data="{ activeTab: (function () {
+        /* open the tab named in the address (?tab=), else the one this browser tab was last on, else the first */
+        var ok = ['audit', 'ai', 'crm', 'messages'], t = null;
+        try { t = new URL(window.__lrHostUrl || location.href, location.origin).searchParams.get('tab'); } catch (e) {}
+        if (ok.indexOf(t) < 0) { try { t = sessionStorage.getItem('lead_tab_{{ lead.id }}'); } catch (e) {} }
+        return ok.indexOf(t) > -1 ? t : 'audit';
+    })() }" x-init="$watch('activeTab', function (v) { try { sessionStorage.setItem('lead_tab_{{ lead.id }}', v); } catch (e) {} })">
+
+    <!-- ============================================================ HEADER -->
+    <section class="ld-card relative overflow-hidden">
+        <div class="absolute inset-x-0 top-0 h-28 bg-gradient-to-r from-indigo-500/10 via-violet-500/10 to-fuchsia-500/10 pointer-events-none"></div>
+
+        <div class="relative p-6 sm:p-8 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+            <div class="flex items-start gap-4 sm:gap-5 min-w-0">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center font-black text-2xl text-white shadow-lg shadow-indigo-600/30 shrink-0">{{ lead.business_name|slice:":1"|upper }}</div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight break-words">{{ lead.business_name }}</h1>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap mt-2">
+                        <span class="ld-chip"><i data-lucide="briefcase" class="w-3.5 h-3.5 text-slate-400"></i>{{ lead.get_industry_display }}</span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold border
+                            {% if lead.status == 'WON' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30{% elif lead.status == 'LOST' %}bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30{% else %}bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border-indigo-500/30{% endif %}">
+                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ lead.get_status_display }}
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap mt-4">
+                        {% if lead.website %}
+                        <a href="{{ lead.website }}" target="_blank" rel="noopener noreferrer" class="ld-chip" title="{{ lead.website }}">
+                            <i data-lucide="globe" class="w-3.5 h-3.5 text-slate-400"></i>{{ lead.website|cut:"https://"|cut:"http://"|cut:"www."|truncatechars:36 }}<i data-lucide="arrow-up-right" class="w-3 h-3 text-slate-400"></i>
+                        </a>
+                        {% else %}
+                        <span class="ld-chip" title="Website status is kept separate from 'unknown' so unverified gaps are never pitched as facts">
+                            <i data-lucide="globe" class="w-3.5 h-3.5 text-slate-400"></i>{{ lead.get_website_status_display }}{% if lead.website_status_source %} ({{ lead.website_status_source }}){% endif %}
+                        </span>
+                        {% endif %}
+                        {% if lead.source_url %}
+                        <a href="{{ lead.source_url }}" target="_blank" rel="noopener noreferrer" class="ld-chip" title="Where this lead was found"><i data-lucide="link" class="w-3.5 h-3.5 text-slate-400"></i>Source listing</a>
+                        {% endif %}
+                        {% if lead.phone %}
+                        <a href="tel:{{ lead.phone }}" class="ld-chip"><i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i>{{ lead.phone }}</a>
+                        {% endif %}
+                        {% if lead.city or lead.country %}
+                        <span class="ld-chip"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>{{ lead.city }}{% if lead.city and lead.country %}, {% endif %}{{ lead.country }}</span>
+                        {% endif %}
+                    </div>
+
+                    {% if lead.email %}
+                    <form method="post" action="{% url 'leads:verify_one' lead.pk %}" class="ld-chip mt-2 !rounded-2xl !px-3 !py-1.5 flex-wrap">
+                        {% csrf_token %}
+                        <i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span class="text-slate-800 dark:text-slate-100 font-bold">{{ lead.email }}</span>
+                        {% if lead.email_status == 'valid' %}<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">Valid</span>
+                        {% elif lead.email_status == 'risky' %}<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Risky</span>
+                        {% elif lead.email_status == 'invalid' %}<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">Invalid</span>
+                        {% elif lead.email_status == 'unknown' %}<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-slate-200 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300">Unconfirmed</span>
+                        {% else %}<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-white text-slate-400 border border-slate-200 dark:bg-slate-900 dark:border-slate-700">Not verified</span>{% endif %}
+                        {% if lead.email_reason %}<span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ lead.email_reason }}</span>{% endif %}
+                        <button type="submit" class="text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline">{% if lead.email_status %}Re-check{% else %}Verify{% endif %}</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Opportunity score ring -->
+            <div class="flex items-center gap-4 lg:flex-col lg:items-center lg:gap-2 shrink-0">
+                <div class="relative w-24 h-24">
+                    <svg viewBox="0 0 36 36" class="w-24 h-24 -rotate-90" aria-hidden="true">
+                        <circle cx="18" cy="18" r="15.9155" fill="none" stroke-width="3.2" class="stroke-slate-200 dark:stroke-slate-800"/>
+                        <circle cx="18" cy="18" r="15.9155" fill="none" stroke-width="3.2" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ lead.opportunity_score|default:0 }} 100"
+                                class="{% if lead.opportunity_level == 'HIGH' %}stroke-rose-500{% elif lead.opportunity_level == 'MEDIUM' %}stroke-amber-500{% else %}stroke-indigo-400{% endif %}"/>
+                    </svg>
+                    <div class="absolute inset-0 grid place-items-center text-center">
+                        <div><div class="text-2xl font-black text-slate-900 dark:text-white leading-none">{{ lead.opportunity_score }}</div><div class="text-[10px] font-bold text-slate-400 mt-0.5">/ 100</div></div>
+                    </div>
+                </div>
+                <div class="lg:text-center">
+                    <div class="ld-label">Opportunity</div>
+                    <span class="mt-1 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border
+                        {% if lead.opportunity_level == 'HIGH' %}bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30{% elif lead.opportunity_level == 'MEDIUM' %}bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700{% endif %}">{{ lead.get_opportunity_level_display }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="relative px-6 sm:px-8 pb-6 flex items-center gap-2.5 flex-wrap">
+            <form method="post" action="{% url 'ai_engine:generate_pitch' lead_id=lead.id %}" class="inline">{% csrf_token %}<button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition transform hover:-translate-y-0.5">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>Generate AI Outreach
+            </button></form>
+            <a href="{% url 'proposals:create' lead_id=lead.id %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition transform hover:-translate-y-0.5">
+                <i data-lucide="file-check-2" class="w-4 h-4"></i>Create Proposal
+            </a>
+            <form method="post" action="{% url 'scanner:scan_lead' lead_id=lead.id %}" class="inline">{% csrf_token %}<button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:border-indigo-400 text-slate-800 dark:text-slate-200 font-bold text-xs transition border border-slate-200 dark:border-slate-700 shadow-sm">
+                <i data-lucide="scan" class="w-4 h-4 text-indigo-500"></i>{% if audit %}Re-scan website{% else %}Scan website{% endif %}
+            </button></form>
+        </div>
+
+        <!-- Pipeline stage -->
+        <form action="{% url 'crm:update_stage' lead_id=lead.id %}" method="POST" class="relative border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-6 sm:px-8 py-4">
+            {% csrf_token %}
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <span class="ld-label">Pipeline stage</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Click a step to move this lead</span>
+            </div>
+            <div class="flex items-center gap-1 overflow-x-auto pb-1">
+                {% for step in stage_steps %}
+                <button type="submit" name="status" value="{{ step.key }}" {% if step.state == 'current' %}aria-current="step"{% endif %}
+                        class="group shrink-0 flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs font-bold border transition
+                               {% if step.state == 'current' %}bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-600/30
+                               {% elif step.state == 'done' %}bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20 hover:border-indigo-400
+                               {% else %}bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+                    <span class="w-5 h-5 rounded-full grid place-items-center text-[10px] font-black
+                                 {% if step.state == 'current' %}bg-white/25 text-white{% elif step.state == 'done' %}bg-indigo-600 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-400{% endif %}">
+                        {% if step.state == 'done' %}<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>{% else %}{{ forloop.counter }}{% endif %}
+                    </span>{{ step.label }}
+                </button>
+                {% if not forloop.last %}<span class="ld-step-line {% if step.state == 'done' %}done{% endif %}"></span>{% endif %}
+                {% endfor %}
+                <span class="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1.5 shrink-0"></span>
+                <button type="submit" name="status" value="LOST" {% if lead.status == 'LOST' %}aria-current="step"{% endif %}
+                        class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold border transition
+                               {% if lead.status == 'LOST' %}bg-rose-600 text-white border-transparent shadow-md shadow-rose-600/30{% else %}bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-rose-400 hover:text-rose-600{% endif %}">
+                    <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>Lost
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- ============================================================ TABS -->
+    <nav class="p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 flex items-center gap-1 overflow-x-auto" role="tablist" aria-label="Lead sections">
+        <button type="button" role="tab" @click="activeTab = 'audit'" :aria-selected="activeTab === 'audit'" :class="activeTab === 'audit' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'" class="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition shrink-0">
+            <i data-lucide="activity" class="w-4 h-4"></i>Health &amp; Opportunities
+        </button>
+        <button type="button" role="tab" @click="activeTab = 'ai'" :aria-selected="activeTab === 'ai'" :class="activeTab === 'ai' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'" class="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition shrink-0">
+            <i data-lucide="mail" class="w-4 h-4"></i>AI Outreach Pitch<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">{{ ai_pitches.count }}</span>
+        </button>
+        <button type="button" role="tab" @click="activeTab = 'crm'" :aria-selected="activeTab === 'crm'" :class="activeTab === 'crm' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'" class="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition shrink-0">
+            <i data-lucide="calendar" class="w-4 h-4"></i>CRM &amp; Follow-ups<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">{{ followups.count }}</span>
+        </button>
+        <button type="button" role="tab" @click="activeTab = 'messages'" :aria-selected="activeTab === 'messages'" :class="activeTab === 'messages' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'" class="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition shrink-0">
+            <i data-lucide="message-square" class="w-4 h-4"></i>WhatsApp &amp; Email Inbox<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">{{ lead_messages.count }}</span>
+        </button>
+    </nav>
+
+    <!-- ============================================================ TAB 1: WEBSITE HEALTH, AI RESEARCH, OPPORTUNITIES -->
+    <div x-show="activeTab === 'audit'" class="space-y-6">
+
+        {% if audit and audit_unreachable %}
+        <div class="flex flex-col sm:flex-row sm:items-center gap-4 p-5 rounded-3xl bg-amber-500/10 border border-amber-500/30">
+            <span class="w-11 h-11 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 grid place-items-center shrink-0"><i data-lucide="alert-triangle" class="w-5 h-5"></i></span>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-extrabold text-amber-900 dark:text-amber-200">We could not open this website</p>
+                <p class="text-xs text-amber-800/90 dark:text-amber-200/80 mt-0.5">The scanner got no real answer, so the checks below are <b>not verified</b>. Do not pitch them to the client as facts. Check that the address is right, then scan again.</p>
+            </div>
+            <form method="post" action="{% url 'scanner:scan_lead' lead_id=lead.id %}">{% csrf_token %}<button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-white font-bold text-xs shadow-md transition"><i data-lucide="refresh-cw" class="w-4 h-4"></i>Scan again</button></form>
+        </div>
+        {% endif %}
+
+        <!-- Summary cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="ld-card p-5">
+                <div class="ld-label">Opportunity score</div>
+                <div class="mt-2 flex items-baseline gap-1.5"><span class="text-3xl font-black text-slate-900 dark:text-white">{{ lead.opportunity_score }}</span><span class="text-xs font-bold text-slate-400">/ 100</span></div>
+                <div class="ld-bar mt-3"><i class="{% if lead.opportunity_level == 'HIGH' %}bg-rose-500{% elif lead.opportunity_level == 'MEDIUM' %}bg-amber-500{% else %}bg-indigo-400{% endif %}" style="width: {{ lead.opportunity_score|default:0 }}%"></i></div>
+                <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{{ lead.get_opportunity_level_display }} chance this lead needs your services</p>
+            </div>
+            <div class="ld-card p-5">
+                <div class="ld-label">Website health</div>
+                {% if audit_pct != None %}
+                <div class="mt-2 flex items-baseline gap-1.5"><span class="text-3xl font-black text-slate-900 dark:text-white">{{ audit_pct }}%</span></div>
+                <div class="ld-bar mt-3"><i class="{% if audit_pct >= 75 %}bg-emerald-500{% elif audit_pct >= 45 %}bg-amber-500{% else %}bg-rose-500{% endif %}" style="width: {{ audit_pct }}%"></i></div>
+                <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{{ audit_passed }} of {{ audit_total }} checks passing</p>
+                {% elif audit %}
+                <div class="mt-2 text-xl font-black text-amber-600 dark:text-amber-400">Not reachable</div>
+                <div class="ld-bar mt-3"><i class="bg-amber-400" style="width: 0%"></i></div>
+                <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">The site did not answer the scanner</p>
+                {% else %}
+                <div class="mt-2 text-xl font-black text-slate-400">Not scanned</div>
+                <div class="ld-bar mt-3"><i style="width: 0%"></i></div>
+                <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Run a scan to measure it</p>
+                {% endif %}
+            </div>
+            <div class="ld-card p-5">
+                <div class="ld-label">Services to pitch</div>
+                <div class="mt-2 flex items-baseline gap-1.5"><span class="text-3xl font-black text-slate-900 dark:text-white">{{ opportunities|length }}</span><span class="text-xs font-bold text-slate-400">found by the scan</span></div>
+                <p class="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+                    {% if insight and insight.researched_at %}AI research suggests <b class="text-slate-700 dark:text-slate-200">{{ fit_count }}</b> fitting service{{ fit_count|pluralize }}{% else %}Run AI research to see which of your services fit{% endif %}
+                </p>
+            </div>
+            <div class="ld-card p-5">
+                <div class="ld-label">How to reach them</div>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <span class="ld-chip {% if not lead.email %}opacity-50{% endif %}"><i data-lucide="{% if lead.email %}check-circle-2{% else %}circle-dashed{% endif %}" class="w-3.5 h-3.5 {% if lead.email %}text-emerald-500{% else %}text-slate-400{% endif %}"></i>Email</span>
+                    <span class="ld-chip {% if not lead.phone %}opacity-50{% endif %}"><i data-lucide="{% if lead.phone %}check-circle-2{% else %}circle-dashed{% endif %}" class="w-3.5 h-3.5 {% if lead.phone %}text-emerald-500{% else %}text-slate-400{% endif %}"></i>Phone</span>
+                    <span class="ld-chip {% if not lead.website %}opacity-50{% endif %}"><i data-lucide="{% if lead.website %}check-circle-2{% else %}circle-dashed{% endif %}" class="w-3.5 h-3.5 {% if lead.website %}text-emerald-500{% else %}text-slate-400{% endif %}"></i>Website</span>
+                </div>
+                <p class="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+                    {% if lead.email_status == 'valid' %}Email verified: safe to send{% elif lead.email_status == 'invalid' %}This email address looks invalid{% elif lead.email_status == 'risky' %}Email is risky: expect bounces{% elif lead.email %}Email not verified yet{% else %}No email address on file{% endif %}
+                </p>
+            </div>
+        </div>
+
+        {% if lead.gap_report %}
+        <!-- GAP FINDER REPORT: measured gaps and what to pitch -->
+        <section class="ld-card !border-amber-300/70 dark:!border-amber-500/30 p-6 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5"><span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 grid place-items-center"><i data-lucide="target" class="w-5 h-5"></i></span>Gap Finder report</h3>
+                <div class="flex gap-2 text-[11px] font-extrabold">
+                    <span class="px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">Gap {{ lead.gap_score }}/100</span>
+                    {% if lead.size_score %}<span class="px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">Size ~{{ lead.size_score }}/100</span>{% endif %}
+                </div>
+            </div>
+            <pre class="whitespace-pre-wrap text-xs leading-relaxed text-slate-700 dark:text-slate-300 font-sans">{{ lead.gap_report }}</pre>
+            {% if lead.gap_service_labels %}<div class="flex flex-wrap gap-2 mt-4">{% for l in lead.gap_service_labels %}<span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">{{ l }}</span>{% endfor %}</div>{% endif %}
+        </section>
+        {% endif %}
+
+        <!-- AI RESEARCH: which of the 7 services this lead needs, and why -->
+        <section class="ld-card !border-indigo-200/80 dark:!border-indigo-500/30 p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white grid place-items-center shadow-md shadow-indigo-500/30 shrink-0"><i data-lucide="sparkles" class="w-5 h-5"></i></span>
+                    <div class="min-w-0">
+                        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">AI Research</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">{% if insight and insight.researched_at %}{{ insight.provider }} &middot; researched {{ insight.researched_at|timesince }} ago{% else %}Which of your services this lead really needs{% endif %}</p>
+                    </div>
+                </div>
+                <form method="POST" action="{% url 'ai_engine:research_lead' lead.pk %}">{% csrf_token %}
+                    <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition">
+                        <i data-lucide="{% if insight and insight.researched_at %}refresh-cw{% else %}search-check{% endif %}" class="w-4 h-4"></i>{% if insight and insight.researched_at %}Re-run research{% else %}Run AI Research{% endif %}
+                    </button>
+                </form>
+            </div>
+
+            {% if insight and insight.researched_at %}
+            <div class="mt-5 space-y-5">
+                {% if insight.summary %}
+                <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300 p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/15">{{ insight.summary }}</p>
+                {% endif %}
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                    <div class="lg:col-span-3">
+                        <div class="ld-label mb-3">Services they need</div>
+                        <div class="space-y-2.5">
+                            {% for s in insight.fit_services %}
+                            <div class="flex gap-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-3.5">
+                                <span class="w-7 h-7 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 grid place-items-center text-xs font-black shrink-0">{{ forloop.counter }}</span>
+                                <div class="min-w-0">
+                                    <div class="text-sm font-extrabold text-slate-900 dark:text-white">{{ s.label }}</div>
+                                    <div class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{{ s.reason }}</div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <p class="text-xs text-slate-500">No services were matched yet.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2 space-y-5">
+                        {% if insight.pain_points %}
+                        <div>
+                            <div class="ld-label mb-3">Pain points found</div>
+                            <ul class="space-y-2">{% for p in insight.pain_points %}<li class="flex gap-2.5 text-xs text-slate-700 dark:text-slate-300"><i data-lucide="alert-circle" class="w-4 h-4 text-amber-500 shrink-0 mt-px"></i><span>{{ p }}</span></li>{% endfor %}</ul>
+                        </div>
+                        {% endif %}
+                        {% if insight.personal_opening %}
+                        <div x-data="{ copied: false }">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="ld-label">Personal opening line</div>
+                                <button type="button" class="text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline" @click="try { navigator.clipboard.writeText($refs.line.innerText); copied = true; setTimeout(function () { copied = false }, 1600); } catch (e) {}" x-text="copied ? 'Copied' : 'Copy'">Copy</button>
+                            </div>
+                            <blockquote x-ref="line" class="text-sm italic text-slate-700 dark:text-slate-300 pl-4 border-l-4 border-indigo-400/60">{{ insight.personal_opening }}</blockquote>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <span class="ld-chip"><i data-lucide="send" class="w-3.5 h-3.5 text-slate-400"></i>Best channel: <b>{{ insight.best_channel|default:"email" }}</b></span>
+                    {% if insight.contact_name %}<span class="ld-chip"><i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i>Contact: <b>{{ insight.contact_name }}</b>{% if insight.contact_title %} ({{ insight.contact_title }}){% endif %}</span>{% endif %}
+                    {% if insight.tech_stack %}<span class="ld-chip"><i data-lucide="cpu" class="w-3.5 h-3.5 text-slate-400"></i>Tech: {{ insight.tech_stack }}</span>{% endif %}
+                    {% if insight.is_generic_email %}<span class="ld-chip !text-amber-700 dark:!text-amber-300 !border-amber-400/40 !bg-amber-500/10"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>Only a generic address (info@/contact@) was found, so expect lower replies.</span>{% endif %}
+                </div>
+            </div>
+            {% else %}
+            <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><i data-lucide="layers" class="w-5 h-5 text-indigo-500"></i><p class="mt-2 text-xs font-extrabold text-slate-900 dark:text-white">Services they need</p><p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Matched from your 7 services, with a reason for each.</p></div>
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><i data-lucide="alert-circle" class="w-5 h-5 text-amber-500"></i><p class="mt-2 text-xs font-extrabold text-slate-900 dark:text-white">Pain points</p><p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Problems found on their website.</p></div>
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><i data-lucide="message-square-quote" class="w-5 h-5 text-emerald-500"></i><p class="mt-2 text-xs font-extrabold text-slate-900 dark:text-white">A personal opening line</p><p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">A first sentence that does not sound generic.</p></div>
+            </div>
+            <p class="mt-4 text-[11px] text-slate-500 dark:text-slate-400">Reads the lead's website. Works with basic rules out of the box, and gives much better results once you connect an AI key in Settings &rarr; AI Connection.</p>
+            {% endif %}
+        </section>
+
+        {% if audit %}
+        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
+
+            <!-- Website health, in three groups -->
+            <div class="space-y-4 min-w-0">
+                <div class="flex items-center justify-between gap-3 px-1">
+                    <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><i data-lucide="scan" class="w-4 h-4 text-indigo-500"></i>Website Health Checklist</h3>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">{% with ago=audit.scanned_at|timesince %}Audited {% if ago|slice:':9' == '0 minutes' %}just now{% else %}{{ ago }} ago{% endif %}{% endwith %}</span>
+                </div>
+                {% for g in audit_groups %}
+                <section class="ld-card p-5 sm:p-6">
+                    <div class="flex items-center justify-between gap-3">
+                        <h4 class="flex items-center gap-2.5 text-sm font-extrabold text-slate-900 dark:text-white"><span class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 grid place-items-center"><i data-lucide="{{ g.icon }}" class="w-4 h-4"></i></span>{{ g.title }}</h4>
+                        {% if g.pct != None %}
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">{{ g.passed }}/{{ g.total }} passing</span>
+                            <div class="ld-bar w-20"><i class="{% if g.pct >= 75 %}bg-emerald-500{% elif g.pct >= 45 %}bg-amber-500{% else %}bg-rose-500{% endif %}" style="width: {{ g.pct }}%"></i></div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="mt-3 divide-y divide-slate-100 dark:divide-slate-800/70">
+                        {% for r in g.rows %}
+                        <div class="py-3 flex items-start gap-3">
+                            {% if r.state == 'ok' %}<span class="w-6 h-6 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 grid place-items-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+                            {% elif r.state == 'warn' %}<span class="w-6 h-6 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 grid place-items-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><path d="M12 17h.01"/></svg></span>
+                            {% elif r.state == 'bad' %}<span class="w-6 h-6 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 grid place-items-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+                            {% else %}<span class="w-6 h-6 rounded-full bg-slate-200/70 dark:bg-slate-700/60 text-slate-400 grid place-items-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span>{% endif %}
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ r.label }}</div>
+                                {% if r.tip %}<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ r.tip }}</div>{% endif %}
+                            </div>
+                            <span class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold
+                                {% if r.state == 'ok' %}bg-emerald-500/10 text-emerald-700 dark:text-emerald-400{% elif r.state == 'warn' %}bg-amber-500/10 text-amber-700 dark:text-amber-400{% elif r.state == 'bad' %}bg-rose-500/10 text-rose-700 dark:text-rose-400{% else %}bg-slate-100 dark:bg-slate-800 text-slate-500{% endif %}">{{ r.text }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endfor %}
+            </div>
+
+            <!-- Opportunity Engine Results -->
+            <section class="ld-card p-6 xl:sticky xl:top-2">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5"><span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 grid place-items-center"><i data-lucide="zap" class="w-5 h-5"></i></span>Opportunities</h3>
+                    <span class="text-xs font-extrabold px-3 py-1 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">{{ lead.opportunity_score }} PTS</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Services the opportunity engine found worth pitching to this client.</p>
+                <div class="space-y-3">
+                    {% for opp in opportunities %}
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+                        <div class="flex items-start justify-between gap-3">
+                            <span class="text-xs font-extrabold text-slate-900 dark:text-white flex items-start gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>{{ opp.recommended_service }}</span>
+                            <span class="text-[11px] font-black text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-lg bg-amber-500/15 shrink-0">+{{ opp.score_impact }}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mt-2">{{ opp.description }}</p>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-8 px-4 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700">
+                        <span class="mx-auto w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 grid place-items-center"><i data-lucide="inbox" class="w-5 h-5"></i></span>
+                        <p class="mt-3 text-sm font-extrabold text-slate-700 dark:text-slate-200">Nothing flagged yet</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{% if audit_unreachable %}Fix the website address first, then scan again.{% else %}Opportunities appear here when a scan finds real gaps.{% endif %}</p>
+                        <form method="post" action="{% url 'scanner:scan_lead' lead_id=lead.id %}" class="mt-4">{% csrf_token %}<button type="submit" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition"><i data-lucide="scan" class="w-4 h-4"></i>Scan again</button></form>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+        {% else %}
+        <div class="text-center py-14 ld-card !border-dashed px-6">
+            <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-indigo-500/15 to-violet-500/15 flex items-center justify-center mx-auto mb-4 text-indigo-500">
+                <i data-lucide="scan" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">No website audit yet</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1.5">Run the Website Scanner to check SSL, mobile layout, SEO basics, WhatsApp contact, online booking and online ordering.</p>
+            <div class="mt-5">
+                <form method="post" action="{% url 'scanner:scan_lead' lead_id=lead.id %}" class="inline">{% csrf_token %}<button type="submit" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition transform hover:-translate-y-0.5">
+                    <i data-lucide="scan" class="w-4 h-4"></i>Audit website now
+                </button></form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- TAB 2: AI OUTREACH ENGINE & PITCHES -->
+    <div x-show="activeTab === 'ai'" class="space-y-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">AI-Generated Cold Outreach Pitches</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Tailored email pitches grounded in this lead's detected business gaps</p>
+            </div>
+            <form method="post" action="{% url 'ai_engine:generate_pitch' lead_id=lead.id %}" class="inline">{% csrf_token %}<button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                Generate New AI Draft
+            </button></form>
+        </div>
+
+        <div class="space-y-4">
+            {% for pitch in ai_pitches %}
+            <div class="bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-xl backdrop-blur-2xl space-y-4" x-data="{ copied: false }">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <div>
+                        <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">SUBJECT LINE:</div>
+                        <div class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">{{ pitch.subject }}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold
+                            {% if pitch.status == 'APPROVED' %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30
+                            {% elif pitch.status == 'SENT' %}bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30
+                            {% else %}bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700{% endif %}">
+                            {{ pitch.get_status_display }}
+                        </span>
+                        {% if pitch.status == 'DRAFT' %}
+                        <form method="post" action="{% url 'ai_engine:approve_pitch' pitch_id=pitch.id %}" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                                Approve Pitch
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Email Body -->
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 font-mono text-xs text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed border border-slate-200 dark:border-slate-800/80">
+{{ pitch.email_body }}
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1">
+                    <span>Generated {{ pitch.created_at|date:"M d, Y • H:i" }}</span>
+                    <button @click="navigator.clipboard.writeText(`Subject: {{ pitch.subject }}\n\n{{ pitch.email_body }}`); copied = true; setTimeout(() => copied = false, 2500)"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span x-text="copied ? 'Copied to Clipboard!' : 'Copy Cold Pitch'"></span>
+                    </button>
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center py-12 bg-white/95 dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-6">
+                <i data-lucide="mail" class="w-10 h-10 text-slate-400 mx-auto mb-2"></i>
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white">No outreach pitch created yet</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Click "Generate AI Outreach" to automatically craft a consultative email draft.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- TAB 3: CRM, NOTES & FOLLOW-UPS -->
+    <div x-show="activeTab === 'crm'" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Scheduled Follow-ups -->
+        <div class="bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-xl backdrop-blur-2xl space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="clock" class="w-4 h-4 text-indigo-500"></i>
+                Scheduled Follow-ups
+            </h3>
+
+            <!-- Schedule new follow-up form -->
+            <form action="{% url 'crm:add_followup' lead_id=lead.id %}" method="POST" class="flex gap-2">
+                {% csrf_token %}
+                <input type="date" name="scheduled_date" required class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="text" name="notes" placeholder="Follow-up notes (e.g. Call manager)" class="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0 shadow-md shadow-indigo-600/25">
+                    Schedule
+                </button>
+            </form>
+
+            <div class="divide-y divide-slate-100 dark:divide-slate-800/60 pt-2 text-xs">
+                {% for f in followups %}
+                <div class="py-3 flex items-center justify-between">
+                    <div>
+                        <div class="font-bold {% if f.is_completed %}text-slate-400 line-through{% else %}text-slate-900 dark:text-white{% endif %}">
+                            {{ f.scheduled_date|date:"F d, Y" }}
+                        </div>
+                        <div class="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">{{ f.notes|default:"Next follow-up discussion" }}</div>
+                    </div>
+                    {% if not f.is_completed %}
+                    <a href="{% url 'crm:complete_followup' followup_id=f.id %}" class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-600 hover:text-white text-slate-700 dark:text-slate-300 text-xs font-bold transition">
+                        Mark Done
+                    </a>
+                    {% else %}
+                    <span class="text-emerald-600 dark:text-emerald-400 font-bold text-[11px]">✓ Completed</span>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-400 py-4 text-center">No follow-ups scheduled.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- CRM Activity Timeline & Notes -->
+        <div class="bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-xl backdrop-blur-2xl space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-indigo-500"></i>
+                Activity Timeline &amp; Notes
+            </h3>
+
+            <!-- Add Note -->
+            <form action="{% url 'crm:add_note' lead_id=lead.id %}" method="POST" class="space-y-3">
+                {% csrf_token %}
+                <textarea name="note" rows="2" placeholder="Record a note, call outcome, or client feedback..." required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                <div class="text-right">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/25">
+                        Add Note
+                    </button>
+                </div>
+            </form>
+
+            <div class="space-y-3 pt-2">
+                {% for act in activities %}
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+                    <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                        <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ act.get_activity_type_display }}</span>
+                        <span class="text-[11px]">{{ act.created_at|timesince }} ago</span>
+                    </div>
+                    <p class="text-slate-800 dark:text-slate-200">{{ act.description }}</p>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-400 py-4 text-center">No activity history recorded yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: CONVERSATION (what was sent, what the client replied) + ONE place to send or log -->
+    <div x-show="activeTab === 'messages'" class="space-y-5"
+         x-data="{ composer: '{% if lead.email %}email{% elif lead.phone %}wa{% else %}email{% endif %}', filter: 'all' }">
+
+        <!-- How this tab works -->
+        <div class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/80 p-4 sm:p-5 shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div class="flex items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-extrabold flex items-center justify-center shrink-0">1</span>
+                    <div><div class="font-extrabold text-slate-900 dark:text-white">Send your message</div>
+                        <div class="text-slate-500 dark:text-slate-400 leading-snug">Pick <b>WhatsApp</b> or <b>Email</b> in the box on the right. Everything you send shows up in the conversation.</div></div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-extrabold flex items-center justify-center shrink-0">2</span>
+                    <div><div class="font-extrabold text-slate-900 dark:text-white">Email replies come by themselves</div>
+                        <div class="text-slate-500 dark:text-slate-400 leading-snug">When the client answers your email, it appears here within a minute or two and the stage updates.</div></div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-extrabold flex items-center justify-center shrink-0">3</span>
+                    <div><div class="font-extrabold text-slate-900 dark:text-white">WhatsApp replies: note them down</div>
+                        <div class="text-slate-500 dark:text-slate-400 leading-snug">WhatsApp and phone calls cannot be read automatically. Use <b>Client replied?</b> to write what they said.</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-5 gap-6 items-start">
+
+            <!-- LEFT: the conversation -->
+            <section class="xl:col-span-3 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/80 shadow-sm overflow-hidden">
+                <div class="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-extrabold flex items-center justify-center shrink-0">{{ lead.business_name|slice:":1"|upper }}</div>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white truncate">Conversation with {{ lead.business_name }}</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                {% if lead.email %}{{ lead.email }}{% endif %}{% if lead.email and lead.phone %} &nbsp;·&nbsp; {% endif %}{% if lead.phone %}{{ lead.phone }}{% endif %}
+                                {% if not lead.email and not lead.phone %}No contact saved yet{% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                        <button type="button" @click="filter = 'all'" :class="filter === 'all' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'" class="px-3 py-1.5 rounded-full transition">All {{ lead_messages|length }}</button>
+                        <button type="button" @click="filter = 'whatsapp'" :class="filter === 'whatsapp' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'" class="px-3 py-1.5 rounded-full transition">WhatsApp {{ wa_count }}</button>
+                        <button type="button" @click="filter = 'email'" :class="filter === 'email' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'" class="px-3 py-1.5 rounded-full transition">Email {{ email_count }}</button>
+                    </div>
+                </div>
+
+                <div class="px-4 sm:px-6 py-5 space-y-4 max-h-[640px] overflow-y-auto bg-slate-50/70 dark:bg-slate-950/40"
+                     x-effect="if (activeTab === 'messages') { $nextTick(() => { $el.scrollTop = $el.scrollHeight; }); }">
+                    {% for msg in lead_messages %}
+                    <div x-show="filter === 'all' || filter === '{{ msg.channel|lower }}'" class="flex {% if msg.direction == 'INBOUND' %}justify-start{% else %}justify-end{% endif %}">
+                        <div class="max-w-[88%] sm:max-w-[80%]" x-data="{ open: false }">
+                            <div class="flex items-center gap-1.5 mb-1 text-[10px] font-bold {% if msg.direction == 'INBOUND' %}text-emerald-600 dark:text-emerald-400{% else %}justify-end text-slate-500 dark:text-slate-400{% endif %}">
+                                {% if msg.channel == 'WHATSAPP' %}<i data-lucide="message-circle" class="w-3 h-3"></i>WhatsApp{% else %}<i data-lucide="mail" class="w-3 h-3"></i>Email{% endif %}
+                                <span class="opacity-60">·</span>
+                                {% if msg.direction == 'INBOUND' %}Client replied{% else %}You sent{% if msg.recipient %} to {{ msg.recipient }}{% endif %}{% endif %}
+                                <span class="opacity-60">·</span>
+                                <span class="font-medium">{{ msg.created_at|date:"M d, H:i" }}</span>
+                            </div>
+                            <div class="px-4 py-3 text-[13px] leading-relaxed shadow-sm
+                                {% if msg.direction == 'INBOUND' %}
+                                    rounded-2xl rounded-tl-md bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-500/30 text-slate-800 dark:text-slate-100
+                                {% elif msg.channel == 'WHATSAPP' %}
+                                    rounded-2xl rounded-tr-md bg-emerald-600 text-white
+                                {% else %}
+                                    rounded-2xl rounded-tr-md bg-indigo-600 text-white
+                                {% endif %}">
+                                {% if msg.subject %}<div class="font-extrabold mb-1.5 pb-1.5 border-b {% if msg.direction == 'INBOUND' %}border-slate-200 dark:border-slate-700{% else %}border-white/25{% endif %}">{{ msg.subject }}</div>{% endif %}
+                                <p class="whitespace-pre-line break-words" :class="open ? '' : '{% if msg.body|length > 420 %}line-clamp-6{% endif %}'">{{ msg.body }}</p>
+                                {% if msg.body|length > 420 %}
+                                <button type="button" @click="open = !open" class="mt-2 text-[11px] font-extrabold underline opacity-90" x-text="open ? 'Show less' : 'Show full message'"></button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-14">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mb-3"><i data-lucide="messages-square" class="w-7 h-7"></i></div>
+                        <p class="text-sm font-extrabold text-slate-900 dark:text-white">No messages yet</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Send the first message from the box on the right.<br>Everything you send and every reply will be listed here.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- RIGHT: one box with three choices -->
+            <section class="xl:col-span-2 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/80 shadow-sm overflow-hidden xl:sticky xl:top-2">
+                <div class="p-2 grid grid-cols-3 gap-1.5 bg-slate-100/80 dark:bg-slate-950/60 text-[11px] font-extrabold">
+                    <button type="button" @click="composer = 'wa'" :class="composer === 'wa' ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'" class="py-2.5 rounded-2xl flex items-center justify-center gap-1.5 transition"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i>WhatsApp</button>
+                    <button type="button" @click="composer = 'email'" :class="composer === 'email' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'" class="py-2.5 rounded-2xl flex items-center justify-center gap-1.5 transition"><i data-lucide="mail" class="w-3.5 h-3.5"></i>Email</button>
+                    <button type="button" @click="composer = 'log'" :class="composer === 'log' ? 'bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'" class="py-2.5 rounded-2xl flex items-center justify-center gap-1.5 transition"><i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i>Client replied?</button>
+                </div>
+
+                <!-- WhatsApp -->
+                <div x-show="composer === 'wa'" x-cloak class="p-5 sm:p-6">
+                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Send on WhatsApp</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 mb-4 leading-snug">WhatsApp opens with this message ready. You press send there. It is saved in the conversation.</p>
+                    <form action="{% url 'outreach:send_whatsapp' lead_id=lead.id %}" method="POST" target="_blank" class="space-y-3.5">
+                        {% csrf_token %}
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">To (WhatsApp number)</label>
+                            <input type="text" name="phone" value="{{ lead.phone }}" required placeholder="+92 300 1234567" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Message</label>
+                            <textarea name="body" rows="7" required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-800 dark:text-slate-200 leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500">{{ whatsapp_draft }}</textarea>
+                        </div>
+                        {% if portfolio_ready %}
+                        <label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                            <input type="checkbox" name="include_portfolio" value="1" checked class="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-emerald-600">
+                            Add my portfolio link
+                        </label>
+                        {% endif %}
+                        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i> Open WhatsApp with this message
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Email -->
+                <div x-show="composer === 'email'" class="p-5 sm:p-6">
+                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Send an email</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 mb-4 leading-snug">Goes from your own mailbox with your branding. The client's reply will appear in the conversation by itself.</p>
+                    <form action="{% url 'outreach:send_email' lead_id=lead.id %}" method="POST" class="space-y-3.5">
+                        {% csrf_token %}
+                        {% if not email_ready %}
+                        <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/30 text-xs text-amber-800 dark:text-amber-300">
+                            Your email is not connected yet. <a class="underline font-bold" href="{% url 'accounts:settings' %}?tab=email">Connect your email in Settings</a> to send from your own address.
+                        </div>
+                        {% endif %}
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">To</label>
+                            <input type="email" name="recipient_email" value="{{ lead.email }}" required placeholder="owner@business.com" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Subject</label>
+                                <select id="emailTemplateSelector" onchange="loadEmailTemplate(this.value)" class="max-w-[55%] bg-transparent border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" title="Fill the subject and message from one of your saved templates">
+                                    <option value="">Use a saved template…</option>
+                                    {% for tmpl in email_templates %}
+                                    <option value="{{ tmpl.id }}">{{ tmpl.name }} [{{ tmpl.get_category_display }}]</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <input type="text" id="emailSubjectInput" name="subject" value="{% if latest_pitch %}{{ latest_pitch.subject }}{% else %}Quick growth idea for {{ lead.business_name }}{% endif %}" required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Message</label>
+                            <textarea id="emailBodyInput" name="body" rows="9" required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-800 dark:text-slate-200 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500">{% if latest_pitch %}{{ latest_pitch.email_body }}{% else %}Hi {{ lead.business_name }} Team,
+
+I reviewed your website and noticed significant opportunities to capture more customer orders directly online.
+
+Would you be open to a quick 2-minute demo?
+
+Regards,
+{{ user.full_name|default:user.username }}{% endif %}</textarea>
+                            <p class="mt-1 text-[10px] text-slate-500 dark:text-slate-400">Your signature and unsubscribe line are added automatically. <a href="{% url 'outreach:templates_list' %}" class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">Manage templates</a></p>
+                        </div>
+                        {% if portfolio_ready %}
+                        <label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                            <input type="checkbox" name="include_portfolio" value="1" checked class="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-indigo-600">
+                            Add my portfolio link (builds trust)
+                        </label>
+                        {% else %}
+                        <p class="text-[11px] text-slate-500">Tip: add projects in <a class="text-indigo-600 dark:text-indigo-400 underline" href="{% url 'portfolio:list' %}">My Portfolio</a> to include a portfolio link.</p>
+                        {% endif %}
+                        <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i> Send email now
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Log a reply -->
+                <div x-show="composer === 'log'" x-cloak class="p-5 sm:p-6">
+                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">The client replied on WhatsApp or by phone</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 mb-4 leading-snug">Write what they said. It is added to the conversation and the lead moves to the stage you pick. <b>Email replies are added automatically, no need to write them here.</b></p>
+                    <form action="{% url 'outreach:log_reply' lead_id=lead.id %}" method="POST" class="space-y-3.5">
+                        {% csrf_token %}
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">They replied on</label>
+                                <select name="channel" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <option value="WHATSAPP">WhatsApp</option>
+                                    <option value="EMAIL">Email</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Move lead to</label>
+                                <select name="new_status" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <option value="REPLIED" selected>Replied</option>
+                                    <option value="INTERESTED">Interested</option>
+                                    <option value="PROPOSAL">Ready for proposal</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">What the client said</label>
+                            <textarea name="reply_text" rows="5" required placeholder="e.g. Yes, we want online ordering. Can you show us a demo?" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-sm shadow-lg shadow-amber-600/25 transition">
+                            Save the client's reply
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function loadEmailTemplate(templateId) {
+        if (!templateId) return;
+        const leadId = "{{ lead.id }}";
+        fetch(`/outreach/templates/api/parse/${templateId}/${leadId}/`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const subjectEl = document.getElementById('emailSubjectInput');
+                    const bodyEl = document.getElementById('emailBodyInput');
+                    if (subjectEl) subjectEl.value = data.subject;
+                    if (bodyEl) bodyEl.value = data.body;
+                    
+                    // Visual feedback
+                    subjectEl.classList.add('ring-2', 'ring-indigo-500');
+                    bodyEl.classList.add('ring-2', 'ring-indigo-500');
+                    setTimeout(() => {
+                        subjectEl.classList.remove('ring-2', 'ring-indigo-500');
+                        bodyEl.classList.remove('ring-2', 'ring-indigo-500');
+                    }, 1200);
+                } else {
+                    alert('Could not load template: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                console.error('Error fetching template:', err);
+            });
+    }
+</script>
+{% endblock %}

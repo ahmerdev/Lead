@@ -1,0 +1,16 @@
+{% extends 'website/base.html' %}
+{% block content %}
+<section class="page-hero" style="min-height:80vh;display:flex;align-items:center">
+  <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>
+  <div class="container position-relative">
+    <div class="ico mx-auto reveal" style="width:90px;height:90px;font-size:2.4rem"><i class="bi bi-check2-all"></i></div>
+    <h1 class="display-font reveal">Thank you! <span class="grad-text">We got your message.</span></h1>
+    <p class="reveal">{% if kind == 'audit' %}We will review your website and send you a short, honest report.{% else %}A real person will reply to you within one business day.{% endif %}</p>
+    <div class="d-flex flex-wrap gap-3 justify-content-center mt-4 reveal">
+      <a class="btn btn-brand btn-lg" href="{% url 'site:home' slug %}">Back to home</a>
+      <a class="btn btn-ghost btn-lg" href="{% url 'site:portfolio' slug %}">See our work</a>
+      {% if whatsapp_url %}<a class="btn btn-ghost btn-lg" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp me-2"></i>Chat now</a>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,369 @@
+{% extends 'base/base.html' %}
+
+{% block title %}How it works — LeadRadar AI{% endblock %}
+
+{% block content %}
+<div class="w-full space-y-8 pb-16">
+
+    <header>
+        <p class="text-[11px] font-extrabold tracking-widest text-indigo-500 uppercase">Guide</p>
+        <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="book-open" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">How everything works together</h1>
+<p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl mt-0.5">
+            LeadRadar does one job: <b>find businesses that need your service &rarr; contact them &rarr; handle their replies &rarr; turn them into clients.</b>
+            You do not need any technical knowledge. Read <b>Start here</b>, then open only the part you need. Every part says <i>what to press</i> and <i>what will happen</i>.
+        </p></div></div>
+        <nav class="flex flex-wrap gap-2 mt-4 text-xs font-bold">
+            {% for href, label in nav %}<a href="#{{ href }}" class="px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-indigo-400 transition">{{ label }}</a>{% endfor %}
+        </nav>
+    </header>
+
+    <!-- START HERE -->
+    <section id="start" class="space-y-4">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Start here: the 5 steps</h2>
+        <ol class="grid md:grid-cols-2 gap-4">
+            <li class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
+                <p class="text-sm font-extrabold text-slate-900 dark:text-white"><span class="inline-flex w-6 h-6 mr-1.5 items-center justify-center rounded-full bg-indigo-600 text-white text-[11px]">1</span>Connect your email</p>
+                <p><b>Where:</b> <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'accounts:settings' %}?tab=email">Settings &rarr; Email &amp; Domain</a>.</p>
+                <p><b>Why:</b> LeadRadar sends emails <i>from your own address</i>, and reads the replies from the same mailbox. Pick Gmail, Outlook, Zoho or your own domain and press the Quick-fill button. Use the <b>Send test email</b> button to check it.</p>
+                <p><b>What happens:</b> Nothing can be sent until this is done.</p>
+            </li>
+            <li class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
+                <p class="text-sm font-extrabold text-slate-900 dark:text-white"><span class="inline-flex w-6 h-6 mr-1.5 items-center justify-center rounded-full bg-indigo-600 text-white text-[11px]">2</span>Set your agency name and website address</p>
+                <p><b>Where:</b> <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'accounts:settings' %}?tab=agency">Settings &rarr; Agency &amp; Branding</a>.</p>
+                <p><b>Why:</b> Your name, logo and the public address (for example <i>https://lead.yourdomain.com</i>) go into proposals and unsubscribe links. Without a real address, clients cannot open your links.</p>
+            </li>
+            <li class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
+                <p class="text-sm font-extrabold text-slate-900 dark:text-white"><span class="inline-flex w-6 h-6 mr-1.5 items-center justify-center rounded-full bg-indigo-600 text-white text-[11px]">3</span>Find businesses</p>
+                <p><b>Where:</b> <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'leads:find_leads' %}">Worldwide Lead Search</a>. Pick a country, a city and a type of business (for example <i>Restaurants in Dubai</i>) and press Find.</p>
+                <p><b>What happens:</b> Real businesses are saved into <b>All Prospects</b> with their website, phone and email when one can be found. These saved businesses are called <b>leads</b>.</p>
+            </li>
+            <li class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
+                <p class="text-sm font-extrabold text-slate-900 dark:text-white"><span class="inline-flex w-6 h-6 mr-1.5 items-center justify-center rounded-full bg-indigo-600 text-white text-[11px]">4</span>Contact them</p>
+                <p><b>Few people, very personal:</b> <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'automation:sequences' %}">Auto Sequences</a>. <b>Many people, same message:</b> <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'marketing:list' %}">Email Marketing</a>.</p>
+                <p><b>What happens:</b> The first email of a sequence waits in <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'automation:approvals' %}">Email Approvals</a> until you say yes. Nothing is sent behind your back.</p>
+            </li>
+            <li class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5 md:col-span-2">
+                <p class="text-sm font-extrabold text-slate-900 dark:text-white"><span class="inline-flex w-6 h-6 mr-1.5 items-center justify-center rounded-full bg-indigo-600 text-white text-[11px]">5</span>Answer replies and send a proposal</p>
+                <p><b>Where:</b> <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'automation:replies' %}">Replies</a> (email answers) and <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'livechat:inbox' %}">Live Chat</a> (visitors on your website). When someone is interested, press <b>+ Proposal</b> on their card in the <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'crm:kanban' %}">Sales Kanban</a>.</p>
+                <p><b>Optional, makes writing better:</b> connect an AI (Claude, ChatGPT or Gemini) in <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'accounts:settings' %}?tab=api">Settings &rarr; AI Connection</a>. Read the AI section below first.</p>
+            </li>
+        </ol>
+        <details class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+            <summary class="cursor-pointer font-extrabold text-sm text-slate-900 dark:text-white">Words used in this tool, explained simply</summary>
+            <dl class="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-2.5">
+                <div><dt class="font-bold text-slate-900 dark:text-white">Lead</dt><dd>A business that might buy from you. It appears under All Prospects.</dd></div>
+                <div><dt class="font-bold text-slate-900 dark:text-white">Sequence</dt><dd>A first email plus automatic follow-ups for one lead. It stops by itself when the lead replies.</dd></div>
+                <div><dt class="font-bold text-slate-900 dark:text-white">Campaign (Email Marketing)</dt><dd>One announcement sent to many leads at once, a little each day.</dd></div>
+                <div><dt class="font-bold text-slate-900 dark:text-white">Kanban board</dt><dd>A board of columns (stages). Each business is a card you drag from New to Won.</dd></div>
+                <div><dt class="font-bold text-slate-900 dark:text-white">SMTP / App password</dt><dd>The login that lets LeadRadar send email from your mailbox. Gmail and Outlook give you a special "app password" for this. It is not your normal password.</dd></div>
+                <div><dt class="font-bold text-slate-900 dark:text-white">API key</dt><dd>A long secret code from Claude, ChatGPT or Gemini that lets LeadRadar use their AI on your account. It is stored encrypted.</dd></div>
+                <div><dt class="font-bold text-slate-900 dark:text-white">Opportunity score</dt><dd>A number that shows how much a business seems to need your service. Higher means contact them first.</dd></div>
+                <div><dt class="font-bold text-slate-900 dark:text-white">Automatic job (cron)</dt><dd>A task on your server that runs every 15 minutes: it sends follow-ups, checks replies and emails you about waiting chats.</dd></div>
+            </dl>
+        </details>
+    </section>
+
+    <!-- FLOW CHART -->
+    <section id="flow" class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-6 shadow-sm">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">1. The full flow chart</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Read it top to bottom. On a phone you can scroll the chart sideways.</p>
+        <div class="overflow-x-auto">{% include 'guide/_flow.html' %}</div>
+    </section>
+
+    <!-- WHERE LEADS COME FROM -->
+    <section id="sources" class="space-y-3">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">2. Where your leads come from</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl">Leads come from <b>real business data</b>, never from AI guessing. AI only helps <i>after</i> a lead exists (see the next section). Pick the finder that matches what you want.</p>
+        <div class="grid md:grid-cols-2 gap-4">
+            <article class="rounded-2xl border border-indigo-300/60 dark:border-indigo-500/30 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">Worldwide Lead Search</h3>
+                <p><b>Use it when:</b> you want many businesses of one type in one city, for example <i>Dentists in Lahore</i>.</p>
+                <p><b>What happens:</b> it finds businesses on the public map (OpenStreetMap), opens each website to check it is alive, and collects emails and phone numbers from the site. Dead websites are dropped and duplicates are skipped.</p>
+                <a href="{% url 'leads:find_leads' %}" class="inline-block font-bold text-indigo-600 hover:underline">Open Worldwide Lead Search &rarr;</a>
+            </article>
+            <article class="rounded-2xl border border-indigo-300/60 dark:border-indigo-500/30 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">Website Gap Finder</h3>
+                <p><b>Use it when:</b> you sell websites, SEO or design and want businesses that clearly <i>need</i> them.</p>
+                <p><b>What happens:</b> it lists businesses that have <b>no website</b> or only a Facebook page, biggest first. You can also paste your own list and it will check every website for what is missing. Each gap becomes your reason to contact them.</p>
+                <a href="{% url 'leads:gap_finder' %}" class="inline-block font-bold text-indigo-600 hover:underline">Open Gap Finder &rarr;</a>
+            </article>
+            <article class="rounded-2xl border border-indigo-300/60 dark:border-indigo-500/30 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">Auto Lead Agent (Maps)</h3>
+                <p><b>Use it when:</b> you want Google Maps results (ratings, reviews, phone numbers).</p>
+                <p><b>What happens:</b> an automatic browser searches Google Maps for you, judges every place and saves only the proper ones. It needs a one-time install on the computer or server (Playwright), so ask your developer if the page shows an error.</p>
+                <a href="{% url 'autoleads:dashboard' %}" class="inline-block font-bold text-indigo-600 hover:underline">Open Auto Lead Agent &rarr;</a>
+            </article>
+            <article class="rounded-2xl border border-indigo-300/60 dark:border-indigo-500/30 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">Daily Searches</h3>
+                <p><b>Use it when:</b> you want fresh leads every day without clicking.</p>
+                <p><b>What happens:</b> a saved search repeats on its own. New leads are researched and can be added to a sequence automatically, but the <b>first email still waits for your approval</b>.</p>
+                <a href="{% url 'automation:searches' %}" class="inline-block font-bold text-indigo-600 hover:underline">Open Daily Searches &rarr;</a>
+            </article>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">You can also add a business by hand or import a CSV file from <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'leads:list' %}">All Prospects</a>. Public map data is thin in some cities, so some leads will have a phone but no email. Contact those by WhatsApp or phone.</p>
+    </section>
+
+    <!-- AI -->
+    <section id="ai" class="space-y-3">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">3. AI: what it does and how to connect it</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+            <article class="rounded-2xl border border-violet-300/60 dark:border-violet-500/30 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-2">
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">What AI does for you</h3>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li><b>Writes the pitch email</b> for each lead using its real gaps, instead of one fixed text.</li>
+                    <li><b>Researches a lead</b> from its website and says which of your services fits best.</li>
+                    <li><b>Reads replies</b> and labels them (interested, not now, unsubscribe ...) and drafts a short answer for you.</li>
+                </ul>
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm pt-1">What AI does not do</h3>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>It does <b>not find leads</b>. Connecting AI will not give you more leads.</li>
+                    <li>It never sends anything alone. Every email is a draft that you approve.</li>
+                </ul>
+                <p class="text-slate-500 dark:text-slate-400">Without AI the tool still works. It uses built-in templates and keyword rules, which are simpler.</p>
+            </article>
+            <article class="rounded-2xl border border-violet-300/60 dark:border-violet-500/30 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-2">
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">How to connect (3 minutes)</h3>
+                <ol class="list-decimal pl-5 space-y-1">
+                    <li>Open <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'accounts:settings' %}?tab=api">Settings &rarr; AI Connection</a>.</li>
+                    <li>Create a key on your chosen company's website (the page shows where) and paste it in its card.</li>
+                    <li>Press <b>Save &amp; test connection</b>. You will see a green message if it works, or the reason if it does not.</li>
+                    <li>Choose which AI to use first, or leave it on <b>Automatic</b>, then press <b>Save AI settings</b>.</li>
+                </ol>
+                <p><b>Which one?</b> <b>Claude</b> writes the most natural emails. <b>ChatGPT</b> is a solid, cheap all-rounder. <b>Gemini</b> has a free plan, so it is the easiest to start with. You can connect all three: if the first one runs out of credit, the next one is used.</p>
+                <p class="text-amber-700 dark:text-amber-400"><b>Cost:</b> Claude and ChatGPT charge you for each use. Gemini's free plan has daily limits. Start with a few leads and watch your account.</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- WHICH TOOL WHEN -->
+    <section id="tools" class="space-y-3">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">4. Which tool to use, and when</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+            <article class="rounded-2xl border border-emerald-300/60 dark:border-emerald-500/30 bg-white dark:bg-slate-900/60 p-5 space-y-2">
+                <h3 class="font-extrabold text-slate-900 dark:text-white">A · Sales Email Sequence <span class="text-[11px] font-bold text-emerald-600">1-to-1</span></h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><b>Concept:</b> one personal email to one lead, then automatic follow-ups a few days apart if there is no answer. The moment a lead replies, their sequence <b>stops</b>.</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><b>Use it when:</b> you want to seriously win a specific business. The email uses their name, city and the gaps found on their website.</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400"><b>How:</b> Auto Sequences → New → add leads → read and approve the first email under Approvals.</p>
+                <a href="{% url 'automation:sequences' %}" class="inline-block text-xs font-bold text-emerald-600 hover:underline">Open Sequences →</a>
+            </article>
+            <article class="rounded-2xl border border-amber-300/60 dark:border-amber-500/30 bg-white dark:bg-slate-900/60 p-5 space-y-2">
+                <h3 class="font-extrabold text-slate-900 dark:text-white">B · Email Marketing <span class="text-[11px] font-bold text-amber-600">1-to-many</span></h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><b>Concept:</b> one announcement (an offer, a new service, "have a look at our website") sent to a filtered list: pick countries, cities, industries and stages. Every email carries a link to your website and clicks are counted.</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><b>Use it when:</b> you want to reach many businesses with the same message. Less personal, more reach.</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400"><b>How:</b> Email Marketing → New → choose the audience (a live counter shows how many people) → send yourself a test → Start. Emails go out gradually within your daily limit.</p>
+                <a href="{% url 'marketing:list' %}" class="inline-block text-xs font-bold text-amber-600 hover:underline">Open Email Marketing →</a>
+            </article>
+            <article class="rounded-2xl border border-pink-300/60 dark:border-pink-500/30 bg-white dark:bg-slate-900/60 p-5 space-y-2">
+                <h3 class="font-extrabold text-slate-900 dark:text-white">C · Social &amp; Ads <span class="text-[11px] font-bold text-pink-600">new audiences</span></h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><b>Concept:</b> email reaches people you found. Social reaches people who do not know you yet: Facebook and Instagram posts and paid ads that send visitors to your website or chat.</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><b>How:</b> Settings → Social Media → connect Meta, then Social &amp; Ads → generate post ideas with AI → schedule → optionally add a small ad budget. Ads are created <b>PAUSED</b>; you review and switch them on inside Meta.</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400"><b>Remember:</b> ads cost money and results are never guaranteed. Test with a small daily budget first.</p>
+                <a href="{% url 'social:posts' %}" class="inline-block text-xs font-bold text-pink-600 hover:underline">Open Social &amp; Ads →</a>
+            </article>
+            <article class="rounded-2xl border border-violet-300/60 dark:border-violet-500/30 bg-white dark:bg-slate-900/60 p-5 space-y-2">
+                <h3 class="font-extrabold text-slate-900 dark:text-white">D · Website + Live Chat <span class="text-[11px] font-bold text-violet-600">they come to you</span></h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><b>Concept:</b> routes A, B and C all link to your website. It has a chat bubble: a visitor leaves a name or email and a message, and you answer from the <b>Live Chat</b> inbox. The visitor automatically becomes a lead (stage <b>Replied</b>) with a follow-up task for today.</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400"><b>How:</b> publish your website, then Settings → Publish → Live chat ON. If a chat waits more than a minute you get an email.</p>
+                <a href="{% url 'livechat:inbox' %}" class="inline-block text-xs font-bold text-violet-600 hover:underline">Open Live Chat →</a>
+            </article>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <b>Sequence vs. Marketing in one line:</b> a sequence is a <i>sniper</i> (few people, very personal, you approve each first email); marketing is a <i>loudspeaker</i> (many people, the same email, sent within a daily limit). Anyone who unsubscribes is blocked in <b>both</b>.
+        </p>
+    </section>
+
+    <!-- WHO GETS THE EMAIL / HOW IT IS SENT -->
+    <section id="who" class="space-y-3">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">5. Email Marketing: who receives it and how it is sent</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+            <article class="rounded-2xl border border-amber-300/60 dark:border-amber-500/30 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-2">
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">Who gets it</h3>
+                <p>Only people who are <b>already in your Leads list</b>. The filters on the campaign form (countries, cities, industries, stages, minimum score) just choose a part of that list. LeadRadar never emails strangers from the internet.</p>
+                <p>A lead is included only if it:</p>
+                <ul class="list-disc pl-5 space-y-0.5">
+                    <li>has an email address, and each address is used once;</li>
+                    <li>matches your country, city and industry filters (empty filter = everything);</li>
+                    <li>is still <b>New</b> or <b>Contacted</b>. Anyone who replied, is in a deal, was won or lost is left out;</li>
+                    <li>has not unsubscribed or bounced;</li>
+                    <li>is not currently in an active sequence (you can untick this).</li>
+                </ul>
+                <p>The counter on the form shows the exact number <b>before</b> you start. When you press Start the list is frozen, so leads added later do not join that campaign.</p>
+                <p class="text-slate-500 dark:text-slate-400">To reach businesses in a new country or city, first run <b>Find Leads</b> there. The picker offers every country, but the green number beside each one tells you how many leads with an email you actually have.</p>
+            </article>
+            <article class="rounded-2xl border border-amber-300/60 dark:border-amber-500/30 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-2">
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">How it is sent</h3>
+                <ol class="list-decimal pl-5 space-y-1">
+                    <li>Save the campaign, send yourself a <b>test email</b>, tick the "I may email these contacts" box, then press <b>Start</b>.</li>
+                    <li>Emails leave from <b>your own mailbox</b> (the SMTP login in Settings), one separate email per person, not a bulk "BCC". Your name, their business name, city and so on are filled in for each one.</li>
+                    <li>The cron job (every 15 minutes) sends a small batch each time, up to your <b>daily limit</b>, and by default only between 08:00 and 18:00 local time. A large list therefore takes several days. The button "Send next batch now" sends 10 immediately.</li>
+                    <li>Every email gets your signature, your footer and an <b>unsubscribe link</b> (plus the one-click unsubscribe header that Gmail and Outlook look for). The website link inside is tracked, so you see who clicked.</li>
+                    <li>If your mailbox login fails, or 5 emails in a row fail, the campaign <b>pauses</b> by itself and tells you why. Addresses that are refused go onto the do-not-email list.</li>
+                    <li>Anyone who unsubscribes is blocked for sequences as well as campaigns.</li>
+                </ol>
+            </article>
+        </div>
+    </section>
+
+    <!-- REPLIES AND LIVE CHAT -->
+    <section id="inbox" class="space-y-3">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">6. Replies and Live Chat: what shows up where</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl">There are <b>two doors</b> through which a client can talk to you. <b>Replies</b> is for people who answer <i>your email</i>. <b>Live Chat</b> is for people who write to you <i>on your website</i>.</p>
+        <div class="grid md:grid-cols-2 gap-4">
+            <article class="rounded-2xl border border-sky-300/60 dark:border-sky-500/30 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-2">
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">Replies page <span class="text-[11px] font-bold text-sky-600">answers to your emails</span></h3>
+                <p><b>What appears:</b> every email answer from a lead that LeadRadar finds in <b>your own mailbox</b> (the last 14 days). For each one you see the lead, what they wrote, a one-line summary, a coloured label and a <b>suggested answer</b> you can read and copy.</p>
+                <p><b>How it gets there:</b> the automatic job checks your mailbox every 15 minutes. You can press <b>Check my mailbox now</b> to do it immediately.</p>
+                <p><b>What you do:</b> read it and answer from the lead's page by email or WhatsApp. LeadRadar never replies by itself.</p>
+                <a href="{% url 'automation:replies' %}" class="inline-block font-bold text-sky-600 hover:underline">Open Replies &rarr;</a>
+            </article>
+            <article class="rounded-2xl border border-violet-300/60 dark:border-violet-500/30 bg-white dark:bg-slate-900/60 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-2">
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">Live Chat page <span class="text-[11px] font-bold text-violet-600">visitors on your website</span></h3>
+                <p><b>What appears:</b> every visitor who types in the chat bubble on your published website. The left list shows each conversation with a red number for unread messages. Click one to read it and type your answer. It updates by itself.</p>
+                <p><b>What happens to the visitor:</b> if they leave an email, they become a lead automatically (score 85, stage <b>Interested</b>, or <b>Replied</b> if you already had them) and a <b>follow-up task for today</b> is created. A chat without an email stays a chat only.</p>
+                <p><b>Alerts:</b> if a chat waits for more than a minute, you get an email (sent by the automatic job, so allow up to 15 minutes). Press <b>Close chat</b> when you are done.</p>
+                <p class="text-slate-500 dark:text-slate-400">Your answer shows inside the visitor's chat window. It is not emailed to them, so if they gave an email, also send a normal email.</p>
+                <a href="{% url 'livechat:inbox' %}" class="inline-block font-bold text-violet-600 hover:underline">Open Live Chat &rarr;</a>
+            </article>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60">
+            <table class="w-full text-xs">
+                <caption class="text-left p-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">What the Replies page does for each type of answer</caption>
+                <thead class="text-left text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-slate-900">
+                    <tr><th class="p-3">Label</th><th class="p-3">It means</th><th class="p-3">LeadRadar does this by itself</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                    <tr><td class="p-3 font-bold text-emerald-600">Interested</td><td class="p-3">They want to know more</td><td class="p-3">Lead moves to <b>Interested</b>, follow-ups stop, a task is added for tomorrow. <b>Answer them first.</b></td></tr>
+                    <tr><td class="p-3 font-bold text-amber-600">Not now</td><td class="p-3">"Maybe later"</td><td class="p-3">Lead moves to <b>Replied</b>, follow-ups stop, a reminder is set for 30 days later</td></tr>
+                    <tr><td class="p-3 font-bold text-rose-600">Not interested</td><td class="p-3">A polite no</td><td class="p-3">Follow-ups stop and the lead moves to <b>Lost</b></td></tr>
+                    <tr><td class="p-3 font-bold text-rose-600">Unsubscribe</td><td class="p-3">"Stop emailing me"</td><td class="p-3">The address is blocked for good (sequences and campaigns) and the lead moves to <b>Lost</b></td></tr>
+                    <tr><td class="p-3 font-bold text-amber-600">Out of office</td><td class="p-3">An automatic holiday reply</td><td class="p-3">The next follow-up waits 3 more days</td></tr>
+                    <tr><td class="p-3 font-bold text-rose-600">Bounce</td><td class="p-3">The email address did not work</td><td class="p-3">A temporary problem waits a day; a real "no such address" blocks that address</td></tr>
+                    <tr><td class="p-3 font-bold text-slate-600">Other</td><td class="p-3">Anything else</td><td class="p-3">Lead moves to <b>Replied</b> and follow-ups stop. You read it and answer.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60">
+            <table class="w-full text-xs">
+                <caption class="text-left p-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Something happened: where do I see it?</caption>
+                <thead class="text-left text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-slate-900">
+                    <tr><th class="p-3">What happened</th><th class="p-3">You see it in</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                    <tr><td class="p-3">A lead answered your email</td><td class="p-3"><b>Replies</b>, the <b>Communications Inbox</b>, the lead's timeline, and the lead's card on the <b>Kanban</b> moves</td></tr>
+                    <tr><td class="p-3">A visitor wrote in the website chat</td><td class="p-3"><b>Live Chat</b>. If they gave an email: also <b>All Prospects</b>, the Kanban and your Follow-ups for today</td></tr>
+                    <tr><td class="p-3">A client opened your proposal, accepted it or asked a question</td><td class="p-3">The proposal page, the lead's timeline and the <b>Communications Inbox</b>. Accepting moves the lead to <b>Won</b></td></tr>
+                    <tr><td class="p-3">A client answered on <b>WhatsApp</b></td><td class="p-3">Not detected automatically. Open the lead and use <b>Record / Log Client Inbound Reply</b> so the history stays complete</td></tr>
+                    <tr><td class="p-3">A sequence email is waiting for your yes</td><td class="p-3"><b>Email Approvals</b></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">A reply is matched by the <b>sender's email address</b>. If the person answers from a different address, it cannot be matched, so log it by hand on the lead page. Also make sure your <i>Reply-to</i> address in Settings points to the mailbox you connected, otherwise replies arrive where LeadRadar cannot see them.</p>
+    </section>
+
+    <!-- AFTER THE EMAIL: REPLY -> PROPOSAL -->
+    <section id="replies" class="space-y-3">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">7. After a reply: how the proposal goes out</h2>
+        <ol class="space-y-3">
+            <li class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p class="font-extrabold text-slate-900 dark:text-white text-sm mb-1">Step 1 · The client replies to your email</p>
+                <p>The reply lands in <b>your own mailbox</b>: the one you connected under Settings → Email, or the <i>Reply-to</i> address if you set one. The campaign page also shows how many people <b>clicked your website link</b>.</p>
+                <p class="mt-1.5 text-amber-700 dark:text-amber-400"><b>Important:</b> the system reads the inbox of the mailbox you connected (over IMAP, with an app password). Leave <i>Reply-to</i> empty or point it at that same mailbox, otherwise replies arrive somewhere the system cannot see.</p>
+            </li>
+            <li class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p class="font-extrabold text-slate-900 dark:text-white text-sm mb-1">Step 2 · LeadRadar finds it and sorts it</p>
+                <p>Every 15 minutes (the cron job), or when you press <b>Check my mailbox now</b> on the Detected Replies page, the system scans the last 14 days of your inbox and matches each sender's address to a lead. It labels the reply as <i>Interested, Not now, Not interested, Unsubscribe, Out of office, Bounce</i> or <i>Other</i> (AI when a key is set, keyword rules otherwise) and drafts a suggested answer.</p>
+                <p class="mt-1.5">You will see it in three places: <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'automation:replies' %}">Auto Sequences → Detected Replies</a>, the <a class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline" href="{% url 'outreach:inbox' %}">Communications Inbox</a>, and on the lead's timeline. The lead's card also moves on the Kanban board (an "interested" reply goes to <b>Interested</b>, a plain reply to <b>Replied</b>, "not interested" to <b>Lost</b>, and "unsubscribe" blocks the address for good).</p>
+                <p class="mt-1.5 text-slate-500 dark:text-slate-400">Limit: a reply is matched by the <b>sender's email address</b>. If the person answers from a different address than the one you emailed, it cannot be matched automatically. In that case open the lead and use <b>Record / Log Client Inbound Reply</b> on the lead page to add it by hand.</p>
+            </li>
+            <li class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p class="font-extrabold text-slate-900 dark:text-white text-sm mb-1">Step 3 · You answer (nothing is sent automatically)</p>
+                <p>LeadRadar never replies on its own. Read the reply, edit the suggested answer if you like, and send it yourself from the lead page by <b>email</b> or <b>WhatsApp</b>. For an interested lead, a call or a short chat is usually the fastest way to agree on scope and price.</p>
+            </li>
+            <li class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p class="font-extrabold text-slate-900 dark:text-white text-sm mb-1">Step 4 · Create and send the proposal</p>
+                <ol class="list-decimal pl-5 space-y-1">
+                    <li>On the Kanban board, click <b>+ Proposal</b> on the lead's card (or open the lead and choose Create Proposal).</li>
+                    <li>Fill in the title, scope, timeline and price, then save. The lead moves to <b>Proposal</b>.</li>
+                    <li>Open the proposal and press <b>Send via Email</b> (it goes from your own mailbox and contains a private link) or <b>Send via WhatsApp</b>.</li>
+                    <li>The client opens the link. It is a web page showing the scope and price. They can <b>Accept</b> or <b>send you a question</b> right there. You see when they viewed it.</li>
+                    <li><b>Accept</b> moves the lead to <b>Won</b> and logs it on the timeline. A question appears in your Communications Inbox, so you can answer it.</li>
+                </ol>
+                <p class="mt-1.5 text-amber-700 dark:text-amber-400"><b>Before you send proposals:</b> set your <i>Public site URL</i> in Settings. Without it the proposal link points to localhost and the client cannot open it.</p>
+            </li>
+        </ol>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Short version: <b>campaign email → client replies to your mailbox → LeadRadar detects it (every 15 min) → you answer → "+ Proposal" → send link → client accepts → Won.</b></p>
+    </section>
+
+    <!-- KANBAN -->
+    <section id="kanban" class="space-y-3">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">8. The Sales Kanban concept</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl">
+            A Kanban is a <b>board</b>: each <b>column is a stage</b> and each <b>card is a business</b>. It shows at a glance <i>who is stuck where</i> and who needs your attention today. Drag a card to another column to change its stage (the change is saved and written to the lead's timeline).
+        </p>
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60">
+            <table class="w-full text-xs">
+                <thead class="text-left text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-slate-900">
+                    <tr><th class="p-3">Stage</th><th class="p-3">Meaning</th><th class="p-3">Moves by itself when</th><th class="p-3">Your next step</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                    <tr><td class="p-3 font-bold">New</td><td class="p-3">Found, nobody has spoken to them yet</td><td class="p-3">Added by Find Leads, import or manually</td><td class="p-3">Put them in a sequence or a campaign</td></tr>
+                    <tr><td class="p-3 font-bold text-blue-600">Contacted</td><td class="p-3">The first email or message went out</td><td class="p-3">A sequence or campaign email is sent</td><td class="p-3">Wait; follow-ups are automatic</td></tr>
+                    <tr><td class="p-3 font-bold text-cyan-600">Replied</td><td class="p-3">They wrote back</td><td class="p-3">An email reply is detected or a live chat arrives</td><td class="p-3"><b>Answer today</b>, this is where revenue starts</td></tr>
+                    <tr><td class="p-3 font-bold text-amber-600">Interested</td><td class="p-3">They are asking about details or price</td><td class="p-3">An "interested" reply is detected</td><td class="p-3">Call or WhatsApp, then send a proposal</td></tr>
+                    <tr><td class="p-3 font-bold text-purple-600">Proposal</td><td class="p-3">A quote has been prepared or sent</td><td class="p-3">You create a proposal for the lead</td><td class="p-3">Follow up after about 3 days</td></tr>
+                    <tr><td class="p-3 font-bold text-emerald-600">Won</td><td class="p-3">They are a client</td><td class="p-3">The client accepts the proposal</td><td class="p-3">Start the work; ask for a review and referrals</td></tr>
+                    <tr><td class="p-3 font-bold text-rose-600">Lost</td><td class="p-3">They said no or not now</td><td class="p-3">A "not interested" or unsubscribe reply arrives</td><td class="p-3">Leave them; try again in 2–3 months with a new offer</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Automation only moves leads forward. A lead already in Proposal is never pushed back to Replied. Moving a card backwards is always your decision.</p>
+        <a href="{% url 'crm:kanban' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition">Open the Kanban board →</a>
+    </section>
+
+    <!-- DAILY ROUTINE -->
+    <section id="routine" class="space-y-3">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">9. Daily routine (20–30 minutes)</h2>
+        <ol class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-decimal pl-5 leading-relaxed">
+            <li>Open <b>Live Chat</b> and <b>Detected Replies</b>. Answer whoever wrote to you first.</li>
+            <li>On the <b>Kanban</b>, work the Replied, Interested and Proposal columns from right to left. Do the next step for each card (call, proposal, follow-up).</li>
+            <li>In <b>Approvals</b>, read and approve the new first emails of your sequences.</li>
+            <li>Find <b>new leads</b>: run Worldwide Lead Search or the Gap Finder, or let a Daily Search run by itself. 10–20 good leads are plenty.</li>
+            <li>Once a week: send one <b>Email Marketing</b> announcement, schedule 2–3 <b>Social</b> posts, and check <b>Reports</b> to see what is working.</li>
+        </ol>
+    </section>
+
+    <!-- SETUP CHECKLIST -->
+    <section id="setup" class="space-y-3">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">10. Setup checklist <span class="text-xs font-bold text-slate-400">({{ checklist_done }}/{{ checklist|length }} done)</span></h2>
+        <ul class="grid sm:grid-cols-2 gap-3">
+            {% for c in checklist %}
+            <li class="rounded-2xl border p-4 flex gap-3 {% if c.done %}border-emerald-300/60 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/20{% else %}border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60{% endif %}">
+                <span class="mt-0.5 shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black {% if c.done %}bg-emerald-500 text-white{% else %}bg-slate-200 dark:bg-slate-700 text-slate-500{% endif %}">{% if c.done %}✓{% else %}!{% endif %}</span>
+                <div class="text-xs">
+                    <p class="font-bold text-slate-900 dark:text-white">{{ c.label }}</p>
+                    <p class="text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">{{ c.hint }}</p>
+                    {% if not c.done %}<a href="{{ c.url }}" class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Set it up →</a>{% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <b>On the server (one time):</b> run <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">python manage.py migrate</code>, and add a cPanel cron job that runs every 15 minutes:
+            <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">python manage.py run_automation</code>. That one job sends follow-up emails and campaign emails, publishes scheduled social posts, checks for replies and emails you about waiting chats.
+        </div>
+    </section>
+
+    <!-- SAFETY -->
+    <section id="safety" class="space-y-3">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">11. Honest limits and safe sending (please read)</h2>
+        <div class="rounded-2xl border border-rose-300/60 dark:border-rose-500/30 bg-rose-50/50 dark:bg-rose-950/20 p-5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-2">
+            <p><b>No system can guarantee clients.</b> This tool makes your work faster and more organised: leads, follow-ups, reminders. Deals are won by a good offer and a good reply.</p>
+            <p><b>Cold and bulk email law differs by country</b> (GDPR/PECR in the EU and UK are strict, CAN-SPAM in the US, and some countries need prior consent). LeadRadar requires an unsubscribe link and a "lawful use" tick, but <b>this is not legal advice</b>: check the rules of every country you email. For B2B outreach, starting with a personal sequence (A) is usually the safer first step.</p>
+            <p><b>Deliverability:</b> do not send hundreds of emails on day one from a new address. Start with a daily limit of 20–50, raise it week by week, and set up SPF and DKIM on your domain. Many bounces or spam complaints can get your mailbox blocked.</p>
+            <p><b>Map data</b> (OpenStreetMap) is thin in some cities and often has no email. Reach those leads by phone, WhatsApp or social media. Facebook and Instagram posting and ads follow Meta's own rules and approvals.</p>
+        </div>
+    </section>
+</div>
+{% endblock %}

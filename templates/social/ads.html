@@ -1,0 +1,51 @@
+{% extends 'base/base.html' %}
+{% block title %}Ads — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div><div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="megaphone" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Social &amp; Ads</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Simple Facebook &amp; Instagram ads. Everything is created paused. You decide when it goes live.</p></div></div></div>
+    <a href="{% url 'social:ad_add' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-md"><i data-lucide="plus" class="w-4 h-4"></i>New ad</a>
+  </div>
+  {% include 'social/_tabs.html' %}
+  {% if not connected %}
+  <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200">Facebook Page and Ad account are not connected yet. You can prepare drafts, but creating them on Meta needs the <a class="font-bold underline" href="{% url 'accounts:settings' %}?tab=social">Social Media connection in Settings</a>.</div>
+  {% endif %}
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+    {% for a in ads %}
+    <div class="p-4 sm:p-5 {% if not forloop.first %}border-t border-slate-100 dark:border-slate-800{% endif %}">
+      <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="font-extrabold text-sm text-slate-900 dark:text-white">{{ a.name }}
+            <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold border {% if a.status == 'ACTIVE' %}bg-emerald-500/10 text-emerald-600 border-emerald-500/20{% elif a.status == 'FAILED' %}bg-rose-500/10 text-rose-600 border-rose-500/20{% else %}bg-slate-500/10 text-slate-500 border-slate-500/20{% endif %}">{{ a.get_status_display }}</span></div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ a.headline }} · {{ a.get_objective_display }} · budget {{ a.daily_budget }}/day · {{ a.countries }}, {{ a.age_min }}-{{ a.age_max }}</div>
+          {% if a.results_synced_at %}<div class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">{{ a.impressions }} views · {{ a.clicks }} clicks · CTR {{ a.ctr }}% · spent {{ a.spend }} <span class="text-slate-400">(updated {{ a.results_synced_at|date:"d M H:i" }})</span></div>{% endif %}
+          {% if a.error %}<p class="mt-1.5 text-[11px] text-rose-600 dark:text-rose-400">{{ a.error }}</p>{% endif %}
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          {% if not a.on_meta %}
+            <a href="{% url 'social:ad_edit' a.pk %}" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Edit</a>
+          {% endif %}
+          {% if a.status != 'ACTIVE' %}
+            <form method="post" action="{% url 'social:ad_launch' a.pk %}">{% csrf_token %}<button class="px-3.5 py-2 rounded-xl bg-indigo-500/10 text-xs font-bold text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">{% if a.on_meta %}Retry setup on Meta{% else %}Create on Meta (paused){% endif %}</button></form>
+          {% endif %}
+          {% if a.on_meta and a.status != 'ACTIVE' %}
+            <form method="post" action="{% url 'social:ad_activate' a.pk %}" onsubmit="return confirm('Go live? Meta can spend up to {{ a.daily_budget }} per day until you pause the ad.')">{% csrf_token %}<input type="hidden" name="confirm" value="yes"><button class="px-3.5 py-2 rounded-xl bg-emerald-500/10 text-xs font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">Go live</button></form>
+          {% endif %}
+          {% if a.status == 'ACTIVE' %}
+            <form method="post" action="{% url 'social:ad_pause' a.pk %}">{% csrf_token %}<button class="px-3.5 py-2 rounded-xl bg-amber-500/10 text-xs font-bold text-amber-700 dark:text-amber-300 border border-amber-500/20">Pause</button></form>
+          {% endif %}
+          {% if a.meta_ad_id %}
+            <form method="post" action="{% url 'social:ad_sync' a.pk %}">{% csrf_token %}<button class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Refresh results</button></form>
+          {% endif %}
+          {% if a.status != 'ACTIVE' %}
+            <form method="post" action="{% url 'social:ad_delete' a.pk %}" onsubmit="return confirm('Delete this ad from the tool?')">{% csrf_token %}<button class="px-3.5 py-2 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-600 border border-rose-500/20">Delete</button></form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% empty %}<p class="p-10 text-center text-sm text-slate-500">No ads yet. Click <b>New ad</b> to prepare one.</p>{% endfor %}
+  </div>
+  <p class="text-[11px] text-slate-500 dark:text-slate-400 max-w-3xl">Ads are reviewed by Meta, which can reject them. The budget is a daily limit, not a result: this tool cannot promise clicks, leads or clients. Billing happens in your Meta ad account.</p>
+</div>
+{% endblock %}

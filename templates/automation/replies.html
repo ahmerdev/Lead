@@ -1,0 +1,88 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Detected Replies — LeadRadar AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6 w-full">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <a href="{% url 'automation:sequences' %}" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">&larr; Sequences</a>
+            <div class="flex items-center gap-3.5 mt-2.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="message-circle-reply" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Detected Replies</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Replies found in your own mailbox, sorted by what the lead actually said. Edit the suggested answer and send it from here.</p></div></div>
+        </div>
+        <form method="POST" action="{% url 'automation:check_replies' %}">{% csrf_token %}
+            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Check my mailbox now</button>
+        </form>
+    </div>
+
+    {% if not email_ready %}
+    <div class="rounded-2xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-500/30 p-4 text-xs text-amber-800 dark:text-amber-300 font-semibold">
+        Set up <a class="underline" href="{% url 'accounts:settings' %}">Settings &rarr; Email (SMTP)</a> first. Reply detection and sending replies use the same mailbox login (Gmail needs IMAP enabled and an App Password).
+    </div>
+    {% endif %}
+
+    <div class="space-y-5">
+        {% for r in replies %}
+        <article class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden" x-data="{ full: false, compose: {% if r.suggested_reply and not r.replied_at %}true{% else %}false{% endif %}, copied: false }">
+            <div class="p-6 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-black text-lg flex items-center justify-center shrink-0">{% if r.lead %}{{ r.lead.business_name|slice:":1"|upper }}{% else %}?{% endif %}</span>
+                        <div class="min-w-0">
+                            {% if r.lead %}<a href="{% url 'leads:detail' pk=r.lead.pk %}" class="font-extrabold text-sm text-slate-900 dark:text-white hover:text-indigo-600">{{ r.lead.business_name }}</a>{% else %}<span class="font-extrabold text-sm text-slate-900 dark:text-white">{{ r.from_email }}</span>{% endif %}
+                            <div class="text-xs text-slate-500">{{ r.from_email }} &middot; {{ r.received_at|date:"d M Y, H:i" }}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        {% if r.replied_at %}<span class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"><i data-lucide="check" class="w-3 h-3"></i>Replied</span>{% endif %}
+                        <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full
+                            {% if r.classification == 'INTERESTED' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400
+                            {% elif r.classification == 'NOT_NOW' or r.classification == 'OUT_OF_OFFICE' %}bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400
+                            {% elif r.classification == 'OTHER' %}bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300
+                            {% else %}bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400{% endif %}">{{ r.get_classification_display }}</span>
+                    </div>
+                </div>
+
+                {% if r.summary %}<p class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ r.summary }}</p>{% endif %}
+
+                <div class="rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800 p-4">
+                    {% if r.subject %}<div class="text-[11px] text-slate-500 mb-1.5">Subject: <span class="font-bold text-slate-700 dark:text-slate-300">{{ r.subject }}</span></div>{% endif %}
+                    <p x-show="!full" class="text-xs leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ r.body|truncatechars:500 }}</p>
+                    <p x-show="full" x-cloak class="text-xs leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ r.body }}</p>
+                    {% if r.body|length > 500 %}<button type="button" @click="full = !full" class="mt-2 text-[11px] font-bold text-indigo-600 dark:text-indigo-400" x-text="full ? 'Show less' : 'Show full message'">Show full message</button>{% endif %}
+                </div>
+
+                {% if r.classification == 'UNSUBSCRIBE' or r.classification == 'BOUNCE' %}
+                <div class="flex items-start gap-2.5 text-[11px] text-slate-500 dark:text-slate-400"><i data-lucide="ban" class="w-4 h-4 shrink-0 mt-px"></i><span>No reply needed. This address is already blocked from future emails.</span></div>
+                {% else %}
+                {% if r.replied_at %}
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-500/25 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-300">
+                    <span class="flex items-center gap-2 font-semibold"><i data-lucide="check-circle-2" class="w-4 h-4"></i>You replied on {{ r.replied_at|date:"d M Y, H:i" }}.</span>
+                    <button type="button" @click="compose = !compose" class="font-bold underline" x-text="compose ? 'Close' : 'Send another reply'">Send another reply</button>
+                </div>
+                {% else %}
+                <button type="button" x-show="!compose" @click="compose = true" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition"><i data-lucide="reply" class="w-4 h-4"></i>Write a reply</button>
+                {% endif %}
+
+                <form method="post" action="{% url 'automation:reply_send' reply_id=r.pk %}" x-show="compose" x-cloak class="space-y-3" onsubmit="return confirm('Send this reply to {{ r.from_email|escapejs }} now?')">
+                    {% csrf_token %}
+                    <div class="flex items-center justify-between">
+                        <label for="reply-{{ r.pk }}" class="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-500"></i>{% if r.suggested_reply %}Suggested reply (edit it as you like){% else %}Your reply{% endif %}</label>
+                        <span class="text-[11px] text-slate-400">to {{ r.from_email }}</span>
+                    </div>
+                    <textarea id="reply-{{ r.pk }}" name="body" x-ref="ta" rows="7" required placeholder="Write your reply here..." class="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm leading-relaxed text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">{{ r.suggested_reply }}</textarea>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="submit" {% if not email_ready %}disabled{% endif %} class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition"><i data-lucide="send" class="w-4 h-4"></i>Send reply</button>
+                        <button type="button" @click="navigator.clipboard.writeText($refs.ta.value).then(() => { copied = true; setTimeout(() => copied = false, 1800) })" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition"><i data-lucide="copy" class="w-4 h-4"></i><span x-text="copied ? 'Copied' : 'Copy text'">Copy text</span></button>
+                        <span class="text-[11px] text-slate-400">Goes from your own mailbox in the same email thread. Your signature is added.</span>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+        </article>
+        {% empty %}
+        <div class="text-center text-xs text-slate-500 dark:text-slate-400 py-10 bg-white dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl">No replies detected yet. Press "Check my mailbox now" after your first emails have gone out.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

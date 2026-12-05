@@ -1,0 +1,99 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" class="h-full dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registration Submitted — LeadRadar AI</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light') {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.classList.add('light');
+        } else {
+            document.documentElement.classList.add('dark');
+            document.documentElement.classList.remove('light');
+        }
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+        .heading-font { font-family: 'Space Grotesk', sans-serif; }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/animations.css' %}?v=2">
+    <script defer src="{% static 'js/animations.js' %}?v=2"></script>
+</head>
+<body class="h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-4 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+
+    <div class="max-w-lg w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 sm:p-10 rounded-3xl shadow-2xl backdrop-blur-xl text-center space-y-6">
+        
+        <div class="mx-auto w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+            <i data-lucide="shield-alert" class="w-8 h-8"></i>
+        </div>
+
+        <div>
+            <span class="px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                Registration Received
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white heading-font mt-3">
+                Account Pending Approval
+            </h1>
+            <p class="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Welcome, <strong class="text-slate-900 dark:text-white">{{ full_name }}</strong>! Your agency account registration has been saved for (<span class="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{{ email }}</span>).
+            </p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left text-xs text-slate-600 dark:text-slate-300 space-y-2.5">
+            <div class="font-extrabold text-amber-600 dark:text-amber-400 flex items-center gap-2 text-sm">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+                Super Admin Authorization
+            </div>
+            <p class="leading-relaxed">
+                Platform quality control ke tehet har naya agency account Super Admin ke review aur approve hone ke baad activate hota hai.
+            </p>
+            <p class="leading-relaxed text-slate-500 dark:text-slate-400">
+                Jaise hi Super Admin aapko <strong>Approve</strong> karega, aap apne credentials ke zariye dashboard me login kar sakenge.
+            </p>
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row items-center gap-3">
+            <a href="{% url 'login' %}" class="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-500 shadow-xl shadow-indigo-600/30 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Return to Login Page</span>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

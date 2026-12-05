@@ -1,0 +1,67 @@
+{% extends 'base/base.html' %}
+{% block title %}Suppression & Compliance — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+  <div>
+    <a href="{% url 'marketing:list' %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Email Marketing</a>
+    <div class="flex items-center gap-3.5 mt-2.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="ban" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Suppression &amp; Compliance</h1>
+<p class="text-xs text-slate-500 mt-0.5">Addresses here are never emailed again, by campaigns, sequences or one-off sends.</p></div></div>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[10px] uppercase font-bold text-slate-500">Total</div><div class="text-2xl font-black text-slate-900 dark:text-white">{{ total }}</div></div>
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[10px] uppercase font-bold text-slate-500">Unsubscribed</div><div class="text-2xl font-black text-amber-600">{{ counts.UNSUBSCRIBED }}</div></div>
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[10px] uppercase font-bold text-slate-500">Bounced</div><div class="text-2xl font-black text-rose-600">{{ counts.BOUNCED }}</div></div>
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[10px] uppercase font-bold text-slate-500">Added by you</div><div class="text-2xl font-black text-slate-900 dark:text-white">{{ counts.MANUAL }}</div></div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-4">
+      <form method="get" class="flex flex-wrap gap-2">
+        <input name="q" value="{{ q }}" placeholder="Search an address" class="flex-1 min-w-[12rem] px-4 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100">
+        <select name="reason" class="px-3 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100"><option value="">All reasons</option>{% for k, label in reasons %}<option value="{{ k }}" {% if reason == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <button class="px-4 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">Filter</button>
+        <a href="?export=csv{% if q %}&q={{ q|urlencode }}{% endif %}{% if reason %}&reason={{ reason }}{% endif %}" class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Export CSV</a>
+      </form>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+        <table class="w-full text-left text-xs"><thead class="text-[10px] uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-3">Email</th><th class="px-4 py-3">Reason</th><th class="px-4 py-3">Added</th><th class="px-4 py-3"></th></tr></thead>
+          <tbody>{% for r in page %}<tr class="border-t border-slate-100 dark:border-slate-800"><td class="px-4 py-2.5 font-bold text-slate-900 dark:text-white">{{ r.email }}</td><td class="px-4 py-2.5 text-slate-600 dark:text-slate-300">{{ r.get_reason_display }}</td><td class="px-4 py-2.5 text-slate-500">{{ r.created_at|date:"d M Y" }}</td>
+            <td class="px-4 py-2.5 text-right">{% if r.reason == 'MANUAL' %}<form method="post" action="{% url 'marketing:suppression_remove' r.pk %}">{% csrf_token %}<button class="text-[11px] font-bold text-rose-600">Remove</button></form>{% else %}<span class="text-[10px] text-slate-400">permanent</span>{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">Nobody is on the list yet. Unsubscribes and hard bounces appear here automatically.</td></tr>{% endfor %}</tbody></table>
+        {% if page.has_other_pages %}<div class="p-3 flex justify-between text-xs">{% if page.has_previous %}<a class="font-bold text-indigo-600" href="?page={{ page.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if reason %}&reason={{ reason }}{% endif %}">&larr; Previous</a>{% else %}<span></span>{% endif %}{% if page.has_next %}<a class="font-bold text-indigo-600" href="?page={{ page.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if reason %}&reason={{ reason }}{% endif %}">Next &rarr;</a>{% endif %}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="space-y-6">
+      <form method="post" action="{% url 'marketing:suppression_add' %}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3 shadow-sm">{% csrf_token %}
+        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Add to do-not-email</h2>
+        <p class="text-[11px] text-slate-500">For example someone who replied &ldquo;stop&rdquo; or asked by phone. Paste one or many addresses.</p>
+        <textarea name="emails" rows="4" class="w-full px-4 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100" placeholder="name@company.com"></textarea>
+        <button class="w-full px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-bold">Add</button>
+      </form>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3 shadow-sm">
+        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Compliance checklist</h2>
+        <ul class="text-xs space-y-1.5">
+          <li class="{% if postal_ok %}text-emerald-600{% else %}text-rose-600{% endif %}">Postal address in every marketing email: {% if postal_ok %}set{% else %}missing (<a class="underline" href="{% url 'accounts:settings' %}">Settings &gt; Email</a>){% endif %}</li>
+          <li class="{% if site %}text-emerald-600{% else %}text-amber-600{% endif %}">Public site URL for the unsubscribe link: {% if site %}set{% else %}missing{% endif %}</li>
+          <li class="{% if smtp_ready %}text-emerald-600{% else %}text-rose-600{% endif %}">Sending mailbox connected: {% if smtp_ready %}yes ({{ sender }}){% else %}no{% endif %}</li>
+          <li class="text-emerald-600">One-click unsubscribe header and link: added automatically</li>
+          <li class="text-emerald-600">Hard bounces and unsubscribes are suppressed automatically</li>
+        </ul>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3 shadow-sm">
+        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Make your email land in the inbox</h2>
+        <p class="text-[11px] text-slate-500">Set these three records at your domain host{% if domain %} for <b>{{ domain }}</b>{% endif %}. Without them Gmail, Yahoo and Outlook may reject or hide your mail. They cannot be checked from here, so confirm with your host or a free checker such as MXToolbox.</p>
+        <dl class="text-[11px] text-slate-600 dark:text-slate-300 space-y-2">
+          <div><dt class="font-extrabold text-slate-900 dark:text-white">SPF</dt><dd>A TXT record on the domain that lists who may send for it. Google Workspace: <code>v=spf1 include:_spf.google.com ~all</code>. Use only one SPF record.</dd></div>
+          <div><dt class="font-extrabold text-slate-900 dark:text-white">DKIM</dt><dd>Your provider signs each message. In Google Workspace Admin, open Apps &gt; Gmail &gt; Authenticate email, generate the key and publish the TXT record it shows.</dd></div>
+          <div><dt class="font-extrabold text-slate-900 dark:text-white">DMARC</dt><dd>A TXT record at <code>_dmarc{% if domain %}.{{ domain }}{% endif %}</code>. Start with <code>v=DMARC1; p=none; rua=mailto:you@{% if domain %}{{ domain }}{% else %}yourdomain.com{% endif %}</code>, then tighten it once reports look clean.</dd></div>
+        </dl>
+        <p class="text-[11px] text-slate-500">Also: warm up a new mailbox slowly, keep daily volume low, and stop sending to anyone who does not engage. A personal Gmail account is not meant for bulk marketing; use a business domain.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

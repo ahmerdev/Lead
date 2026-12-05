@@ -1,0 +1,49 @@
+{% extends 'base/base.html' %}
+{% block title %}Website Inquiries — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+  <div>
+    <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="inbox" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Website Inquiries</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">People who contacted you from your website. Each one is already a lead in your pipeline with a follow-up for today.</p></div></div>
+  </div>
+  {% include 'website_admin/_tabs.html' with active='inquiries' %}
+  <div class="flex gap-2 text-xs font-bold">
+    <a href="{% url 'website:inquiries' %}" class="px-3 py-1.5 rounded-xl border {% if not status %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent{% else %}border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300{% endif %}">All</a>
+    {% for key, label in statuses %}<a href="?status={{ key }}" class="px-3 py-1.5 rounded-xl border {% if status == key %}bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent{% else %}border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300{% endif %}">{{ label }}{% if key == 'NEW' and new_count %} ({{ new_count }}){% endif %}</a>{% endfor %}
+  </div>
+  <div class="space-y-3">
+    {% for i in page %}
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div>
+          <div class="font-extrabold text-sm text-slate-900 dark:text-white">{{ i.name }}{% if i.company %} <span class="text-slate-500 font-semibold">· {{ i.company }}</span>{% endif %}
+            <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] border {% if i.status == 'NEW' %}bg-emerald-500/10 text-emerald-600 border-emerald-500/20{% elif i.status == 'CONTACTED' %}bg-sky-500/10 text-sky-600 border-sky-500/20{% else %}bg-slate-500/10 text-slate-500 border-slate-500/20{% endif %}">{{ i.get_status_display }}</span>
+            <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">{{ i.get_kind_display }}</span></div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <a class="text-indigo-600 dark:text-indigo-400 font-semibold" href="mailto:{{ i.email }}">{{ i.email }}</a>
+            {% if i.phone %} · {{ i.phone }}{% endif %}{% if i.country %} · {{ i.country }}{% endif %}
+            {% if i.website %} · <a class="text-indigo-600 dark:text-indigo-400" href="{{ i.website }}" target="_blank" rel="noopener noreferrer nofollow">{{ i.website }}</a>{% endif %}
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">{{ i.created_at|date:"d M Y, H:i" }}{% if i.service_label %} · {{ i.service_label }}{% endif %}{% if i.budget %} · Budget {{ i.get_budget_display }}{% endif %}</div>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          {% if i.lead %}<a href="{% url 'leads:detail' i.lead_id %}" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Open lead</a>{% endif %}
+          {% if i.website %}<form method="post" action="{% url 'website:inquiry_action' i.pk %}">{% csrf_token %}<input type="hidden" name="action" value="audit"><button class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Run audit</button></form>{% endif %}
+          {% if i.status != 'CONTACTED' %}<form method="post" action="{% url 'website:inquiry_action' i.pk %}">{% csrf_token %}<input type="hidden" name="action" value="contacted"><button class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Mark contacted</button></form>{% endif %}
+          {% if i.status != 'CLOSED' %}<form method="post" action="{% url 'website:inquiry_action' i.pk %}">{% csrf_token %}<input type="hidden" name="action" value="closed"><button class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Close</button></form>{% endif %}
+          <form method="post" action="{% url 'website:inquiry_action' i.pk %}" onsubmit="return confirm('Delete this inquiry? The lead stays in your pipeline.')">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="px-3.5 py-2 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-600 border border-rose-500/20">Delete</button></form>
+        </div>
+      </div>
+      {% if i.message %}<p class="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line border-t border-slate-100 dark:border-slate-800 pt-3">{{ i.message }}</p>{% endif %}
+    </div>
+    {% empty %}<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-10 text-center text-sm text-slate-500">No inquiries yet.</div>{% endfor %}
+  </div>
+  {% if page.has_other_pages %}
+  <div class="flex gap-2 text-xs font-bold">
+    {% if page.has_previous %}<a class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800" href="?{% if status %}status={{ status }}&{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    <span class="px-3 py-1.5 text-slate-500">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800" href="?{% if status %}status={{ status }}&{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

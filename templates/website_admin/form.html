@@ -1,0 +1,65 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ title }} — LeadRadar AI{% endblock %}
+{% block content %}
+{% include 'website_admin/_form_ui.html' %}
+<div class="w-full space-y-6">
+  <div>
+    <a href="{{ back }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> {{ back_label }}</a>
+    <div class="flex items-start gap-4 mt-4">
+      <span class="lr-card-ico" style="width:3rem;height:3rem;border-radius:1rem"><i data-lucide="{{ icon|default:'file-text' }}" class="w-5 h-5"></i></span>
+      <div class="min-w-0">
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">{{ title }}</h1>
+        {% if help %}<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-3xl">{{ help }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <form method="post" {% if multipart %}enctype="multipart/form-data"{% endif %} class="space-y-5" id="editForm">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>
+    {% endif %}
+    {% if form.errors %}<div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-800 dark:text-rose-200">Please fix the highlighted fields below.</div>{% endif %}
+
+    {% if main_sections %}
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_22rem] gap-5 items-start">
+      <div class="space-y-5 min-w-0">
+        {% for sec in main_sections %}{% include 'website_admin/_section.html' with sec=sec %}{% endfor %}
+      </div>
+      <div class="space-y-5 min-w-0 xl:sticky xl:top-4">
+        {% for sec in side_sections %}{% include 'website_admin/_section.html' with sec=sec %}{% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <section class="lr-card"><div class="lr-card-body space-y-5">
+      {% for field in form %}{% include 'website_admin/_f.html' with field=field %}{% endfor %}
+    </div></section>
+    {% endif %}
+
+    <div class="lr-bar">
+      <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-xs shadow-lg shadow-indigo-600/30"><i data-lucide="check" class="w-4 h-4"></i>Save</button>
+      <a href="{{ back }}" class="px-5 py-3 rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200 dark:border-slate-700">Cancel</a>
+      <span class="lr-bar-dirty" id="dirtyNote" hidden>Unsaved changes</span>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('editForm'), note = document.getElementById('dirtyNote');
+  if (form && note) {
+    var show = function () { note.hidden = false; };
+    form.addEventListener('input', show); form.addEventListener('change', show);
+  }
+  /* cover image: if no file is uploaded, show the pasted image link in the preview */
+  var url = document.getElementById('id_cover_url'), cover = document.getElementById('id_cover_image');
+  if (url && cover) {
+    var box = cover.closest('[data-lr-file]');
+    var sync = function () { if (box && box.lrFallback) box.lrFallback(url.value); };
+    url.addEventListener('input', sync); sync();
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,324 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="{{ agency.brand_color|default:'#1f3a8a' }}">
+    <title>Proposal for {{ proposal.client_name }} — {{ agency.display_agency_name }}</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --brand: {{ agency.brand_color|default:"#1f3a8a" }};
+            --brand-deep: color-mix(in srgb, var(--brand) 52%, #020617);
+            --brand-soft: color-mix(in srgb, var(--brand) 9%, #ffffff);
+            --brand-line: color-mix(in srgb, var(--brand) 22%, #e2e8f0);
+        }
+        body { font-family: '{{ agency.font_family|default:"Inter" }}', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f6fb; color: #0f172a; -webkit-font-smoothing: antialiased; }
+        body:before { content: ""; position: fixed; inset: 0; z-index: -1; background:
+            radial-gradient(900px 420px at 85% -5%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 70%),
+            radial-gradient(700px 380px at -5% 12%, color-mix(in srgb, var(--brand) 9%, transparent), transparent 70%); }
+        [x-cloak] { display: none !important; }
+        .num { font-variant-numeric: tabular-nums; }
+        .btn-brand { background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 70%, #000)); color: #fff; box-shadow: 0 14px 28px -14px var(--brand); transition: transform .18s, filter .18s, box-shadow .18s; }
+        .btn-brand:hover { filter: brightness(1.08); transform: translateY(-1px); }
+        .btn-brand:active { transform: translateY(0); }
+        .btn-line { background: #fff; border: 1px solid var(--brand-line); color: var(--brand); transition: background .18s, border-color .18s; }
+        .btn-line:hover { background: var(--brand-soft); border-color: var(--brand); }
+        .link-brand { color: var(--brand); }
+        .card { background: #fff; border: 1px solid #e5e9f2; border-radius: 1.5rem; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 18px 40px -28px rgba(15,23,42,.25); }
+        .hero { position: relative; overflow: hidden; border-radius: 2rem; color: #fff; background: linear-gradient(125deg, var(--brand-deep) 0%, var(--brand) 62%, color-mix(in srgb, var(--brand) 72%, #fff) 130%); box-shadow: 0 34px 70px -34px var(--brand); }
+        .hero:before { content: ""; position: absolute; right: -90px; top: -110px; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.28), transparent 68%); }
+        .hero:after { content: ""; position: absolute; left: 32%; bottom: -170px; width: 380px; height: 380px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.14), transparent 70%); }
+        .glass { background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 1.1rem; }
+        .sec-h { display: flex; align-items: center; gap: .7rem; font-weight: 800; font-size: 1.02rem; letter-spacing: -.01em; color: #0f172a; }
+        .sec-h i { width: 2.1rem; height: 2.1rem; border-radius: .8rem; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); font-style: normal; flex: none; }
+        .sec-h svg { width: 1.05rem; height: 1.05rem; }
+        .step-dot { width: 1.75rem; height: 1.75rem; border-radius: 999px; display: grid; place-items: center; font-size: .7rem; font-weight: 800; flex: none; }
+        .rise { animation: rise .55s cubic-bezier(.2,.8,.2,1) both; }
+        .rise-2 { animation-delay: .08s; } .rise-3 { animation-delay: .16s; } .rise-4 { animation-delay: .24s; }
+        @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        @keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+        .dialog { animation: pop .24s cubic-bezier(.2,.9,.3,1.1); }
+        a:focus-visible, button:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+        textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 16%, transparent); outline: 0; }
+        @media (prefers-reduced-motion: reduce) { .rise, .dialog { animation: none; } }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff; } body:before { display: none; }
+            .card { box-shadow: none; } .hero { box-shadow: none; }
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/animations.css' %}?v=2">
+    <script defer src="{% static 'js/animations.js' %}?v=2"></script>
+</head>
+<body class="min-h-screen pb-28 lg:pb-0" x-data="{ accept: false, reply: false }" @keydown.escape.window="accept = false; reply = false">
+
+    <!-- Top bar -->
+    <header class="no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+                {% if agency.get_logo %}
+                <img src="{{ agency.get_logo }}" alt="{{ agency.display_agency_name }}" class="h-10 w-auto max-w-[150px] object-contain">
+                {% else %}
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white text-base font-extrabold shrink-0 shadow-lg" style="background: linear-gradient(135deg, var(--brand), var(--brand-deep))">{{ agency.display_agency_name|slice:":1"|upper }}</div>
+                {% endif %}
+                <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-slate-900 truncate">{{ agency.display_agency_name }}</div>
+                    {% if agency.agency_tagline %}<div class="text-xs text-slate-500 truncate">{{ agency.agency_tagline }}</div>{% endif %}
+                </div>
+            </div>
+            <div class="shrink-0">
+                {% if proposal.status == 'ACCEPTED' or accepted_just_now %}
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Accepted</span>
+                {% elif proposal.status == 'CANCELLED' %}
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border border-slate-300 bg-slate-100 text-slate-600"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Cancelled</span>
+                {% else %}
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border bg-white" style="border-color: var(--brand-line); color: var(--brand)"><span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background: var(--brand)"></span>Awaiting your reply</span>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+
+        {% if accepted_just_now %}
+        <div class="rise rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900 flex items-start gap-3" role="status">
+            <span class="mt-0.5 w-6 h-6 rounded-full bg-emerald-500 text-white grid place-items-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span>Thank you. Your acceptance has been recorded and {{ agency.display_agency_name }} has been notified. They will contact you with the next steps.</span>
+        </div>
+        {% elif reply_sent_just_now %}
+        <div class="rise rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4 text-sm text-sky-900 flex items-start gap-3" role="status">
+            <span class="mt-0.5 w-6 h-6 rounded-full bg-sky-500 text-white grid place-items-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span>Your message was sent to {{ agency.display_agency_name }}. They will reply to you directly.</span>
+        </div>
+        {% endif %}
+
+        <!-- Hero -->
+        <section class="hero rise p-6 sm:p-10">
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
+                <div class="min-w-0 max-w-2xl">
+                    <span class="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.18em] px-3 py-1.5 rounded-full glass">Proposal<span class="opacity-60">·</span><span class="num">P-{{ proposal.id|stringformat:"04d" }}</span></span>
+                    <h1 class="mt-4 text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold leading-[1.1] tracking-tight">{{ proposal.title }}</h1>
+                    <p class="mt-3 text-sm sm:text-base text-white/85">Prepared for <b class="text-white">{{ proposal.client_name }}</b>{% if proposal.lead.city or proposal.lead.country %}<span class="opacity-80"> · {{ proposal.lead.city }}{% if proposal.lead.city and proposal.lead.country %}, {% endif %}{{ proposal.lead.country }}</span>{% endif %}</p>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0 lg:w-[31rem]">
+                    <div class="glass px-3.5 py-3"><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Investment</div><div class="mt-1 text-sm sm:text-base font-extrabold num leading-tight sm:whitespace-nowrap">{{ proposal.currency }} {{ proposal.investment_amount|floatformat:"2g" }}</div></div>
+                    <div class="glass px-3.5 py-3"><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Timeline</div><div class="mt-1 text-sm sm:text-base font-extrabold leading-tight">{{ proposal.timeline }}</div></div>
+                    <div class="glass px-3.5 py-3"><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Date</div><div class="mt-1 text-sm sm:text-base font-extrabold num leading-tight">{{ proposal.created_at|date:"j M Y" }}</div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Progress -->
+        <section class="card rise rise-2 px-5 sm:px-7 py-4 no-print" aria-label="Proposal progress">
+            <ol class="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                <li class="flex items-center gap-2.5 min-w-0"><span class="step-dot text-white" style="background: var(--brand)"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="truncate hidden sm:inline">Received</span></li>
+                <li class="h-0.5 flex-1 rounded" style="background: var(--brand)"></li>
+                <li class="flex items-center gap-2.5 min-w-0"><span class="step-dot text-white" style="background: var(--brand)"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="truncate hidden sm:inline">Reviewing</span></li>
+                <li class="h-0.5 flex-1 rounded {% if proposal.status == 'ACCEPTED' or accepted_just_now %}{% else %}bg-slate-200{% endif %}" {% if proposal.status == 'ACCEPTED' or accepted_just_now %}style="background: var(--brand)"{% endif %}></li>
+                <li class="flex items-center gap-2.5 min-w-0">
+                    {% if proposal.status == 'ACCEPTED' or accepted_just_now %}
+                    <span class="step-dot text-white bg-emerald-500"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="truncate text-emerald-700">Accepted</span>
+                    {% elif proposal.status == 'CANCELLED' %}
+                    <span class="step-dot bg-slate-200 text-slate-500">3</span><span class="truncate text-slate-500">Closed</span>
+                    {% else %}
+                    <span class="step-dot bg-white text-slate-500 border-2 border-slate-300">3</span><span class="truncate text-slate-500">Your decision</span>
+                    {% endif %}
+                </li>
+            </ol>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px] gap-5 lg:gap-6 items-start">
+
+            <!-- Summary and actions (sticky on large screens) -->
+            <aside class="order-first lg:order-last lg:sticky lg:top-6 no-print rise rise-3">
+                <div class="card overflow-hidden">
+                    <div class="h-1.5" style="background: linear-gradient(90deg, var(--brand), color-mix(in srgb, var(--brand) 55%, #fff))"></div>
+                    <div class="p-6">
+                        <div class="text-[11px] font-bold uppercase tracking-widest text-slate-500">Total investment</div>
+                        <div class="mt-1.5 text-3xl font-extrabold text-slate-900 num tracking-tight">{{ proposal.currency }} {{ proposal.investment_amount|floatformat:"2g" }}</div>
+
+                        <dl class="mt-5 text-sm">
+                            <div class="flex justify-between gap-3 py-2.5 border-t border-slate-100"><dt class="text-slate-500">Timeline</dt><dd class="font-semibold text-slate-900 text-right">{{ proposal.timeline }}</dd></div>
+                            <div class="flex justify-between gap-3 py-2.5 border-t border-slate-100"><dt class="text-slate-500">Prepared for</dt><dd class="font-semibold text-slate-900 text-right">{{ proposal.client_name }}</dd></div>
+                            <div class="flex justify-between gap-3 py-2.5 border-t border-slate-100"><dt class="text-slate-500">Reference</dt><dd class="font-semibold text-slate-900 text-right num">P-{{ proposal.id|stringformat:"04d" }}</dd></div>
+                        </dl>
+
+                        {% if proposal.status == 'ACCEPTED' or accepted_just_now %}
+                        <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm text-emerald-900">
+                            <div class="font-bold flex items-center gap-2"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>This proposal is accepted.</div>
+                            {% if proposal.client_feedback %}<div class="mt-1.5 text-xs text-emerald-800">Your note: {{ proposal.client_feedback }}</div>{% endif %}
+                        </div>
+                        {% elif proposal.status == 'CANCELLED' %}
+                        <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-700">
+                            This proposal is no longer open for online acceptance. Contact {{ agency.display_agency_name }} for an updated version.
+                        </div>
+                        {% else %}
+                        <button type="button" @click="accept = true; reply = false" class="btn-brand mt-5 w-full rounded-2xl px-4 py-3.5 text-sm font-extrabold">Accept proposal</button>
+                        <button type="button" @click="reply = true; accept = false" class="btn-line mt-2.5 w-full rounded-2xl px-4 py-3 text-sm font-bold">Ask a question</button>
+                        <p class="mt-3 text-[11px] leading-relaxed text-slate-500 text-center">Nothing is charged by accepting. {{ agency.display_agency_name }} will contact you first about the next steps.</p>
+                        {% endif %}
+
+                        {% if whatsapp_url or contact_email %}
+                        <div class="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500">
+                            <div class="font-bold text-slate-700 mb-2">Prefer to talk?</div>
+                            <div class="flex flex-wrap gap-2">
+                                {% if whatsapp_url %}<a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold hover:bg-emerald-100 transition">WhatsApp</a>{% endif %}
+                                {% if contact_email %}<a href="mailto:{{ contact_email }}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 text-slate-700 border border-slate-200 font-bold hover:bg-slate-100 transition">Email</a>{% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Proposal document -->
+            <div class="space-y-5 min-w-0">
+
+                {% if proposal.lead.industry or proposal.lead.website %}
+                <section class="card rise rise-3 p-6 sm:p-7">
+                    <h2 class="sec-h"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></i>About your business</h2>
+                    <p class="mt-3 text-sm leading-relaxed text-slate-600">
+                        {% if proposal.lead.industry %}Industry: <b class="text-slate-900">{{ proposal.lead.industry }}</b>.{% endif %}
+                        {% if proposal.lead.website %}Current website: <a href="{{ proposal.lead.website }}" target="_blank" rel="noopener nofollow" class="link-brand font-semibold underline underline-offset-2 break-all">{{ proposal.lead.website }}</a>{% endif %}
+                    </p>
+                </section>
+                {% endif %}
+
+                <section class="card rise rise-3 p-6 sm:p-7">
+                    <h2 class="sec-h"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Scope of work</h2>
+                    {% if scope_lines %}
+                    <ol class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {% for line in scope_lines %}
+                        <li class="flex gap-3.5 p-4 rounded-2xl border bg-slate-50/70 text-sm leading-relaxed text-slate-700" style="border-color: #e8ecf4">
+                            <span class="w-8 h-8 rounded-xl grid place-items-center text-xs font-extrabold num shrink-0" style="background: var(--brand-soft); color: var(--brand)">{{ forloop.counter|stringformat:"02d" }}</span>
+                            <span class="pt-1">{{ line }}</span>
+                        </li>
+                        {% endfor %}
+                    </ol>
+                    {% else %}
+                    <p class="mt-3 text-sm text-slate-700 whitespace-pre-line leading-relaxed">{{ proposal.scope_summary }}</p>
+                    {% endif %}
+                </section>
+
+                <section class="grid grid-cols-1 sm:grid-cols-2 gap-5 rise rise-4">
+                    <div class="card p-6 sm:p-7">
+                        <h2 class="sec-h"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></i>Timeline</h2>
+                        <div class="mt-4 text-2xl font-extrabold tracking-tight text-slate-900">{{ proposal.timeline }}</div>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Counted from the day the deposit and the content you provide are received.</p>
+                    </div>
+                    <div class="card p-6 sm:p-7">
+                        <h2 class="sec-h"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg></i>Investment</h2>
+                        <table class="mt-4 w-full text-sm num">
+                            <tbody>
+                                <tr class="border-b border-slate-100"><td class="py-2.5 text-slate-600 pr-3">{{ proposal.title }}</td><td class="py-2.5 text-right text-slate-700 whitespace-nowrap">{{ proposal.currency }} {{ proposal.investment_amount|floatformat:"2g" }}</td></tr>
+                                <tr><td class="pt-3 font-extrabold text-slate-900">Total</td><td class="pt-3 text-right font-extrabold whitespace-nowrap link-brand">{{ proposal.currency }} {{ proposal.investment_amount|floatformat:"2g" }}</td></tr>
+                            </tbody>
+                        </table>
+                        {% if proposal.notes %}<p class="mt-3 text-sm leading-relaxed text-slate-600 whitespace-pre-line">{{ proposal.notes }}</p>{% endif %}
+                    </div>
+                </section>
+
+                <section class="card p-6 sm:p-7">
+                    <h2 class="sec-h"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>What happens next</h2>
+                    <ol class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                        <li class="p-4 rounded-2xl bg-slate-50/70 border border-slate-100"><span class="step-dot text-white mb-2.5" style="background: var(--brand)">1</span><div class="font-bold text-slate-900">Review</div><p class="mt-1 text-xs leading-relaxed text-slate-600">Read the scope, the timeline and the investment on this page.</p></li>
+                        <li class="p-4 rounded-2xl bg-slate-50/70 border border-slate-100"><span class="step-dot text-white mb-2.5" style="background: var(--brand)">2</span><div class="font-bold text-slate-900">Confirm</div><p class="mt-1 text-xs leading-relaxed text-slate-600">Accept the proposal, or ask for a change. We reply to you directly.</p></li>
+                        <li class="p-4 rounded-2xl bg-slate-50/70 border border-slate-100"><span class="step-dot text-white mb-2.5" style="background: var(--brand)">3</span><div class="font-bold text-slate-900">Kick off</div><p class="mt-1 text-xs leading-relaxed text-slate-600">We agree the deposit and the start date, then the work begins.</p></li>
+                    </ol>
+                </section>
+
+                {% if featured_projects %}
+                <section class="card p-6 sm:p-7">
+                    <h2 class="sec-h"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></i>Recent work</h2>
+                    <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {% for project in featured_projects %}
+                        <article class="rounded-2xl border border-slate-200 overflow-hidden bg-white hover:shadow-lg hover:-translate-y-0.5 transition">
+                            {% if project.image_url %}<div class="aspect-[16/9] bg-slate-100"><img src="{{ project.image_url }}" alt="{{ project.title }}" loading="lazy" class="w-full h-full object-cover"></div>{% endif %}
+                            <div class="p-4 text-sm">
+                                <div class="font-extrabold text-slate-900">{{ project.title }}</div>
+                                <div class="text-xs text-slate-500 mt-0.5">{{ project.category }}{% if project.client_name %} · {{ project.client_name }}{% endif %}</div>
+                                {% if project.result_metric %}<div class="mt-2 inline-block text-xs font-bold px-2.5 py-1 rounded-lg" style="background: var(--brand-soft); color: var(--brand)">{{ project.result_metric }}</div>{% endif %}
+                                {% if project.description %}<p class="mt-2 text-xs leading-relaxed text-slate-600 line-clamp-3">{{ project.description }}</p>{% endif %}
+                                {% if project.technologies %}<div class="mt-2 text-[11px] text-slate-400">{{ project.technologies }}</div>{% endif %}
+                                {% if project.demo_url %}<a href="{{ project.demo_url }}" target="_blank" rel="noopener" class="mt-2.5 inline-block text-xs font-bold link-brand underline underline-offset-2">View live site</a>{% endif %}
+                            </div>
+                        </article>
+                        {% endfor %}
+                    </div>
+                    {% if portfolio_url %}<p class="mt-4 text-sm"><a href="{{ portfolio_url }}" target="_blank" rel="noopener" class="link-brand font-bold underline underline-offset-2">See the full portfolio</a></p>{% endif %}
+                </section>
+                {% elif portfolio_url %}
+                <section class="card p-6 sm:p-7">
+                    <h2 class="sec-h"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></i>Recent work</h2>
+                    <p class="mt-3 text-sm"><a href="{{ portfolio_url }}" target="_blank" rel="noopener" class="link-brand font-bold underline underline-offset-2">See our portfolio</a></p>
+                </section>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-10 pt-2 text-xs text-slate-500 flex flex-col sm:flex-row sm:justify-between gap-1">
+        <span>{{ agency.display_agency_name }}{% if agency.agency_website %} · <a href="{{ agency.agency_website }}" target="_blank" rel="noopener" class="underline underline-offset-2">{{ agency.agency_website }}</a>{% endif %}</span>
+        <span>This proposal was prepared for {{ proposal.client_name }}.</span>
+    </footer>
+
+    {% if proposal.status != 'ACCEPTED' and proposal.status != 'CANCELLED' %}
+    <!-- Phones: the decision buttons stay in reach -->
+    <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 no-print bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-3 flex items-center gap-3" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom))">
+        <div class="min-w-0">
+            <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total</div>
+            <div class="text-base font-extrabold num text-slate-900 truncate">{{ proposal.currency }} {{ proposal.investment_amount|floatformat:"2g" }}</div>
+        </div>
+        <button type="button" @click="reply = true; accept = false" class="btn-line ml-auto rounded-xl px-4 py-3 text-sm font-bold">Ask</button>
+        <button type="button" @click="accept = true; reply = false" class="btn-brand rounded-xl px-5 py-3 text-sm font-extrabold">Accept</button>
+    </div>
+
+    <!-- Accept dialog -->
+    <div x-show="accept" x-cloak class="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4" @click.self="accept = false">
+        <div class="dialog w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="accept-title">
+            <span class="w-11 h-11 rounded-2xl grid place-items-center text-white mb-4" style="background: linear-gradient(135deg, var(--brand), var(--brand-deep))"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <h3 id="accept-title" class="text-lg font-extrabold text-slate-900">Accept this proposal</h3>
+            <p class="mt-1 text-sm leading-relaxed text-slate-600">{{ agency.display_agency_name }} will be notified and will contact you about the next steps and the deposit.</p>
+            <form method="POST" class="mt-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="accept">
+                <label for="client_notes" class="block text-xs font-bold text-slate-700 mb-1.5">Anything we should know before starting? (optional)</label>
+                <textarea id="client_notes" name="client_notes" rows="3" placeholder="Preferred start date, content you will send, questions about the deposit" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"></textarea>
+                <div class="mt-5 flex justify-end gap-2">
+                    <button type="button" @click="accept = false" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="btn-brand px-5 py-2.5 rounded-xl text-sm font-extrabold">Confirm acceptance</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Question dialog -->
+    <div x-show="reply" x-cloak class="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4" @click.self="reply = false">
+        <div class="dialog w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="reply-title">
+            <span class="w-11 h-11 rounded-2xl grid place-items-center mb-4" style="background: var(--brand-soft); color: var(--brand)"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-5A8.5 8.5 0 1 1 21 11.5z"/></svg></span>
+            <h3 id="reply-title" class="text-lg font-extrabold text-slate-900">Ask {{ agency.display_agency_name }} a question</h3>
+            <p class="mt-1 text-sm leading-relaxed text-slate-600">Ask about the scope, the timeline or the payment schedule, or request a change.</p>
+            <form method="POST" class="mt-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reply">
+                <label for="message" class="block text-xs font-bold text-slate-700 mb-1.5">Your message</label>
+                <textarea id="message" name="message" rows="4" required placeholder="For example: can we add an Instagram feed to the homepage?" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"></textarea>
+                <div class="mt-5 flex justify-end gap-2">
+                    <button type="button" @click="reply = false" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="btn-brand px-5 py-2.5 rounded-xl text-sm font-extrabold">Send message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</body>
+</html>

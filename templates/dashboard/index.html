@@ -1,0 +1,757 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Dashboard — LeadRadar AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6 w-full" x-data="{
+    currency: 'USD',
+    currencyFlag: '🇺🇸',
+    currencySymbol: '$',
+    currencyOpen: false,
+    selectedRows: [],
+    searchQuery: '',
+    toggleRow(id) {
+        if (this.selectedRows.includes(id)) {
+            this.selectedRows = this.selectedRows.filter(r => r !== id);
+        } else {
+            this.selectedRows.push(id);
+        }
+    },
+    setCurrency(curr, flag, sym) {
+        this.currency = curr;
+        this.currencyFlag = flag;
+        this.currencySymbol = sym;
+        this.currencyOpen = false;
+    }
+}">
+
+    <!-- Top Greeting Section -->
+    <div class="space-y-1">
+        <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="layout-dashboard" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight heading-font">
+            <span id="lr-greeting">Welcome back</span>, {{ user.full_name|default:user.username }}
+        </h1>
+<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+            Stay on top of your leads, monitor progress, and track status.
+        </p></div></div>
+        <script>
+            /* greeting follows the visitor's own clock, not the server's */
+            (function () {
+                var h = new Date().getHours(), el = document.getElementById('lr-greeting');
+                if (el) { el.textContent = h < 12 ? 'Good morning' : (h < 18 ? 'Good afternoon' : 'Good evening'); }
+            })();
+        </script>
+    </div>
+
+    <!-- Today's work: what needs you right now -->
+    <div class="flex flex-wrap gap-2.5">
+        <a href="{% url 'automation:approvals' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border transition {% if automation.pending_approvals %}bg-tool text-white border-tool shadow-md shadow-tool/20{% else %}bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700{% endif %}">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> {{ automation.pending_approvals }} email{{ automation.pending_approvals|pluralize }} waiting for approval
+        </a>
+        <a href="{% url 'automation:replies' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300 transition">
+            <i data-lucide="inbox" class="w-3.5 h-3.5 text-emerald-500"></i> {{ automation.interested_replies }} interested repl{{ automation.interested_replies|pluralize:"y,ies" }}
+        </a>
+        <a href="{% url 'crm:kanban' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300 transition">
+            <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-amber-500"></i> {{ followups_due }} follow-up{{ followups_due|pluralize }} due
+        </a>
+        <a href="{% url 'website:inquiries' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border transition {% if website_new_inquiries %}bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/20{% else %}bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700{% endif %}">
+            <i data-lucide="globe" class="w-3.5 h-3.5"></i> {{ website_new_inquiries }} new website inquir{{ website_new_inquiries|pluralize:"y,ies" }}
+        </a>
+        <a href="{% url 'automation:searches' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300 transition">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-indigo-500"></i> {{ automation.daily_searches }} daily search{{ automation.daily_searches|pluralize:",es" }}
+        </a>
+    </div>
+
+    <!-- Main Dashboard 3-Column Asymmetric Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- ========================================== -->
+        <!-- LEFT COLUMN: Pipeline, Sectors, Limit & Automation -->
+        <!-- ========================================== -->
+        <div class="lg:col-span-4 flex flex-col gap-5">
+
+            <!-- Card 1: Pipeline Value & Sectors -->
+            <div class="rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] space-y-5">
+
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Pipeline Value</span>
+
+                    <div class="relative">
+                        <button @click="currencyOpen = !currencyOpen"
+                                type="button"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-slate-300 transition shadow-sm">
+                            <span x-text="currencyFlag">🇺🇸</span>
+                            <span x-text="currency">USD</span>
+                            <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+                        </button>
+
+                        <div x-show="currencyOpen"
+                             @click.away="currencyOpen = false"
+                             x-cloak
+                             class="absolute right-0 mt-2 w-32 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 p-1.5 shadow-xl z-30 text-xs space-y-1">
+                            <button type="button" @click="setCurrency('USD', '🇺🇸', '$')" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-bold flex items-center gap-2">
+                                <span>🇺🇸</span> USD ($)
+                            </button>
+                            <button type="button" @click="setCurrency('EUR', '🇩🇪', '€')" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-bold flex items-center gap-2">
+                                <span>🇩🇪</span> EUR (€)
+                            </button>
+                            <button type="button" @click="setCurrency('GBP', '🇬🇧', '£')" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-bold flex items-center gap-2">
+                                <span>🇬🇧</span> GBP (£)
+                            </button>
+                            <button type="button" @click="setCurrency('AED', '🇦🇪', 'AED')" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-bold flex items-center gap-2">
+                                <span>🇦🇪</span> AED (AED)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <div class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white heading-font tracking-tight">
+                        <span x-text="currencySymbol">$</span>{{ total_pipeline_val }}
+                    </div>
+                    {% if pipeline_change is not None %}
+                    <div class="inline-flex items-center gap-1.5 text-xs font-bold {% if pipeline_change >= 0 %}text-emerald-500{% else %}text-rose-500{% endif %}">
+                        <span>{% if pipeline_change >= 0 %}↑{% else %}↓{% endif %} {{ pipeline_change|cut:"-" }}%</span>
+                        <span class="text-slate-400 font-normal">than last month</span>
+                    </div>
+                    {% else %}
+                    <div class="text-xs text-slate-400">{{ open_proposals }} open proposal{{ open_proposals|pluralize }} of {{ total_proposals }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <a href="{% url 'leads:find_leads' %}"
+                       class="flex-1 py-3 px-4 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition hover:bg-slate-800">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m17 2 4 4-4 4"/>
+                            <path d="M3 6h18"/>
+                            <path d="m7 22-4-4 4-4"/>
+                            <path d="M21 18H3"/>
+                        </svg>
+                        <span>Find Leads</span>
+                    </a>
+
+                    <a href="{% url 'leads:import_csv' %}"
+                       class="flex-1 py-3 px-4 rounded-2xl bg-white dark:bg-[#1A2234] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition hover:bg-slate-50">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m7 15 5 5 5-5"/>
+                            <path d="m7 9 5-5 5 5"/>
+                        </svg>
+                        <span>Import CSV</span>
+                    </a>
+                </div>
+
+                <!-- Sectors -->
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
+                    <div class="text-[11px] font-bold text-slate-400 dark:text-slate-400">
+                        Sectors &bull; Total {{ sector_total }} sector{{ sector_total|pluralize }}
+                    </div>
+
+                    {% if sectors %}
+                    <div class="grid grid-cols-3 gap-2 text-left">
+                        {% for s in sectors %}
+                        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-1">
+                            <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                                <span class="flex items-center gap-1 truncate"><i data-lucide="{{ s.icon }}" class="w-3 h-3 shrink-0"></i> <span class="truncate">{{ s.name }}</span></span>
+                            </div>
+                            <div class="text-xs font-black text-slate-900 dark:text-white mt-1">{{ s.count }} lead{{ s.count|pluralize }}</div>
+                            <div class="text-[9px] text-slate-400 leading-none">{{ s.high }} high opportunity</div>
+                            <div class="text-[9px] {% if s.contacted %}text-emerald-500{% else %}text-slate-400{% endif %} font-bold pt-0.5">{{ s.status }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-[11px] text-slate-400">Your sectors appear here after you add leads.</div>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <!-- Card 2: Daily Sending Limit -->
+            <div class="rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] space-y-3.5">
+                <div class="text-xs font-extrabold text-slate-900 dark:text-white">
+                    Daily Sending Limit
+                </div>
+
+                <div class="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
+                    <div class="bg-tool h-full rounded-full transition-all duration-500" style="width: {{ automation.sent_pct }}%;"></div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-extrabold text-slate-800 dark:text-slate-200">{{ automation.sent_today }} <span class="font-normal text-slate-400 text-[11px]">sent today out of</span></span>
+                    <span class="font-extrabold text-slate-800 dark:text-slate-200">{{ automation.daily_cap }}</span>
+                </div>
+                {% if not mail_ready %}
+                <a href="{% url 'accounts:settings' %}" class="block text-[11px] font-bold text-amber-600 dark:text-amber-400 underline">Connect your mailbox to start sending</a>
+                {% endif %}
+            </div>
+
+            <!-- Card 3: Automation (Black & Orange cards side by side) -->
+            <div class="rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-white">
+                        <svg class="w-4 h-4 text-slate-700 dark:text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="20" height="14" x="2" y="5" rx="3"></rect>
+                            <line x1="2" x2="22" y1="10" y2="10"></line>
+                        </svg>
+                        <span>My Automation</span>
+                    </div>
+                    <a href="{% url 'automation:sequences' %}" class="text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                        Manage
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+
+                    <!-- Card A: Sequences -->
+                    <a href="{% url 'automation:sequences' %}" class="rounded-2xl bg-[#18181B] text-white p-3.5 shadow-md flex flex-col justify-between h-32 relative overflow-hidden border border-slate-800">
+                        <div class="flex items-center justify-between">
+                            <svg class="w-3.5 h-3.5 text-white/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <path d="M5 8.5a7 7 0 0 1 0 7"></path>
+                                <path d="M8.5 6a10.5 10.5 0 0 1 0 12"></path>
+                                <path d="M12 3.5a14 14 0 0 1 0 17"></path>
+                            </svg>
+                            <span class="px-2 py-0.5 rounded-full bg-white/20 text-[9px] font-bold text-white">{% if automation.active_sequences %}Active{% else %}Not set up{% endif %}</span>
+                        </div>
+                        <div class="flex items-center gap-1 opacity-80 self-end -mt-2">
+                            <div class="w-3.5 h-3.5 rounded-full bg-amber-500"></div>
+                            <div class="w-3.5 h-3.5 rounded-full bg-red-500 -ml-2"></div>
+                        </div>
+                        <div class="pt-2">
+                            <div class="text-[9px] text-white/50 leading-tight">Auto Sequences</div>
+                            <div class="text-[13px] font-black tracking-wide">{{ automation.active_sequences }} active</div>
+                            <div class="flex items-center justify-between text-[8px] text-white/60 mt-1">
+                                <span>{{ automation.in_progress }} in progress</span>
+                                <span>{{ automation.due_now }} due</span>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Card B: AI Research -->
+                    <a href="{% url 'leads:list' %}" class="rounded-2xl bg-tool text-white p-3.5 shadow-md flex flex-col justify-between h-32 relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <svg class="w-3.5 h-3.5 text-white/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <path d="M5 8.5a7 7 0 0 1 0 7"></path>
+                                <path d="M8.5 6a10.5 10.5 0 0 1 0 12"></path>
+                                <path d="M12 3.5a14 14 0 0 1 0 17"></path>
+                            </svg>
+                            <span class="px-2 py-0.5 rounded-full bg-white/25 text-[9px] font-bold text-white">{{ ai_provider }}</span>
+                        </div>
+                        <div class="self-center opacity-40">
+                            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/>
+                            </svg>
+                        </div>
+                        <div class="pt-2">
+                            <div class="text-[9px] text-white/70 leading-tight">AI Research</div>
+                            <div class="text-[13px] font-black tracking-wide">{{ researched_count }} researched</div>
+                            <div class="text-[8px] text-white/80 mt-1">{{ audits_count }} websites audited</div>
+                        </div>
+                    </a>
+
+                </div>
+            </div>
+
+            <!-- Card 4: Best leads to contact next (also lines the left column up with the activity table) -->
+            <div class="flex-1 rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-white"><i data-lucide="flame" class="w-4 h-4 text-tool"></i><span>Best leads to contact next</span></div>
+                    <a href="{% url 'leads:list' %}" class="text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">View all</a>
+                </div>
+                <div class="space-y-1">
+                    {% for l in hot_leads %}
+                    <a href="{% url 'leads:detail' pk=l.id %}" class="flex items-center gap-3 p-2.5 -mx-2.5 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                        <span class="w-9 h-9 rounded-xl bg-tool/10 text-tool font-black text-sm flex items-center justify-center shrink-0">{{ l.name|slice:":1"|upper }}</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-[13px] font-bold text-slate-900 dark:text-white truncate">{{ l.name }}</span>
+                            <span class="block text-[11px] text-slate-400 truncate">{{ l.industry }}{% if l.city %} &middot; {{ l.city }}{% endif %}</span>
+                        </span>
+                        <span class="flex flex-col items-end gap-1 shrink-0">
+                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full {% if l.level == 'HIGH' %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-400{% elif l.level == 'MEDIUM' %}bg-amber-500/15 text-amber-600 dark:text-amber-400{% else %}bg-slate-500/15 text-slate-500 dark:text-slate-400{% endif %}">{{ l.score }}</span>
+                            {% if not l.has_email %}<span class="text-[9px] font-bold text-amber-600 dark:text-amber-400">No email</span>{% endif %}
+                        </span>
+                    </a>
+                    {% empty %}
+                    <div class="py-8 text-center text-xs text-slate-400">No new leads waiting. <a href="{% url 'leads:find_leads' %}" class="font-bold text-tool hover:underline">Find more leads</a></div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- ========================================== -->
+        <!-- RIGHT COLUMN: 4 Stats, Chart & Table -->
+        <!-- ========================================== -->
+        <div class="lg:col-span-8 flex flex-col gap-5">
+
+            <!-- Top Section: 4 Stat Cards (Left) + Activity Chart (Right) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+
+                <!-- 4 Stat Cards in 2x2 Grid -->
+                <div class="md:col-span-6 grid grid-cols-2 gap-4">
+
+                    <!-- Stat 1: Won Revenue (Orange Vibrant Card) -->
+                    <div class="rounded-[26px] p-5 bg-tool text-white flex flex-col justify-between shadow-lg shadow-tool/20 relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-white/85">Won Revenue</span>
+                            <div class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">
+                                <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
+                                    <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="my-3">
+                            <div class="text-2xl sm:text-3xl font-black heading-font text-white tracking-tight">
+                                ${{ won_revenue }}
+                            </div>
+                        </div>
+
+                        <div class="inline-flex items-center gap-1 text-[11px] font-bold text-white/90">
+                            {% if won_change is not None %}
+                            <span>{% if won_change >= 0 %}↑{% else %}↓{% endif %} {{ won_change|cut:"-" }}%</span>
+                            <span class="font-normal text-white/70">This month</span>
+                            {% else %}
+                            <span class="font-normal text-white/80">{{ won_count }} client{{ won_count|pluralize }} won</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Stat 2: Total Leads -->
+                    <div class="rounded-[26px] p-5 bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Leads</span>
+                            <div class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="my-3">
+                            <div class="text-2xl sm:text-3xl font-black heading-font text-slate-900 dark:text-white tracking-tight">
+                                {{ total_leads }}
+                            </div>
+                        </div>
+
+                        <div class="inline-flex items-center gap-1 text-[11px] font-bold {% if leads_change is None or leads_change >= 0 %}text-emerald-500{% else %}text-rose-500{% endif %}">
+                            {% if leads_change is not None %}
+                            <span>{% if leads_change >= 0 %}↑{% else %}↓{% endif %} {{ leads_change|cut:"-" }}%</span>
+                            <span class="text-slate-400 font-normal">This month</span>
+                            {% else %}
+                            <span>+{{ new_this_month }}</span>
+                            <span class="text-slate-400 font-normal">This month</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Stat 3: Emails Sent -->
+                    <div class="rounded-[26px] p-5 bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Emails Sent</span>
+                            <div class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="my-3">
+                            <div class="text-2xl sm:text-3xl font-black heading-font text-slate-900 dark:text-white tracking-tight">
+                                {{ sent_30 }}
+                            </div>
+                        </div>
+
+                        <div class="inline-flex items-center gap-1 text-[11px] font-bold {% if sent_change is None or sent_change >= 0 %}text-emerald-500{% else %}text-rose-500{% endif %}">
+                            {% if sent_change is not None %}
+                            <span>{% if sent_change >= 0 %}↑{% else %}↓{% endif %} {{ sent_change|cut:"-" }}%</span>
+                            {% endif %}
+                            <span class="text-slate-400 font-normal">Last 30 days</span>
+                        </div>
+                    </div>
+
+                    <!-- Stat 4: Replies -->
+                    <div class="rounded-[26px] p-5 bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Replies</span>
+                            <div class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <path d="M5 22h14"></path>
+                                    <path d="M5 2h14"></path>
+                                    <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path>
+                                    <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="my-3">
+                            <div class="text-2xl sm:text-3xl font-black heading-font text-slate-900 dark:text-white tracking-tight">
+                                {{ replies_30 }}
+                            </div>
+                        </div>
+
+                        <div class="inline-flex items-center gap-1 text-[11px] font-bold {% if replies_change is None or replies_change >= 0 %}text-emerald-500{% else %}text-rose-500{% endif %}">
+                            {% if reply_rate is not None %}
+                            <span>{{ reply_rate }}%</span>
+                            <span class="text-slate-400 font-normal">reply rate</span>
+                            {% else %}
+                            <span class="text-slate-400 font-normal">Last 30 days</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Outreach Activity Bar Chart -->
+                <div class="md:col-span-6 rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] flex flex-col justify-between">
+
+                    <div class="space-y-0.5">
+                        <div class="text-sm font-extrabold text-slate-900 dark:text-white">
+                            Outreach Activity
+                        </div>
+                        <div class="text-[11px] text-slate-400">
+                            Emails you sent and replies you got, month by month
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] py-2">
+                        <span class="font-bold text-slate-800 dark:text-slate-200">Sent and Replies</span>
+                        <div class="flex items-center gap-3">
+                            <span class="inline-flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300">
+                                <span class="w-2 h-2 rounded-full bg-tool"></span> Sent
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300">
+                                <span class="w-2 h-2 rounded-full bg-slate-900 dark:bg-white"></span> Replies
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="pt-3">
+                        <div class="flex items-end justify-between h-40 gap-2 px-1 relative">
+
+                            <!-- Background grid lines and labels (scaled to your real numbers) -->
+                            <div class="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none text-[9px] text-slate-300 dark:text-slate-700 font-mono">
+                                {% for tick in chart_ticks %}
+                                <div class="border-b {% if forloop.last %}border-slate-100{% else %}border-dashed border-slate-100{% endif %} dark:border-slate-800 pb-0.5">{{ tick }}</div>
+                                {% endfor %}
+                            </div>
+
+                            {% for bar in chart_bars %}
+                            <div class="flex-1 flex flex-col items-center justify-end h-full z-10 group" title="{{ bar.label }}: {{ bar.sent }} sent, {{ bar.replies }} replies">
+                                <div class="w-full max-w-[20px] flex flex-col gap-1 items-center">
+                                    <div class="w-full bg-tool chart-striped-bar rounded-lg transition-all group-hover:scale-105" style="height: {{ bar.sent_px }}px;"></div>
+                                    <div class="w-full bg-[#18181B] dark:bg-slate-700 rounded-lg transition-all group-hover:scale-105" style="height: {{ bar.replies_px }}px;"></div>
+                                </div>
+                                <span class="text-[9px] text-slate-400 mt-2">{{ bar.label }}</span>
+                            </div>
+                            {% endfor %}
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Bottom Section: Recent Activities Table -->
+            <div class="flex-1 rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] space-y-4">
+
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
+                        Recent Activities
+                    </h3>
+
+                    <div class="flex items-center gap-2">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400"></i>
+                            <input type="text"
+                                   x-model="searchQuery"
+                                   placeholder="Search"
+                                   class="pl-8 pr-3 py-1.5 rounded-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-tool w-40 sm:w-48">
+                        </div>
+
+                        <a href="{% url 'leads:list' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 shadow-sm">
+                            <span>All leads</span>
+                            <svg class="w-3 h-3 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="text-slate-400 dark:text-slate-500 font-semibold border-b border-slate-100 dark:border-slate-800 pb-2">
+                                <th class="py-3 px-3 w-8">
+                                    <input type="checkbox" class="w-4 h-4 rounded text-slate-900 dark:text-white border-slate-300 dark:border-slate-700 focus:ring-0">
+                                </th>
+                                <th class="py-3 px-4 font-semibold">Lead ID</th>
+                                <th class="py-3 px-4 font-semibold">Activity</th>
+                                <th class="py-3 px-4 font-semibold">Score</th>
+                                <th class="py-3 px-4 font-semibold">Status</th>
+                                <th class="py-3 px-4 font-semibold">Date</th>
+                                <th class="py-3 px-3 text-right"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+
+                            {% for a in activities %}
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition"
+                                :class="selectedRows.includes('{{ a.ref }}-{{ forloop.counter }}') ? 'bg-slate-50/80 dark:bg-slate-800/60' : ''"
+                                x-show="!searchQuery || '{{ a.lead|escapejs }} {{ a.text|truncatechars:80|escapejs }} {{ a.label }}'.toLowerCase().includes(searchQuery.toLowerCase())">
+                                <td class="py-3 px-3">
+                                    <input type="checkbox" @click="toggleRow('{{ a.ref }}-{{ forloop.counter }}')" :checked="selectedRows.includes('{{ a.ref }}-{{ forloop.counter }}')" class="w-4 h-4 rounded text-slate-900 border-slate-300 dark:border-slate-700">
+                                </td>
+                                <td class="py-3 px-4 text-slate-500 font-mono">{{ a.ref }}</td>
+                                <td class="py-3 px-4">
+                                    <a href="{% url 'leads:detail' pk=a.lead_id %}" class="flex items-center gap-2.5">
+                                        <div class="w-6 h-6 rounded-lg bg-{{ a.colour }}-500/15 text-{{ a.colour }}-500 flex items-center justify-center shrink-0">
+                                            <i data-lucide="{{ a.icon }}" class="w-3.5 h-3.5"></i>
+                                        </div>
+                                        <span class="min-w-0">
+                                            <span class="block font-bold text-slate-900 dark:text-white truncate max-w-[260px]">{{ a.lead }}</span>
+                                            <span class="block text-[11px] text-slate-400 font-normal truncate max-w-[260px]">{{ a.text }}</span>
+                                        </span>
+                                    </a>
+                                </td>
+                                <td class="py-3 px-4 font-extrabold text-slate-900 dark:text-white">{{ a.score }}</td>
+                                <td class="py-3 px-4">
+                                    <span class="inline-flex items-center gap-1.5 font-bold text-{{ a.colour }}-600 dark:text-{{ a.colour }}-400">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-{{ a.colour }}-500"></span>
+                                        {{ a.label }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-slate-500">{{ a.when|date:"d M, Y h:i A" }}</td>
+                                <td class="py-3 px-3 text-right text-slate-400 hover:text-slate-900"><a href="{% url 'leads:detail' pk=a.lead_id %}">&bull;&bull;&bull;</a></td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="py-10 text-center text-slate-400">No activity yet. Discover leads, run AI research or start a sequence and it shows up here.</td>
+                            </tr>
+                            {% endfor %}
+
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- INSIGHTS & TRENDS: charts built from your real numbers -->
+    <!-- ========================================== -->
+    <style>
+        .dc-seg { fill: none; transition: opacity .15s, stroke-width .15s; }
+        .dc-donut:hover .dc-seg { opacity: .45; }
+        .dc-donut .dc-seg:hover { opacity: 1; stroke-width: 15; }
+        .dc-col { transition: filter .15s; }
+        .dc-colwrap:hover .dc-col { filter: brightness(1.15); }
+        .dc-tip { position: absolute; pointer-events: none; z-index: 20; background: #0f172a; color: #fff; font-size: 11px; line-height: 1.45; padding: 7px 10px; border-radius: 10px; box-shadow: 0 8px 24px rgba(2,6,23,.35); white-space: nowrap; transform: translate(-50%, -112%); }
+    </style>
+    <div class="flex items-center gap-2.5 pt-2">
+        <span class="w-9 h-9 rounded-xl bg-tool/10 text-tool flex items-center justify-center"><i data-lucide="line-chart" class="w-[18px] h-[18px]"></i></span>
+        <div><h2 class="text-base font-extrabold text-slate-900 dark:text-white heading-font">Insights &amp; trends</h2><p class="text-[11px] text-slate-400">Charts built from your own leads, emails and replies. <a href="{% url 'reports:index' %}" class="font-bold text-tool hover:underline">Open full reports &rarr;</a></p></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section class="lg:col-span-8 rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div><div class="text-sm font-extrabold text-slate-900 dark:text-white">Last 30 days</div><div class="text-[11px] text-slate-400">New leads, emails sent and replies received, day by day</div></div>
+                <div id="dc-legend" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-bold text-slate-600 dark:text-slate-300"></div>
+            </div>
+            <div id="dc-line" class="relative mt-4 text-slate-400 dark:text-slate-500" style="height:260px"></div>
+        </section>
+        <section class="lg:col-span-4 rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
+            <div class="text-sm font-extrabold text-slate-900 dark:text-white">Sales funnel</div>
+            <div class="text-[11px] text-slate-400 mb-4">Leads that reached each stage or further</div>
+            <div id="dc-funnel"></div>
+        </section>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+        <section class="rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
+            <div class="text-sm font-extrabold text-slate-900 dark:text-white">Opportunity level</div>
+            <div class="text-[11px] text-slate-400 mb-4">How promising your leads are</div>
+            <div id="dc-levels"></div>
+        </section>
+        <section class="rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
+            <div class="text-sm font-extrabold text-slate-900 dark:text-white">What replies say</div>
+            <div class="text-[11px] text-slate-400 mb-4">Outcome of the replies we detected</div>
+            <div id="dc-outcomes"></div>
+        </section>
+        <section class="rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
+            <div class="text-sm font-extrabold text-slate-900 dark:text-white">Sequence status</div>
+            <div class="text-[11px] text-slate-400 mb-4">Leads inside your auto sequences</div>
+            <div id="dc-seqs"></div>
+        </section>
+        <section class="rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
+            <div class="text-sm font-extrabold text-slate-900 dark:text-white">Where leads come from</div>
+            <div class="text-[11px] text-slate-400 mb-4">Lead sources</div>
+            <div id="dc-sources" class="space-y-4"></div>
+        </section>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section class="lg:col-span-5 rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
+            <div class="text-sm font-extrabold text-slate-900 dark:text-white">Top industries</div>
+            <div class="text-[11px] text-slate-400 mb-4">Where most of your leads are</div>
+            <div id="dc-industry" class="space-y-4"></div>
+        </section>
+        <section class="lg:col-span-7 rounded-[28px] bg-white dark:bg-[#111827] p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
+            <div class="flex items-start justify-between gap-3">
+                <div><div class="text-sm font-extrabold text-slate-900 dark:text-white">Activity by weekday</div><div class="text-[11px] text-slate-400 mb-4">Emails sent and replies received, last 90 days. Shows your busiest days.</div></div>
+                <div class="flex items-center gap-3 text-[11px] font-bold text-slate-600 dark:text-slate-300 shrink-0"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-tool"></span>Sent</span><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Replies</span></div>
+            </div>
+            <div id="dc-weekday"></div>
+        </section>
+    </div>
+
+</div>
+
+{{ dash_charts|json_script:"dash-data" }}
+{% verbatim %}
+<script>
+(function () {
+  var el0 = document.getElementById('dash-data');
+  if (!el0) return;
+  var D = JSON.parse(el0.textContent);
+  var ACC = window.LR_ACCENT || '#FF5B26';
+  var C = { slate: '#64748b', blue: '#3b82f6', purple: '#8b5cf6', amber: '#f59e0b', indigo: '#6366f1', emerald: '#10b981', rose: '#f43f5e', sky: '#0ea5e9', teal: '#14b8a6' };
+  var GRAD = [ACC, '#6366f1', '#10b981', '#0ea5e9', '#f59e0b', '#8b5cf6'];
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function n(v) { return Number(v).toLocaleString('en-US'); }
+  function sum(a) { return a.reduce(function (t, x) { return t + (x.value || 0); }, 0); }
+  function pct(v, t) { return t ? Math.round(100 * v / t) : 0; }
+  function empty(el, text) { el.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">' + esc(text) + '</div>'; }
+  function nice(max) {
+    if (max <= 4) return { top: 4, step: 1 };
+    var raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag;
+    return { top: step * Math.ceil(max / step), step: step };
+  }
+
+  /* ---- 30-day lines with a shared tooltip ---- */
+  function drawLine() {
+    var el = $('dc-line'), d = D.daily, L = d.labels, cnt = L.length;
+    var series = [{ name: 'New leads', color: C.indigo, v: d.leads }, { name: 'Emails sent', color: ACC, v: d.sent }, { name: 'Replies', color: C.emerald, v: d.replies }];
+    $('dc-legend').innerHTML = series.map(function (s) {
+      var t = s.v.reduce(function (a, b) { return a + b; }, 0);
+      return '<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:' + s.color + '"></span>' + s.name + ' <span class="text-slate-400 font-semibold tabular-nums">' + n(t) + '</span></span>';
+    }).join('');
+    var W = el.clientWidth || 640, H = el.clientHeight || 260, pl = 32, pr = 10, pt = 10, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+    var max = 0; series.forEach(function (s) { s.v.forEach(function (x) { if (x > max) max = x; }); });
+    var sc = nice(max);
+    function X(i) { return pl + i * iw / (cnt - 1); }
+    function Y(v) { return pt + ih - (v / sc.top) * ih; }
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block"><defs><linearGradient id="dcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.indigo + '" stop-opacity=".25"/><stop offset="1" stop-color="' + C.indigo + '" stop-opacity="0"/></linearGradient></defs>';
+    for (var g = 0; g <= sc.top; g += sc.step) {
+      s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="currentColor" stroke-opacity="' + (g === 0 ? .35 : .15) + '" ' + (g === 0 ? '' : 'stroke-dasharray="3 4"') + '/>';
+      s += '<text x="' + (pl - 7) + '" y="' + (Y(g) + 3.5) + '" text-anchor="end" font-size="10" fill="currentColor">' + n(g) + '</text>';
+    }
+    var every = Math.max(1, Math.ceil(cnt / 7));
+    for (var i = 0; i < cnt; i += every) s += '<text x="' + X(i) + '" y="' + (H - 7) + '" text-anchor="' + (i === 0 ? 'start' : 'middle') + '" font-size="10" fill="currentColor">' + esc(L[i]) + '</text>';
+    function path(v) {
+      var p = 'M' + X(0) + ' ' + Y(v[0]);
+      for (var k = 1; k < cnt; k++) { var mx = (X(k - 1) + X(k)) / 2; p += ' C' + mx + ' ' + Y(v[k - 1]) + ' ' + mx + ' ' + Y(v[k]) + ' ' + X(k) + ' ' + Y(v[k]); }
+      return p;
+    }
+    var p0 = path(series[0].v);
+    s += '<path d="' + p0 + ' L' + X(cnt - 1) + ' ' + Y(0) + ' L' + X(0) + ' ' + Y(0) + ' Z" fill="url(#dcg)"/>';
+    series.forEach(function (sr) { s += '<path d="' + path(sr.v) + '" fill="none" stroke="' + sr.color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'; });
+    s += '<line id="dc-guide" y1="' + pt + '" y2="' + (pt + ih) + '" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 3" style="display:none"/>';
+    series.forEach(function (sr, k) { s += '<circle id="dc-dot' + k + '" r="4.5" fill="' + sr.color + '" stroke="#fff" stroke-width="2" style="display:none"/>'; });
+    s += '<rect id="dc-hit" x="' + pl + '" y="' + pt + '" width="' + iw + '" height="' + ih + '" fill="transparent"/></svg><div id="dc-tip" class="dc-tip" style="display:none"></div>';
+    el.innerHTML = s;
+    if (!max) el.insertAdjacentHTML('beforeend', '<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="text-xs font-semibold text-slate-400 px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80">No activity in the last 30 days yet</span></div>');
+    var hit = $('dc-hit'), guide = $('dc-guide'), tip = $('dc-tip');
+    hit.addEventListener('mousemove', function (e) {
+      var r = el.getBoundingClientRect(), idx = Math.max(0, Math.min(cnt - 1, Math.round((e.clientX - r.left - pl) / iw * (cnt - 1))));
+      guide.setAttribute('x1', X(idx)); guide.setAttribute('x2', X(idx)); guide.style.display = '';
+      var top = H;
+      series.forEach(function (sr, k) { var dot = $('dc-dot' + k); dot.setAttribute('cx', X(idx)); dot.setAttribute('cy', Y(sr.v[idx])); dot.style.display = ''; top = Math.min(top, Y(sr.v[idx])); });
+      tip.innerHTML = '<div style="opacity:.7;margin-bottom:2px">' + esc(L[idx]) + '</div>' + series.map(function (sr) { return '<div><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + sr.color + ';margin-right:6px"></span>' + sr.name + ': <b>' + n(sr.v[idx]) + '</b></div>'; }).join('');
+      tip.style.display = ''; tip.style.left = Math.max(60, Math.min(W - 60, X(idx))) + 'px'; tip.style.top = Math.max(top, 60) + 'px';
+    });
+    hit.addEventListener('mouseleave', function () { guide.style.display = 'none'; tip.style.display = 'none'; series.forEach(function (sr, k) { $('dc-dot' + k).style.display = 'none'; }); });
+  }
+
+  /* ---- Funnel ---- */
+  function drawFunnel() {
+    var el = $('dc-funnel'), rows = D.funnel, base = rows[0].value, cols = [C.slate, C.blue, C.purple, C.amber, C.indigo, C.emerald];
+    if (!base) { empty(el, 'No leads yet.'); return; }
+    el.innerHTML = '<div class="space-y-3">' + rows.map(function (r, i) {
+      var w = r.value ? Math.max(pct(r.value, base), 3) : 0, adv = i > 0 && rows[i - 1].value ? pct(r.value, rows[i - 1].value) : null;
+      return '<div><div class="flex items-center justify-between text-xs mb-1"><span class="font-bold text-slate-700 dark:text-slate-300">' + esc(r.label) + '</span><span class="font-black text-slate-900 dark:text-white tabular-nums">' + n(r.value) + (adv === null ? '' : ' <span class="text-slate-400 font-semibold">&middot; ' + adv + '% moved on</span>') + '</span></div>' +
+        '<div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800/80 overflow-hidden"><div class="h-2.5 rounded-full" style="width:' + w + '%;background:' + cols[i] + '"></div></div></div>';
+    }).join('') + '</div>';
+  }
+
+  /* ---- Donut + legend ---- */
+  function donut(id, items, colors, label, emptyText) {
+    var el = $(id), total = sum(items);
+    if (!total) { empty(el, emptyText); return; }
+    var R = 38, CIR = 2 * Math.PI * R, off = 0, live = items.filter(function (x) { return x.value > 0; }).length, gap = live > 1 ? 1.6 : 0;
+    var s = '<svg viewBox="0 0 100 100" class="dc-donut w-36 h-36 shrink-0 mx-auto"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="12"/>';
+    items.forEach(function (it, i) {
+      if (!it.value) return;
+      var len = Math.max(it.value / total * CIR - gap, .5);
+      s += '<circle class="dc-seg" cx="50" cy="50" r="' + R + '" stroke="' + colors[i] + '" stroke-width="12" stroke-dasharray="' + len + ' ' + (CIR - len) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 50 50)"><title>' + esc(it.label) + ': ' + n(it.value) + ' (' + pct(it.value, total) + '%)</title></circle>';
+      off += it.value / total * CIR;
+    });
+    s += '<text x="50" y="49" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" class="text-slate-900 dark:text-white">' + n(total) + '</text><text x="50" y="60" text-anchor="middle" font-size="6" fill="currentColor" opacity=".6">' + esc(label) + '</text></svg>';
+    var lg = '<ul class="mt-4 space-y-2">' + items.filter(function (it) { return it.value > 0; }).map(function (it) {
+      var i = items.indexOf(it);
+      return '<li class="flex items-center justify-between gap-3 text-xs"><span class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + colors[i] + '"></span><span class="font-semibold text-slate-700 dark:text-slate-300 truncate">' + esc(it.label) + '</span></span><span class="font-black text-slate-900 dark:text-white tabular-nums shrink-0">' + n(it.value) + ' <span class="text-slate-400 font-semibold">' + pct(it.value, total) + '%</span></span></li>';
+    }).join('') + '</ul>';
+    el.innerHTML = '<div class="text-slate-500 dark:text-slate-400">' + s + lg + '</div>';
+  }
+
+  /* ---- Horizontal bars ---- */
+  function hbars(id, items, emptyText) {
+    var el = $(id), total = sum(items), max = Math.max.apply(null, items.map(function (x) { return x.value; }).concat([1]));
+    if (!total) { empty(el, emptyText); return; }
+    el.innerHTML = items.map(function (it, i) {
+      return '<div><div class="flex items-center justify-between text-xs mb-1.5"><span class="font-bold text-slate-700 dark:text-slate-300 truncate pr-3">' + esc(it.label) + '</span><span class="font-black text-slate-900 dark:text-white tabular-nums shrink-0">' + n(it.value) + ' <span class="text-slate-400 font-semibold">&middot; ' + pct(it.value, total) + '%</span></span></div>' +
+        '<div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800/80 overflow-hidden"><div class="h-2.5 rounded-full" style="width:' + Math.max(it.value / max * 100, 3) + '%;background:linear-gradient(90deg,' + GRAD[i % GRAD.length] + ',' + GRAD[(i + 1) % GRAD.length] + ')"></div></div></div>';
+    }).join('');
+  }
+
+  /* ---- Grouped columns: sent vs replies per weekday ---- */
+  function weekday() {
+    var el = $('dc-weekday'), w = D.weekday, max = Math.max.apply(null, w.sent.concat(w.replies, [0]));
+    if (!max) { empty(el, 'Nothing sent yet. Your busiest days will show here once emails go out.'); return; }
+    var H = 150, best = w.sent.indexOf(Math.max.apply(null, w.sent));
+    el.innerHTML = '<div class="flex items-end justify-between gap-2 sm:gap-4" style="height:' + (H + 22) + 'px">' + w.labels.map(function (l, i) {
+      var hs = w.sent[i] ? Math.max(w.sent[i] / max * H, 5) : 0, hr = w.replies[i] ? Math.max(w.replies[i] / max * H, 5) : 0;
+      return '<div class="dc-colwrap flex-1 flex flex-col items-center justify-end min-w-0" style="height:100%" title="' + l + ': ' + w.sent[i] + ' sent, ' + w.replies[i] + ' replies"><div class="flex items-end justify-center gap-1 w-full"><div class="dc-col rounded-t-lg" style="width:42%;max-width:26px;height:' + hs + 'px;background:' + ACC + '"></div><div class="dc-col rounded-t-lg" style="width:42%;max-width:26px;height:' + hr + 'px;background:' + C.emerald + '"></div></div></div>';
+    }).join('') + '</div><div class="flex justify-between gap-2 sm:gap-4 mt-2 border-t border-slate-200 dark:border-slate-800 pt-2">' + w.labels.map(function (l, i) {
+      return '<div class="flex-1 text-center text-[11px] ' + (i === best && w.sent[best] ? 'font-black text-slate-900 dark:text-white' : 'font-semibold text-slate-400') + '">' + l + '</div>';
+    }).join('') + '</div>' + (w.sent[best] ? '<p class="text-[11px] text-slate-400 mt-3">Busiest sending day: <b class="text-slate-700 dark:text-slate-200">' + w.labels[best] + '</b> (' + n(w.sent[best]) + ' emails)</p>' : '');
+  }
+
+  function render() {
+    drawLine(); drawFunnel();
+    donut('dc-levels', D.levels, [C.emerald, C.amber, C.slate], 'leads', 'No leads yet.');
+    donut('dc-outcomes', D.outcomes, [C.emerald, C.amber, C.rose, C.sky, C.slate, '#be123c', '#94a3b8'], 'replies', 'No replies detected yet.');
+    donut('dc-seqs', D.sequences, [C.blue, C.amber, C.emerald, C.indigo, C.slate, C.rose, '#be123c'], 'in sequences', 'No leads in a sequence yet.');
+    hbars('dc-sources', D.sources, 'No leads yet.');
+    hbars('dc-industry', D.industry, 'No leads yet.');
+    weekday();
+  }
+  render();
+  var last = $('dc-line').clientWidth, timer;
+  function redraw() { var w = $('dc-line').clientWidth; if (w && w !== last) { last = w; drawLine(); } }
+  window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(redraw, 120); });
+  if (window.ResizeObserver) new ResizeObserver(redraw).observe($('dc-line'));
+})();
+</script>
+{% endverbatim %}
+{% endblock %}

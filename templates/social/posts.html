@@ -1,0 +1,42 @@
+{% extends 'base/base.html' %}
+{% block title %}Social Posts — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div><div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="share-2" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Social &amp; Ads</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Write, schedule and publish to your Facebook Page and Instagram. Run small ads from the Ads tab.</p></div></div></div>
+    <a href="{% url 'social:post_add' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-md"><i data-lucide="plus" class="w-4 h-4"></i>New post</a>
+  </div>
+  {% include 'social/_tabs.html' %}
+  {% if not connected %}
+  <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200">Facebook is not connected yet, so posts can be saved as drafts but not published. <a class="font-bold underline" href="{% url 'accounts:settings' %}?tab=social">Connect it in Settings</a>.</div>
+  {% endif %}
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+    {% for p in posts %}
+    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3 p-4 sm:p-5 {% if not forloop.first %}border-t border-slate-100 dark:border-slate-800{% endif %}">
+      <div class="flex gap-3 min-w-0">
+        {% if p.image %}<img src="{{ p.image.url }}" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-800">{% endif %}
+        <div class="min-w-0">
+          <div class="text-sm text-slate-900 dark:text-white font-semibold line-clamp-2">{{ p.text|truncatechars:160 }}</div>
+          <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+            <span class="px-2 py-0.5 rounded-full border {% if p.status == 'PUBLISHED' %}bg-emerald-500/10 text-emerald-600 border-emerald-500/20{% elif p.status == 'FAILED' %}bg-rose-500/10 text-rose-600 border-rose-500/20{% elif p.status == 'SCHEDULED' %}bg-indigo-500/10 text-indigo-600 border-indigo-500/20{% elif p.status == 'PARTIAL' %}bg-amber-500/10 text-amber-600 border-amber-500/20{% else %}bg-slate-500/10 text-slate-500 border-slate-500/20{% endif %}">{{ p.get_status_display }}</span>
+            {% for n in p.platforms %}<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{{ n }}</span>{% endfor %}
+            {% if p.scheduled_at and p.status == 'SCHEDULED' %}<span class="text-slate-500">{{ p.scheduled_at|date:"d M Y, H:i" }}</span>{% endif %}
+            {% if p.published_at %}<span class="text-slate-500">published {{ p.published_at|date:"d M Y, H:i" }}</span>{% endif %}
+          </div>
+          {% if p.error %}<p class="mt-1.5 text-[11px] text-rose-600 dark:text-rose-400">{{ p.error }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 shrink-0">
+        {% if p.editable %}
+        <form method="post" action="{% url 'social:post_publish' p.pk %}" onsubmit="return confirm('Publish this post now?')">{% csrf_token %}<button class="px-3.5 py-2 rounded-xl bg-emerald-500/10 text-xs font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">Publish now</button></form>
+        <a href="{% url 'social:post_edit' p.pk %}" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Edit</a>
+        {% endif %}
+        {% if p.status == 'SCHEDULED' %}<form method="post" action="{% url 'social:post_unschedule' p.pk %}">{% csrf_token %}<button class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">Unschedule</button></form>{% endif %}
+        <form method="post" action="{% url 'social:post_delete' p.pk %}" onsubmit="return confirm('Delete this post from the tool?')">{% csrf_token %}<button class="px-3.5 py-2 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-600 border border-rose-500/20">Delete</button></form>
+      </div>
+    </div>
+    {% empty %}<p class="p-10 text-center text-sm text-slate-500">No posts yet. Click <b>New post</b> and use the idea buttons to get a first draft.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

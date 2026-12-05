@@ -1,0 +1,72 @@
+{% extends 'website/base.html' %}
+{% block content %}
+<section class="page-hero">
+  <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>
+  <div class="container position-relative">
+    <div class="crumbs mb-3"><a href="{% url 'site:home' slug %}">Home</a> / {% if kind == 'AUDIT' %}Free audit{% else %}Contact{% endif %}</div>
+    <h1 class="display-font reveal">{% if kind == 'AUDIT' %}Get a free <span class="grad-text">website audit</span>{% else %}Let's build <span class="grad-text">something great</span>{% endif %}</h1>
+    <p class="reveal">{% if kind == 'AUDIT' %}Tell us your website address. We check speed, SEO and mobile basics and send you an honest report.{% else %}Tell us about your project. You get a reply and a clear written quote within one business day.{% endif %}</p>
+  </div>
+</section>
+<section class="section pt-2">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-5 reveal">
+        {% if contact_email %}<a class="info-card" href="mailto:{{ contact_email }}"><span class="ico"><i class="bi bi-envelope"></i></span><span><small>Email</small><b>{{ contact_email }}</b></span></a>{% endif %}
+        {% if site.contact_phone %}<a class="info-card" href="tel:{{ site.contact_phone }}"><span class="ico"><i class="bi bi-telephone"></i></span><span><small>Phone</small><b>{{ site.contact_phone }}</b></span></a>{% endif %}
+        {% if whatsapp_url %}<a class="info-card" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer"><span class="ico" style="background:#25d366"><i class="bi bi-whatsapp"></i></span><span><small>WhatsApp</small><b>Chat with us now</b></span></a>{% endif %}
+        {% if site.address %}<div class="info-card"><span class="ico"><i class="bi bi-geo-alt"></i></span><span><small>Office</small><b>{{ site.address }}</b></span></div>{% endif %}
+        {% if site.working_hours %}<div class="info-card"><span class="ico"><i class="bi bi-clock"></i></span><span><small>Working hours</small><b>{{ site.working_hours }}</b></span></div>{% endif %}
+        <div class="p-3 text-muted-2 small"><i class="bi bi-shield-lock me-1"></i>We only use your details to reply to you. We never share them.</div>
+      </div>
+      <div class="col-lg-7 reveal">
+        <div class="form-card">
+          <div class="seg" role="tablist">
+            <a href="{% url 'site:contact' slug %}" class="{% if kind != 'AUDIT' %}on{% endif %}">Get a quote</a>
+            <a href="{% url 'site:audit' slug %}" class="{% if kind == 'AUDIT' %}on{% endif %}">Free website audit</a>
+          </div>
+          {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+          <form method="post" novalidate data-once>
+            {% csrf_token %}
+            <input type="hidden" name="kind" value="{{ kind }}">
+            <input type="hidden" name="form_token" value="{{ form_token }}">
+            <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="nickname" tabindex="-1" autocomplete="off"></label></div>
+            <div class="row g-3">
+              <div class="col-md-6"><label class="form-label" for="f-name">Your name *</label>
+                <input class="form-control {% if form.name.errors %}is-invalid{% endif %}" id="f-name" name="name" value="{{ form.name.value|default:'' }}" required autocomplete="name">
+                {% for e in form.name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}</div>
+              <div class="col-md-6"><label class="form-label" for="f-email">Email *</label>
+                <input type="email" class="form-control {% if form.email.errors %}is-invalid{% endif %}" id="f-email" name="email" value="{{ form.email.value|default:'' }}" required autocomplete="email">
+                {% for e in form.email.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}</div>
+              <div class="col-md-6"><label class="form-label" for="f-phone">Phone / WhatsApp</label>
+                <input class="form-control" id="f-phone" name="phone" value="{{ form.phone.value|default:'' }}" autocomplete="tel"></div>
+              <div class="col-md-6"><label class="form-label" for="f-company">Business name</label>
+                <input class="form-control" id="f-company" name="company" value="{{ form.company.value|default:'' }}" autocomplete="organization"></div>
+              <div class="col-md-6"><label class="form-label" for="f-web">Your website {% if kind == 'AUDIT' %}*{% endif %}</label>
+                <input class="form-control {% if form.website.errors %}is-invalid{% endif %}" id="f-web" name="website" placeholder="https://example.com" value="{{ form.website.value|default:'' }}" {% if kind == 'AUDIT' %}required{% endif %}>
+                {% for e in form.website.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}</div>
+              <div class="col-md-6"><label class="form-label" for="f-country">Country</label>
+                <input class="form-control" id="f-country" name="country" value="{{ form.country.value|default:'' }}" autocomplete="country-name"></div>
+              {% if kind != 'AUDIT' %}
+              <div class="col-md-6"><label class="form-label" for="f-service">Service you need</label>
+                <select class="form-select" id="f-service" name="service">
+                  <option value="">Not sure yet</option>
+                  {% for s in services %}<option value="{{ s.slug }}" {% if form.service.value == s.slug %}selected{% endif %}>{{ s.title }}</option>{% endfor %}
+                </select></div>
+              <div class="col-md-6"><label class="form-label" for="f-budget">Budget</label>
+                <select class="form-select" id="f-budget" name="budget">
+                  {% for value, label in budgets %}<option value="{{ value }}" {% if form.budget.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select></div>
+              {% endif %}
+              <div class="col-12"><label class="form-label" for="f-msg">{% if kind == 'AUDIT' %}Anything specific we should look at? (optional){% else %}Tell us about your project *{% endif %}</label>
+                <textarea class="form-control {% if form.message.errors %}is-invalid{% endif %}" id="f-msg" name="message" rows="5" maxlength="4000" {% if kind != 'AUDIT' %}required{% endif %}>{{ form.message.value|default:'' }}</textarea>
+                {% for e in form.message.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}</div>
+              <div class="col-12"><button class="btn btn-brand btn-lg w-100" type="submit"><i class="bi bi-send me-2"></i>{% if kind == 'AUDIT' %}Request my free audit{% else %}Send my request{% endif %}</button></div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

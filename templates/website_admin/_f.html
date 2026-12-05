@@ -1,0 +1,14 @@
+{# One editor field: label, control, help text, errors. A checkbox becomes a switch card. Use: {% include 'website_admin/_f.html' with field=form.title %} #}
+{% if field.widget_type == 'checkbox' %}
+<label class="lr-switch" for="{{ field.id_for_label }}">
+  <span class="min-w-0"><span class="lr-switch-title">{{ field.label }}</span>{% if field.help_text %}<span class="lr-switch-help">{{ field.help_text }}</span>{% endif %}</span>
+  {{ field }}
+</label>
+{% else %}
+<label for="{{ field.id_for_label }}" class="lr-label"><span>{{ field.label }}</span>
+  {% if field.name == 'heading_size' or field.name == 'body_size' or field.name == 'logo_height' %}<span class="normal-case text-indigo-600 dark:text-indigo-400 font-extrabold" data-range-out="{{ field.name }}"></span>
+  {% elif field.name == 'summary' or field.name == 'short_description' %}<span class="lr-count" data-lr-count="{{ field.id_for_label }}" data-max="{{ field.field.max_length }}"></span>{% endif %}</label>
+{{ field }}
+{% if field.help_text %}<div class="lr-help">{{ field.help_text }}</div>{% endif %}
+{% endif %}
+{% for e in field.errors %}<p class="lr-err">{{ e }}</p>{% endfor %}

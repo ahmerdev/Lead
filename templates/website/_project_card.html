@@ -1,0 +1,15 @@
+<article class="proj">
+  <div class="shot">
+    <div class="frame">
+      <div class="bar"><i></i><i></i><i></i></div>
+      {% if image %}<img src="{{ image }}" alt="{{ title }}" loading="lazy" decoding="async">{% else %}<div class="ph">{{ title|slice:":1" }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="proj-body">
+    <div class="d-flex flex-wrap gap-2">{% if industry %}<span class="chip ind">{{ industry }}</span>{% endif %}{% if service %}<span class="chip">{{ service }}</span>{% endif %}</div>
+    <h3 class="display-font">{{ title }}</h3>
+    <p>{{ text|truncatechars:150 }}</p>
+    {% if result %}<span class="result-pill"><i class="bi bi-graph-up-arrow"></i>{{ result }}</span>{% endif %}
+    {% if link %}<a class="stretched" href="{{ link }}" aria-label="{{ title }}"{% if external %} target="_blank" rel="noopener noreferrer"{% endif %}></a>{% endif %}
+  </div>
+</article>

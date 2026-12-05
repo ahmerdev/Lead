@@ -1,0 +1,115 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Create Proposal for {{ lead.business_name }} — LeadRadar AI{% endblock %}
+
+{% block content %}
+{% with field="w-full h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-white dark:bg-slate-950/70 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition" label="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400" hint="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400" %}
+<div class="w-full space-y-6" x-data="proposalForm()">
+
+  {# ---------- Header ---------- #}
+  <div>
+    <a href="{% url 'leads:detail' pk=lead.id %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to lead</a>
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mt-1.5">
+      <div>
+        <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="file-signature" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Draft Client Proposal</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Pre-filled from the website audit. Check the scope and price, then generate a proposal link to send.</p></div></div>
+      </div>
+      <span class="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-full text-[11px] font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20"><i data-lucide="building-2" class="w-3.5 h-3.5"></i>{{ lead.business_name }}</span>
+    </div>
+  </div>
+
+  <form method="POST" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    {% csrf_token %}
+
+    {# ---------- Form ---------- #}
+    <div class="lg:col-span-2 space-y-6 min-w-0">
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 space-y-5 shadow-sm">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">1</span>
+          <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">What you are offering</h2>
+        </div>
+        <div>
+          <label for="p-title" class="{{ label }}">Proposal title</label>
+          <input id="p-title" type="text" name="title" value="Website & Digital Growth Proposal for {{ lead.business_name }}" required class="{{ field }}">
+        </div>
+        <div>
+          <label for="p-scope" class="{{ label }}">Scope of work <span class="normal-case font-semibold tracking-normal text-slate-400">(filled from the audit)</span></label>
+          <textarea id="p-scope" x-ref="scope" name="scope_summary" rows="8" required @input="scope = $event.target.value"
+                    class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-white dark:bg-slate-950/70 text-[13px] leading-relaxed text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition resize-y">{{ default_scope }}</textarea>
+          <p class="{{ hint }}">One point per line. The client sees these as the list of work you will do. Delete what does not apply and add your own.</p>
+        </div>
+      </section>
+
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 space-y-5 shadow-sm">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">2</span>
+          <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Time and price</h2>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="p-timeline" class="{{ label }}">Estimated timeline</label>
+            <input id="p-timeline" type="text" name="timeline" x-model="timeline" value="14–21 business days" required class="{{ field }}">
+          </div>
+          <div>
+            <label for="p-amount" class="{{ label }}">Total investment</label>
+            <input id="p-amount" type="number" step="0.01" min="0" name="investment_amount" x-model="amount" value="750.00" required class="{{ field }}">
+          </div>
+          <div>
+            <label for="p-currency" class="{{ label }}">Currency</label>
+            <select id="p-currency" name="currency" x-model="currency" class="{{ field }}">
+              <option value="USD" selected>USD ($)</option>
+              <option value="AED">AED (AED)</option>
+              <option value="SAR">SAR (SAR)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="PKR">PKR (Rs)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-5 border-t border-slate-100 dark:border-slate-800">
+          <a href="{% url 'leads:detail' pk=lead.id %}" class="inline-flex items-center justify-center h-12 px-6 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition">Cancel</a>
+          <button type="submit" class="inline-flex items-center justify-center gap-2 h-12 px-8 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 transition">
+            <i data-lucide="file-check-2" class="w-4 h-4"></i>Generate Digital Proposal
+          </button>
+        </div>
+      </section>
+    </div>
+
+    {# ---------- Live summary ---------- #}
+    <aside class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4 shadow-sm lg:sticky lg:top-2">
+      <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Proposal summary</h2>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">For</div>
+        <div class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">{{ lead.business_name }}</div>
+        {% if lead.city or lead.country %}<div class="text-xs text-slate-500 dark:text-slate-400">{{ lead.city }}{% if lead.city and lead.country %}, {% endif %}{{ lead.country }}</div>{% endif %}
+      </div>
+      <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
+        <div class="text-[10px] uppercase tracking-wider font-bold text-emerald-700 dark:text-emerald-300">Total investment</div>
+        <div class="text-3xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5" x-text="money()"></div>
+      </div>
+      <dl class="grid grid-cols-2 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800"><dt class="text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">Scope points</dt><dd class="text-lg font-black text-slate-900 dark:text-white tabular-nums mt-0.5" x-text="lines()"></dd></div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800"><dt class="text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">Timeline</dt><dd class="text-xs font-extrabold text-slate-900 dark:text-white mt-1.5 break-words" x-text="timeline || '-'"></dd></div>
+      </dl>
+      <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">After you generate it, you get a private link for the client. Nothing is sent until you send it yourself.</p>
+    </aside>
+  </form>
+</div>
+{% endwith %}
+
+<script>
+function proposalForm() {
+  var SYM = { USD: '$', AED: 'AED ', SAR: 'SAR ', GBP: '£', EUR: '€', PKR: 'Rs ' };
+  return {
+    amount: '750.00', currency: 'USD', timeline: '14–21 business days', scope: '',
+    init() { this.scope = (this.$refs.scope && this.$refs.scope.value) || ''; },
+    lines() { return this.scope.split('\n').filter(function (l) { return l.trim(); }).length; },
+    money() {
+      var n = parseFloat(this.amount);
+      if (isNaN(n)) n = 0;
+      return (SYM[this.currency] || '') + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+  };
+}
+</script>
+{% endblock %}

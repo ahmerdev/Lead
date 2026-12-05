@@ -1,0 +1,61 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, Arial","fontSize":"15px","lineColor":"#94a3b8","primaryTextColor":"#ffffff","edgeLabelBackground":"#1e293b","tertiaryColor":"#1e293b"},"flowchart":{"nodeSpacing":28,"rankSpacing":46,"curve":"basis"}}}%%
+%% edge labels: dark chips
+flowchart LR
+  classDef out fill:#3730a3,stroke:#a5b4fc,color:#fff,stroke-width:1.5px
+  classDef inn fill:#065f46,stroke:#6ee7b7,color:#fff,stroke-width:1.5px
+  classDef core fill:#9a3412,stroke:#fdba74,color:#fff,stroke-width:1.5px
+  classDef you fill:#854d0e,stroke:#fde047,color:#fff,stroke-width:1.5px
+  classDef win fill:#166534,stroke:#86efac,color:#fff,stroke-width:1.5px
+
+  subgraph OUT["1A  OUTBOUND - you go to the client"]
+    direction TB
+    A1["Daily Saved Searches<br/>industry, country, city"]:::out
+    A2["Find real businesses<br/>OpenStreetMap + website check"]:::out
+    A3["Website audit + AI research<br/>which of your 7 services they need"]:::out
+    A4["Auto-enroll in Sequence<br/>email 1 + follow-ups"]:::out
+    A5{{"Approval queue<br/>you approve the first email"}}:::you
+    A6["Email sent from YOUR mailbox<br/>send window + daily limit"]:::out
+    A7["IMAP reply detection<br/>AI classifies the reply"]:::out
+    A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7
+  end
+
+  subgraph INB["1B  INBOUND - client comes to you"]
+    direction TB
+    B1["Google, WhatsApp, email links,<br/>social profiles, proposals"]:::inn
+    B2["Public website - 3D Bootstrap<br/>Home, About, Services,<br/>Portfolio, Case Studies"]:::inn
+    B3["Quote form or<br/>Free Website Audit"]:::inn
+    B4{{"Spam checks<br/>honeypot, timer, rate limit"}}:::inn
+    B5["Inquiry saved +<br/>Lead created: source Website,<br/>stage Interested, score 90"]:::inn
+    B6["You get email + dashboard badge<br/>follow-up due today"]:::you
+    B7["Visitor website auto-audited<br/>public addresses only"]:::inn
+    B1 --> B2 --> B3 --> B4 --> B5
+    B5 --> B6
+    B5 --> B7
+  end
+
+  subgraph CLOSE["2  CLOSE - one pipeline"]
+    direction TB
+    C1["CRM Kanban<br/>New, Contacted, Replied, Interested"]:::core
+    C2["You reply + booking link<br/>call or meeting"]:::you
+    C3["Proposal with public link"]:::core
+    C4{"Client decision"}:::core
+    C5["WON - revenue on dashboard"]:::win
+    C6["LOST - reason kept"]:::core
+    C7["Publish as Case Study,<br/>Portfolio item, Review"]:::win
+    C1 --> C2 --> C3 --> C4
+    C4 -->|accepted| C5 --> C7
+    C4 -->|declined| C6
+  end
+
+  A7 -->|interested| C1
+  B5 --> C1
+  C7 -. "more trust = more inbound" .-> B2
+
+  DASH["DASHBOARD - you control everything<br/>My Website, Auto Sequences, Approvals, Daily Searches, Reports"]:::you
+  DASH -.-> OUT
+  DASH -.-> INB
+
+  style OUT fill:#141b3d,stroke:#6366f1,color:#c7d2fe,stroke-width:2px
+  style INB fill:#0b2a24,stroke:#10b981,color:#a7f3d0,stroke-width:2px
+  style CLOSE fill:#2a160d,stroke:#f97316,color:#fed7aa,stroke-width:2px
+  linkStyle default stroke:#94a3b8,stroke-width:1.6px

@@ -1,0 +1,39 @@
+{# One AI provider card. Needs: p (status row), key_field, clear_field, model_field, blurb, best_for #}
+<div class="rounded-2xl border {% if p.in_use %}border-indigo-400 dark:border-indigo-500/60 ring-2 ring-indigo-500/20{% else %}border-slate-200 dark:border-slate-800{% endif %} bg-slate-50/70 dark:bg-slate-950/50 p-5 space-y-4">
+    <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">{{ p.label }}</h3>
+                {% if p.in_use %}<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold uppercase tracking-wide">In use now</span>{% endif %}
+            </div>
+            <p class="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400 mt-1">{{ blurb }}</p>
+        </div>
+        {% if p.source == 'settings' %}
+        <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Key saved</span>
+        {% elif p.source == 'env' %}
+        <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/30 text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>From server .env</span>
+        {% else %}
+        <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Not connected</span>
+        {% endif %}
+    </div>
+
+    <div class="space-y-1.5">
+        <label for="{{ key_field.id_for_label }}" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">API key</label>
+        {{ key_field }}
+        {% for e in key_field.errors %}<p class="text-[11px] font-semibold text-rose-600 dark:text-rose-400">{{ e }}</p>{% endfor %}
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ key_field.help_text }} Stored encrypted.</p>
+    </div>
+
+    <div class="space-y-1.5">
+        <label for="{{ model_field.id_for_label }}" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Model (optional)</label>
+        {{ model_field }}
+        {% for e in model_field.errors %}<p class="text-[11px] font-semibold text-rose-600 dark:text-rose-400">{{ e }}</p>{% endfor %}
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button type="submit" name="test" value="{{ p.key }}" class="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-indigo-600 hover:text-white text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-extrabold transition"><i data-lucide="plug-zap" class="w-4 h-4"></i>Save &amp; test connection</button>
+        {% if p.source == 'settings' %}
+        <label class="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400 cursor-pointer select-none">{{ clear_field }} Remove saved key</label>
+        {% endif %}
+    </div>
+</div>

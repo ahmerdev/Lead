@@ -1,0 +1,49 @@
+{% extends 'website/base.html' %}
+{% load rich %}
+{% block content %}
+<section class="page-hero">
+  <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>
+  <div class="container position-relative">
+    <div class="crumbs mb-3"><a href="{% url 'site:home' slug %}">Home</a> / <a href="{% url 'site:services' slug %}">Services</a> / {{ service.title }}</div>
+    <div class="ico mx-auto reveal" style="width:78px;height:78px;font-size:2rem"><i class="bi {{ service.icon }}"></i></div>
+    <h1 class="display-font reveal">{{ service.title }}</h1>
+    <p class="reveal">{{ service.short_description }}</p>
+  </div>
+</section>
+<section class="section pt-4">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-7 reveal">
+        <div class="rich fs-5">{{ service.description|rich }}</div>
+        {% if service.feature_list %}
+        <h2 class="display-font fs-3 mt-5 mb-3">What you get</h2>
+        <ul class="check-list">{% for f in service.feature_list %}<li><i class="bi bi-check-circle-fill"></i><span>{{ f }}</span></li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+      <div class="col-lg-5 reveal">
+        <div class="tilt-wrap"><div class="tilt" data-tilt="6">
+          <h3 class="z2 fs-4 mb-3">Start your project</h3>
+          {% if service.starting_price %}<p class="z2 mb-1 text-muted-2">Starting at</p><p class="z1 display-font fs-2 fw-bold grad-text">{{ service.starting_price }}</p>{% endif %}
+          {% if service.turnaround %}<p class="z2"><i class="bi bi-clock me-2"></i>Typical turnaround: <b>{{ service.turnaround }}</b></p>{% endif %}
+          <p class="z2">Tell us what you need and we will send a clear written quote.</p>
+          <a class="btn btn-brand w-100 z1" href="{% url 'site:contact' slug %}?service={{ service.slug }}">Get a quote for this service</a>
+          <a class="btn btn-ghost w-100 mt-2 z1" href="{% url 'site:audit' slug %}">Free website audit</a>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% if case_studies %}
+<section class="section"><div class="container">
+  <div class="section-head reveal"><h2 class="display-font">Related case studies</h2></div>
+  <div class="row g-4 justify-content-center">{% for c in case_studies %}<div class="col-md-6 col-lg-4 reveal">{% url 'site:case_study' slug c.slug as case_url %}{% include 'website/_project_card.html' with image=c.cover title=c.title industry=c.industry text=c.summary result=c.metric_list.0.0 link=case_url %}</div>{% endfor %}</div>
+</div></section>
+{% endif %}
+{% if related %}
+<section class="section"><div class="container">
+  <div class="section-head reveal"><h2 class="display-font">Other services</h2></div>
+  <div class="row g-4 justify-content-center">{% for s in related %}<div class="col-md-6 col-lg-4 reveal">{% include 'website/_service_card.html' %}</div>{% endfor %}</div>
+</div></section>
+{% endif %}
+{% include 'website/_cta.html' %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base/base.html' %}
+
+{% block title %}AI Pitches — LeadRadar AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6 w-full">
+    <div>
+        <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="wand-sparkles" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">AI Pitches</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Cold-email drafts written for your leads. Nothing is sent from this page: open a lead to review, approve and send.</p></div></div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden">
+        {% if pitches %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-slate-950/60 text-slate-500 uppercase tracking-wider text-[10px] font-extrabold">
+                    <tr>
+                        <th class="px-5 py-3">Business</th>
+                        <th class="px-5 py-3">Subject</th>
+                        <th class="px-5 py-3">Status</th>
+                        <th class="px-5 py-3">Created</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                    {% for pitch in pitches %}
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                        <td class="px-5 py-3 font-bold text-slate-900 dark:text-white">
+                            <a href="{% url 'leads:detail' pk=pitch.lead_id %}" class="hover:underline">{{ pitch.lead.business_name }}</a>
+                        </td>
+                        <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ pitch.subject }}</td>
+                        <td class="px-5 py-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">{{ pitch.get_status_display }}</span>
+                        </td>
+                        <td class="px-5 py-3 text-slate-500 dark:text-slate-400">{{ pitch.created_at|date:"M d, Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+            No AI pitches yet. Open any lead and use <span class="font-bold">Generate AI Outreach</span> to create one.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

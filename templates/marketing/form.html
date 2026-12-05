@@ -1,0 +1,298 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ title }} — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6" x-data="audienceBox()" x-init="refresh()">
+  <div>
+    <a href="{% url 'marketing:list' %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to campaigns</a>
+    <div class="flex items-center gap-3.5 mt-2.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="mail-plus" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{{ title }}</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Write it, choose who gets it, save. On the next page you send yourself a test and press Send. Nothing goes out before that.</p></div></div>
+  </div>
+
+  <form method="post" id="campForm" class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start" @input.debounce.500ms="refresh()" @change="refresh()">
+    {% csrf_token %}
+    <div class="xl:col-span-2 space-y-6 min-w-0">
+      {% if form.non_field_errors %}<div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300">{{ form.non_field_errors }}</div>{% endif %}
+
+      {# ---------- 1. Message ---------- #}
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 space-y-5 shadow-sm">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">1</span>
+          <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">The message</h2>
+        </div>
+
+        {% verbatim %}
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">Start from a template</span>
+            <button type="button" data-tpl="intro" class="tpl-btn px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition">Introduce my agency</button>
+            <button type="button" data-tpl="review" class="tpl-btn px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition">Free website review</button>
+            <button type="button" data-tpl="offer" class="tpl-btn px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition">Special offer</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">Insert</span>
+            <button type="button" data-token="{{first_name}}" class="ph-chip px-2.5 py-1 rounded-lg bg-indigo-500/10 text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 transition">first name</button>
+            <button type="button" data-token="{{business_name}}" class="ph-chip px-2.5 py-1 rounded-lg bg-indigo-500/10 text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 transition">business name</button>
+            <button type="button" data-token="{{city}}" class="ph-chip px-2.5 py-1 rounded-lg bg-indigo-500/10 text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 transition">city</button>
+            <button type="button" data-token="{{industry}}" class="ph-chip px-2.5 py-1 rounded-lg bg-indigo-500/10 text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 transition">industry</button>
+            <button type="button" data-token="{{website_link}}" class="ph-chip px-2.5 py-1 rounded-lg bg-indigo-500/10 text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 transition">my website link</button>
+            <button type="button" data-token="{{sender_name}}" class="ph-chip px-2.5 py-1 rounded-lg bg-indigo-500/10 text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 transition">my name</button>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Each person gets their own details filled in. Click a button to put it where your cursor is.</p>
+        </div>
+        {% endverbatim %}
+
+        {% for field in form %}
+          {% if field.name == 'name' or field.name == 'subject' or field.name == 'body' %}
+          <div>
+            <label for="{{ field.id_for_label }}" class="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">{{ field.help_text }}</div>{% endif %}
+            {% for e in field.errors %}<p class="mt-1 text-xs text-rose-500 font-semibold">{{ e }}</p>{% endfor %}
+          </div>
+          {% endif %}
+        {% endfor %}
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">An unsubscribe link, your signature, your footer and your postal address are added automatically. Write only things that are true and do not promise results you cannot deliver.</p>
+      </section>
+
+      {# ---------- 2. Audience ---------- #}
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 space-y-5 shadow-sm">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">2</span>
+          <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Who gets it</h2>
+        </div>
+        {{ picker|json_script:"picker-data" }}
+        <div x-data="chipPickers()" class="space-y-5">
+          <!-- COUNTRIES -->
+          <div @click.outside="cOpen=false" class="relative">
+            <label class="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Countries</label>
+            <input type="hidden" name="countries" :value="countries.join(', ')">
+            <div class="flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-white dark:bg-slate-950/70 focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/15 min-h-[2.9rem] transition">
+              <template x-for="c in countries" :key="c">
+                <span class="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-200 text-xs font-bold">
+                  <span x-text="c"></span>
+                  <button type="button" class="w-4 h-4 rounded-md hover:bg-indigo-500/20 leading-none" @click="remove('countries', c)" :aria-label="'Remove ' + c">&times;</button>
+                </span>
+              </template>
+              <input type="text" x-model="cq" @focus="cOpen=true" @input="cOpen=true" @keydown.enter.prevent="addFirst('countries')" @keydown.escape="cOpen=false" @keydown.tab="cOpen=false" @keydown.backspace="if(!cq) countries.pop(), changed()"
+                     :placeholder="countries.length ? 'Add another country…' : 'Search any country… (empty = every country)'"
+                     class="flex-1 min-w-[10rem] bg-transparent border-0 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-0 py-1" autocomplete="off">
+            </div>
+            <div x-show="cOpen" x-cloak class="absolute z-30 mt-2 w-full max-h-64 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl p-1.5">
+              <template x-for="o in countryOptions" :key="o.name">
+                <button type="button" @click="add('countries', o.name)" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-left text-sm text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <span x-text="o.name"></span>
+                  <span class="text-[11px] font-bold" :class="o.leads ? 'text-emerald-600' : 'text-slate-400'" x-text="o.leads ? o.leads + ' lead' + (o.leads>1?'s':'') + ' with email' : 'no leads yet'"></span>
+                </button>
+              </template>
+              <button type="button" x-show="cq.trim() && !countryExact" @click="add('countries', cq)" class="w-full px-3 py-2 rounded-lg text-left text-sm font-bold text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-800">Add “<span x-text="cq.trim()"></span>”</button>
+              <p x-show="!countryOptions.length && !cq.trim()" class="px-3 py-2 text-xs text-slate-500">All countries are already selected.</p>
+            </div>
+            <div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Add as many as you like. Empty = every country. It goes only to leads you already have in that country; green numbers show how many.</div>
+          </div>
+
+          <!-- CITIES -->
+          <div @click.outside="ctOpen=false" class="relative">
+            <label class="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cities</label>
+            <input type="hidden" name="cities" :value="cities.join(', ')">
+            <div class="flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-white dark:bg-slate-950/70 focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/15 min-h-[2.9rem] transition">
+              <template x-for="c in cities" :key="c">
+                <span class="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-bold">
+                  <span x-text="c"></span>
+                  <button type="button" class="w-4 h-4 rounded-md hover:bg-amber-500/25 leading-none" @click="remove('cities', c)" :aria-label="'Remove ' + c">&times;</button>
+                </span>
+              </template>
+              <input type="text" x-model="ctq" @focus="ctOpen=true" @input="ctOpen=true" @keydown.enter.prevent="addFirst('cities')" @keydown.escape="ctOpen=false" @keydown.tab="ctOpen=false" @keydown.backspace="if(!ctq) cities.pop(), changed()"
+                     :placeholder="cities.length ? 'Add another city…' : (countries.length ? 'Search a city in the selected countries…' : 'Search any city… (empty = every city)')"
+                     class="flex-1 min-w-[10rem] bg-transparent border-0 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-0 py-1" autocomplete="off">
+            </div>
+            <div x-show="ctOpen" x-cloak class="absolute z-30 mt-2 w-full max-h-64 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl p-1.5">
+              <template x-for="o in cityOptions" :key="o.city + '|' + o.country">
+                <button type="button" @click="add('cities', o.city)" class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left text-sm text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <span><span x-text="o.city"></span> <span class="text-[11px] text-slate-400" x-text="o.country"></span></span>
+                  <span class="text-[11px] font-bold" :class="o.leads ? 'text-emerald-600' : 'text-slate-400'" x-text="o.leads ? o.leads + ' lead' + (o.leads>1?'s':'') + ' with email' : 'no leads yet'"></span>
+                </button>
+              </template>
+              <button type="button" x-show="ctq.trim() && !cityExact" @click="add('cities', ctq)" class="w-full px-3 py-2 rounded-lg text-left text-sm font-bold text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-800">Add “<span x-text="ctq.trim()"></span>”</button>
+              <p x-show="!cityOptions.length && !ctq.trim()" class="px-3 py-2 text-xs text-slate-500">No more suggestions. Type a city name and press Enter.</p>
+            </div>
+            <div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">The city list follows the countries you picked, plus cities your own leads are in. Any city you type can be added too. Empty = every city.</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {% for field in form %}
+            {% if field.name == 'min_score' %}
+            <div>
+              <label for="{{ field.id_for_label }}" class="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ field.label }}</label>
+              {{ field }}<div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">{{ field.help_text }}</div>
+              {% for e in field.errors %}<p class="mt-1 text-xs text-rose-500 font-semibold">{{ e }}</p>{% endfor %}
+            </div>
+            {% endif %}
+          {% endfor %}
+          <div>
+            <div class="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ form.statuses.label }}</div>
+            <div class="flex flex-wrap gap-x-5 gap-y-2 h-11 items-center">{% for cb in form.statuses %}<label class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+            <div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">{{ form.statuses.help_text }}</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ form.industries.label }}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2 max-h-56 overflow-y-auto p-4 rounded-xl border border-slate-200 dark:border-slate-800">{% for cb in form.industries %}<label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+          <div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">{{ form.industries.help_text }}</div>
+        </div>
+
+        <label class="flex items-start gap-3 cursor-pointer text-xs text-slate-700 dark:text-slate-300">{{ form.skip_in_sequences }}<span>{{ form.skip_in_sequences.label }}<span class="block text-[11px] text-slate-500 dark:text-slate-400">{{ form.skip_in_sequences.help_text }}</span></span></label>
+      </section>
+
+      {# ---------- 3. Speed ---------- #}
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 space-y-5 shadow-sm">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">3</span>
+          <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Speed</h2>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {% for field in form %}
+            {% if field.name == 'daily_limit' or field.name == 'scheduled_at' %}
+            <div>
+              <label for="{{ field.id_for_label }}" class="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ field.label }}</label>
+              {{ field }}<div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">{{ field.help_text }}</div>
+              {% for e in field.errors %}<p class="mt-1 text-xs text-rose-500 font-semibold">{{ e }}</p>{% endfor %}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center gap-3 pt-5 border-t border-slate-100 dark:border-slate-800">
+          <a href="{% url 'marketing:list' %}" class="inline-flex items-center justify-center h-12 px-6 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition">Cancel</a>
+          <button type="submit" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-12 px-8 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/25 transition"><i data-lucide="check" class="w-4 h-4"></i>Save and continue</button>
+        </div>
+      </section>
+    </div>
+
+    {# ---------- Live audience ---------- #}
+    <aside class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3 shadow-sm xl:sticky xl:top-2">
+      <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Audience</h2>
+      <div class="text-5xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums" x-text="loading ? '...' : count"></div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">people with a valid email will receive this. Unsubscribed and bounced addresses are already removed.</p>
+      <ul class="space-y-1 text-[11px] text-slate-600 dark:text-slate-300"><template x-for="s in sample" :key="s"><li class="truncate" x-text="s"></li></template></ul>
+      <p x-show="!loading && count===0" class="text-xs text-amber-600">No match. Widen the filters or <a class="underline font-bold" href="{% url 'leads:find_leads' %}">find more leads</a>.</p>
+    </aside>
+  </form>
+</div>
+
+<script>
+function chipPickers() {
+  const D = JSON.parse(document.getElementById('picker-data').textContent);
+  const lc = v => (v || '').trim().toLowerCase();
+  return {
+    countries: [...D.selected_countries], cities: [...D.selected_cities],
+    cq: '', ctq: '', cOpen: false, ctOpen: false,
+    has(list, v) { return list.some(x => lc(x) === lc(v)); },
+    get countryOptions() {
+      const q = lc(this.cq);
+      return D.countries.filter(c => !this.has(this.countries, c.name) && (!q || lc(c.name).includes(q)))
+        .sort((a, b) => (b.leads - a.leads) || a.name.localeCompare(b.name)).slice(0, 80);
+    },
+    get countryExact() { return D.countries.some(c => lc(c.name) === lc(this.cq)) || this.has(this.countries, this.cq); },
+    get cityPool() {
+      const sel = this.countries.map(lc), pool = {};
+      const put = (city, country, leads) => {
+        const k = lc(city) + '|' + lc(country);
+        if (!pool[k]) pool[k] = { city, country, leads: 0 };
+        pool[k].leads += leads || 0;
+      };
+      for (const [country, list] of Object.entries(D.preset_cities)) {
+        if (!sel.length || sel.includes(lc(country))) list.forEach(c => put(c, country, 0));
+      }
+      D.lead_cities.forEach(r => { if (!sel.length || sel.includes(lc(r.country))) put(r.city, r.country, r.leads); });
+      return Object.values(pool);
+    },
+    get cityOptions() {
+      const q = lc(this.ctq), seen = new Set();
+      return this.cityPool.filter(o => !this.has(this.cities, o.city) && (!q || lc(o.city).includes(q)))
+        .sort((a, b) => (b.leads - a.leads) || a.city.localeCompare(b.city))
+        .filter(o => { const k = lc(o.city) + '|' + lc(o.country); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 80);
+    },
+    get cityExact() { return this.cityPool.some(o => lc(o.city) === lc(this.ctq)) || this.has(this.cities, this.ctq); },
+    add(kind, value) {
+      value = (value || '').trim().replace(/,/g, ' ');
+      if (!value) return;
+      if (!this.has(this[kind], value)) this[kind].push(value);
+      if (kind === 'countries') { this.cq = ''; this.cOpen = false; } else { this.ctq = ''; this.ctOpen = false; }
+      this.changed();
+    },
+    addFirst(kind) {
+      const opts = kind === 'countries' ? this.countryOptions : this.cityOptions;
+      const typed = kind === 'countries' ? this.cq : this.ctq;
+      const exact = opts.find(o => lc(o.name || o.city) === lc(typed));
+      const pick = exact || (typed.trim() ? null : null);
+      if (pick) return this.add(kind, pick.name || pick.city);
+      if (typed.trim() && opts.length && lc(opts[0].name || opts[0].city).startsWith(lc(typed))) return this.add(kind, opts[0].name || opts[0].city);
+      this.add(kind, typed);
+    },
+    remove(kind, value) { this[kind] = this[kind].filter(x => x !== value); this.changed(); },
+    changed() {
+      this.$nextTick(() => document.getElementById('campForm').dispatchEvent(new Event('change', { bubbles: true })));
+    },
+  };
+}
+function audienceBox() {
+  return {
+    count: 0, sample: [], loading: true, ctl: null,
+    refresh() {
+      const fd = new FormData(document.getElementById('campForm'));
+      const p = new URLSearchParams();
+      for (const k of ['countries', 'cities', 'min_score', 'skip_in_sequences']) { const v = fd.get(k); if (v) p.set(k, v); }
+      fd.getAll('industries').forEach(v => p.append('industries', v));
+      fd.getAll('statuses').forEach(v => p.append('statuses', v));
+      this.loading = true;
+      fetch("{% url 'marketing:audience' %}?" + p.toString(), {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+        .then(r => r.json()).then(d => { this.count = d.count; this.sample = d.sample; }).catch(() => {}).finally(() => { this.loading = false; });
+    },
+  };
+}
+</script>
+
+{% verbatim %}
+<script>
+/* Starter templates + "Insert" buttons for the message fields. */
+(function () {
+  var TEMPLATES = {
+    intro: {
+      subject: 'A quick idea for {{business_name}}',
+      body: 'Hi {{first_name}},\n\nI run a small digital agency and I came across {{business_name}} in {{city}}. We help {{industry}} businesses get more customers online with a fast website, better Google visibility and simple marketing.\n\nIf that is useful, you can see our work and send us a message here:\n{{website_link}}\n\nOr just reply to this email. Happy to share a few free ideas for {{business_name}}.\n\nRegards,\n{{sender_name}}'
+    },
+    review: {
+      subject: 'Free website review for {{business_name}}',
+      body: 'Hi {{first_name}},\n\nI looked at how {{business_name}} shows up online in {{city}}. There are a few simple things (speed, mobile layout, Google visibility) that usually help local {{industry}} businesses get more enquiries.\n\nI would be glad to send you a short, free review with specific suggestions. Just reply "yes" to this email, or see what we do here:\n{{website_link}}\n\nRegards,\n{{sender_name}}'
+    },
+    offer: {
+      subject: 'An offer for {{industry}} businesses in {{city}}',
+      body: 'Hi {{first_name}},\n\nThis month we are offering [WRITE YOUR OFFER HERE] to a few {{industry}} businesses in {{city}}, including {{business_name}}.\n\nDetails and examples of our work are here:\n{{website_link}}\n\nIf it is not relevant, no problem at all. If it is, just reply and I will send the details.\n\nRegards,\n{{sender_name}}'
+    }
+  };
+  var subject = document.getElementById('id_subject'), body = document.getElementById('id_body');
+  var last = body;
+  [subject, body].forEach(function (el) { if (el) el.addEventListener('focus', function () { last = el; }); });
+  function fire(el) { el.dispatchEvent(new Event('input', { bubbles: true })); }
+  document.querySelectorAll('.tpl-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var t = TEMPLATES[btn.getAttribute('data-tpl')];
+      if (!t || !subject || !body) return;
+      var changed = (body.value.trim() && body.value.trim() !== t.body.trim());
+      if (changed && !confirm('Replace the current subject and message with this template?')) return;
+      subject.value = t.subject; body.value = t.body; fire(subject); fire(body);
+    });
+  });
+  document.querySelectorAll('.ph-chip').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var el = last || body; if (!el) return;
+      var token = btn.getAttribute('data-token'), s = el.selectionStart, e = el.selectionEnd;
+      if (typeof s !== 'number') { el.value += token; } else { el.value = el.value.slice(0, s) + token + el.value.slice(e); el.selectionStart = el.selectionEnd = s + token.length; }
+      el.focus(); fire(el);
+    });
+  });
+})();
+</script>
+{% endverbatim %}
+{% endblock %}

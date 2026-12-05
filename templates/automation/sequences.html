@@ -1,0 +1,73 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Outreach Sequences — LeadRadar AI{% endblock %}
+
+{% block content %}
+<div class="space-y-8 w-full">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="workflow" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Outreach Sequences</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Automatic multi-step emails from your own mailbox. They stop the moment a lead replies or unsubscribes.</p></div></div>
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap self-start sm:self-center">
+            <a href="{% url 'automation:approvals' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl {% if pending_count %}bg-amber-500 hover:bg-amber-400 text-white{% else %}bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200{% endif %} font-bold text-xs transition border border-slate-200 dark:border-slate-700/60 shadow-sm">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Approvals ({{ pending_count }})
+            </a>
+            <a href="{% url 'automation:searches' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition border border-slate-200 dark:border-slate-700/60 shadow-sm">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-500"></i> Daily Searches
+            </a>
+            <a href="{% url 'automation:replies' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition border border-slate-200 dark:border-slate-700/60 shadow-sm">
+                <i data-lucide="inbox" class="w-4 h-4 text-indigo-500"></i> Detected Replies ({{ unread_replies }})
+            </a>
+        </div>
+    </div>
+
+    {% if not email_ready %}
+    <div class="rounded-2xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-500/30 p-4 text-xs text-amber-800 dark:text-amber-300 font-semibold">
+        Email is not set up yet, so nothing can be sent. Open <a class="underline" href="{% url 'accounts:settings' %}">Settings &rarr; Email (SMTP)</a> and add your mailbox first.
+    </div>
+    {% endif %}
+
+    <!-- Create -->
+    <form method="POST" action="{% url 'automation:sequence_create' %}" class="bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm dark:shadow-xl backdrop-blur-2xl grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        {% csrf_token %}
+        <div class="md:col-span-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Sequence name</label>
+            <input type="text" name="name" placeholder="e.g. UAE dental clinics: CRM + website" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Service to offer</label>
+            <select name="service" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                {% for key, label in service_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Create with 4 starter emails
+        </button>
+    </form>
+
+    <!-- List -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {% for seq in sequences %}
+        <a href="{% url 'automation:sequence_detail' pk=seq.pk %}" class="block bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm dark:shadow-xl backdrop-blur-2xl hover:border-indigo-400 transition">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900 dark:text-white">{{ seq.name }}</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ seq.get_service_display }} &middot; {{ seq.step_count }} steps &middot; up to {{ seq.daily_limit }}/day</p>
+                </div>
+                <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full {% if seq.is_active %}bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400{% else %}bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400{% endif %}">{% if seq.is_active %}Active{% else %}Paused{% endif %}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mt-5 text-center">
+                <div class="rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 py-3"><div class="text-xl font-black text-slate-900 dark:text-white">{{ seq.enrolled }}</div><div class="text-[10px] font-bold uppercase text-slate-500">Enrolled</div></div>
+                <div class="rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 py-3"><div class="text-xl font-black text-indigo-600 dark:text-indigo-400">{{ seq.active_count }}</div><div class="text-[10px] font-bold uppercase text-slate-500">In progress</div></div>
+                <div class="rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 py-3"><div class="text-xl font-black text-emerald-600 dark:text-emerald-400">{{ seq.replied }}</div><div class="text-[10px] font-bold uppercase text-slate-500">Replied</div></div>
+            </div>
+        </a>
+        {% empty %}
+        <div class="lg:col-span-2 text-center text-xs text-slate-500 dark:text-slate-400 py-10 bg-white/95 dark:bg-slate-900/80 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl">
+            No sequences yet. Create your first one above: pick the service you want to sell and start with the 4 ready-made emails.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

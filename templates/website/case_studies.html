@@ -1,0 +1,19 @@
+{% extends 'website/base.html' %}
+{% block content %}
+<section class="page-hero">
+  <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>
+  <div class="container position-relative">
+    <div class="crumbs mb-3"><a href="{% url 'site:home' slug %}">Home</a> / Case studies</div>
+    <h1 class="display-font reveal">Case <span class="grad-text">studies</span></h1>
+    <p class="reveal">The problem, what we built, and what changed for the client.</p>
+  </div>
+</section>
+<section class="section pt-4"><div class="container"><div class="row g-4 justify-content-center">
+  {% for c in case_studies %}
+  <div class="col-md-6 col-lg-4 reveal">{% url 'site:case_study' slug c.slug as case_url %}{% include 'website/_project_card.html' with image=c.cover title=c.title industry=c.industry service=c.service.title text=c.summary result=c.metric_list.0.0 link=case_url %}</div>
+  {% empty %}
+  <div class="col-12 text-center text-muted-2 py-5"><i class="bi bi-journal-richtext fs-1 d-block mb-3"></i>Case studies are coming soon. <a href="{% url 'site:portfolio' slug %}">See our portfolio</a> in the meantime.</div>
+  {% endfor %}
+</div></div></section>
+{% include 'website/_cta.html' %}
+{% endblock %}

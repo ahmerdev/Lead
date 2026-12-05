@@ -1,0 +1,388 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ title }} — LeadRadar AI{% endblock %}
+{% block content %}
+<style>
+  .lp-field { width: 100%; border: 1px solid #e2e8f0; background: #fff; color: #0f172a; border-radius: 14px; padding: .72rem .95rem; font-size: .875rem; transition: border-color .2s, box-shadow .2s, background .2s; }
+  .lp-field::placeholder { color: #94a3b8; }
+  .lp-field:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 4px rgba(99,102,241,.16); }
+  html.dark .lp-field { background: #0b1220; border-color: #1e293b; color: #e2e8f0; }
+  html.dark .lp-field::placeholder { color: #64748b; }
+  .lp-text { resize: none; min-height: 12.5rem; line-height: 1.6; font-size: .95rem; padding: 1rem 1.05rem 3.4rem; }
+  .lp-icon-pad { padding-left: 2.6rem; }
+  .lp-step { width: 1.6rem; height: 1.6rem; border-radius: 9999px; display: inline-grid; place-items: center; font-size: .7rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, #4f46e5, #7c3aed); box-shadow: 0 6px 14px -6px #6366f1; }
+  .lp-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 1.5rem; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  html.dark .lp-card { background: #0f172a; border-color: #1e293b; }
+  .lp-drop { transition: border-color .2s, background .2s, transform .2s; }
+  .lp-drop.on { border-color: #6366f1; background: rgba(99,102,241,.07); }
+  .lp-pop { animation: lpPop .22s cubic-bezier(.16,1,.3,1); }
+  @keyframes lpPop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .lp-pop { animation: none; } }
+</style>
+
+<div class="w-full space-y-5" x-data="postComposer()" data-current-img="{% if form.instance.image %}{{ form.instance.image.url }}{% endif %}">
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <a href="{% url 'social:posts' %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to posts</a>
+      <div class="flex items-center gap-3.5 mt-2.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="square-pen" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{{ title }}</h1>
+<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Write once, check the live preview, then publish to Facebook, Instagram or both.</p></div></div>
+    </div>
+    {% if post %}
+    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold border {% if post.status == 'FAILED' %}bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/30{% elif post.status == 'SCHEDULED' %}bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border-indigo-500/30{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700{% endif %}">
+      <i data-lucide="{% if post.status == 'FAILED' %}alert-triangle{% elif post.status == 'SCHEDULED' %}clock{% else %}file-pen-line{% endif %}" class="w-3.5 h-3.5"></i>{{ post.get_status_display }}
+    </span>
+    {% endif %}
+  </div>
+
+  {% if post and post.error %}
+  <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200 flex gap-2.5"><i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i><span><b>Last attempt failed.</b> {{ post.error }}</span></div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_390px] gap-6 items-stretch">
+
+    <!-- ===================================================== COMPOSER -->
+    <form id="postForm" method="post" enctype="multipart/form-data" class="space-y-5 min-w-0">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200 flex gap-2.5">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+        <div>{% for e in form.non_field_errors %}<p class="font-semibold">{{ e }}</p>{% endfor %}</div>
+      </div>
+      {% endif %}
+
+      <!-- Ideas tray -->
+      <section class="lp-card p-5">
+        <button type="button" @click="ideasOpen = !ideasOpen" class="w-full flex items-center gap-3 text-left">
+          <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white grid place-items-center shadow-md shrink-0"><i data-lucide="lightbulb" class="w-[18px] h-[18px]"></i></span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-sm font-extrabold text-slate-900 dark:text-white">Need an idea?</span>
+            <span class="block text-[11px] text-slate-500 dark:text-slate-400">Built from your own published services and case studies. Nothing is invented. Review before posting.</span>
+          </span>
+          <svg class="w-4 h-4 text-slate-400 transition-transform" :class="ideasOpen ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div x-show="ideasOpen" x-cloak class="mt-4 space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input x-model="topic" @keydown.enter.prevent="load(false)" placeholder="Optional topic, e.g. Ramadan offer" class="lp-field flex-1">
+            <button type="button" @click="load(false)" class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition inline-flex items-center justify-center gap-1.5"><i data-lucide="globe" class="w-3.5 h-3.5"></i>From my site</button>
+            <button type="button" @click="load(true)" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-extrabold shadow-md hover:shadow-lg transition inline-flex items-center justify-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i>Write with AI</button>
+          </div>
+          <p x-show="msg" x-text="msg" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <template x-for="(idea, i) in ideas" :key="i">
+              <div class="lp-pop p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col">
+                <p class="text-xs whitespace-pre-line text-slate-700 dark:text-slate-300 flex-1" x-text="idea"></p>
+                <button type="button" @click="use(idea)" class="mt-3 self-start text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline">Use this text &rarr;</button>
+              </div>
+            </template>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. Platforms -->
+      <section class="lp-card p-5 sm:p-6">
+        <h2 class="flex items-center gap-2.5 text-sm font-extrabold text-slate-900 dark:text-white"><span class="lp-step">1</span> Where should it go?</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+          <label class="relative block cursor-pointer">
+            {{ form.to_facebook }}
+            <span class="flex items-center gap-3 p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 transition peer-checked:border-blue-500 peer-checked:bg-blue-500/5 peer-focus-visible:ring-4 peer-focus-visible:ring-blue-500/30 hover:border-blue-300">
+              <span class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 grid place-items-center shrink-0"><i data-lucide="users" class="w-5 h-5"></i></span>
+              <span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-slate-900 dark:text-white">Facebook Page</span><span class="block text-[11px] text-slate-500 dark:text-slate-400">Text, image or a link</span></span>
+              <span class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-slate-600 grid place-items-center text-transparent transition" :class="fb ? '!border-blue-500 !bg-blue-500 !text-white' : ''"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            </span>
+          </label>
+          <label class="relative block cursor-pointer">
+            {{ form.to_instagram }}
+            <span class="flex items-center gap-3 p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 transition peer-checked:border-fuchsia-500 peer-checked:bg-fuchsia-500/5 peer-focus-visible:ring-4 peer-focus-visible:ring-fuchsia-500/30 hover:border-fuchsia-300">
+              <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500/15 to-orange-500/15 text-fuchsia-600 dark:text-fuchsia-400 grid place-items-center shrink-0"><i data-lucide="camera" class="w-5 h-5"></i></span>
+              <span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-slate-900 dark:text-white">Instagram</span><span class="block text-[11px] text-slate-500 dark:text-slate-400">An image is required</span></span>
+              <span class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-slate-600 grid place-items-center text-transparent transition" :class="ig ? '!border-fuchsia-500 !bg-fuchsia-500 !text-white' : ''"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <!-- 2. Write -->
+      <section class="lp-card p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="flex items-center gap-2.5 text-sm font-extrabold text-slate-900 dark:text-white"><span class="lp-step">2</span> Write your post</h2>
+          <span class="text-[11px] font-semibold text-slate-400" x-show="ig"><span :class="tags > 30 ? 'text-rose-500' : ''" x-text="tags"></span>/30 hashtags</span>
+        </div>
+        <div class="relative mt-4">
+          {{ form.text }}
+          <div class="absolute left-3 right-3 bottom-2.5 flex items-center gap-1.5">
+            <div class="relative">
+              <button type="button" @click="emojis = !emojis" class="w-8 h-8 rounded-xl grid place-items-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Add an emoji" aria-label="Add an emoji"><i data-lucide="smile" class="w-[18px] h-[18px]"></i></button>
+              <div x-show="emojis" x-cloak @click.outside="emojis = false" class="lp-pop absolute bottom-10 left-0 z-20 w-56 p-2 grid grid-cols-8 gap-0.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl">
+                <template x-for="e in emojiList" :key="e"><button type="button" @click="addText(e)" class="w-6 h-6 text-base rounded-md hover:bg-slate-100 dark:hover:bg-slate-800" x-text="e"></button></template>
+              </div>
+            </div>
+            <button type="button" @click="addText('#')" class="w-8 h-8 rounded-xl grid place-items-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Add a hashtag" aria-label="Add a hashtag"><i data-lucide="hash" class="w-[18px] h-[18px]"></i></button>
+            <span class="ml-auto text-[11px] font-bold tabular-nums" :class="count > 2200 ? 'text-rose-500' : (count > 2000 ? 'text-amber-500' : 'text-slate-400')"><span x-text="count.toLocaleString()"></span> / 2,200</span>
+            <svg class="w-7 h-7 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="15.9155" fill="none" stroke-width="3.5" class="stroke-slate-200 dark:stroke-slate-700"/>
+              <circle cx="18" cy="18" r="15.9155" fill="none" stroke-width="3.5" stroke-linecap="round" pathLength="100" :stroke-dasharray="Math.min(100, count / 22) + ' 100'" :class="count > 2200 ? 'stroke-rose-500' : (count > 2000 ? 'stroke-amber-500' : 'stroke-indigo-500')" style="transition: stroke-dasharray .2s"/>
+            </svg>
+          </div>
+        </div>
+        {% for e in form.text.errors %}<p class="mt-2 text-xs text-rose-500 dark:text-rose-400 font-semibold">{{ e }}</p>{% endfor %}
+        <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{{ form.text.help_text }}</p>
+      </section>
+
+      <!-- 3. Media -->
+      <section class="lp-card p-5 sm:p-6">
+        <h2 class="flex items-center gap-2.5 text-sm font-extrabold text-slate-900 dark:text-white"><span class="lp-step">3</span> Add an image <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Required for Instagram</span></h2>
+
+        <input type="file" name="image" id="id_image" accept="image/jpeg,image/png" class="sr-only" x-ref="file">
+        <input type="checkbox" name="image-clear" id="image-clear_id" x-model="clearImg" class="sr-only" tabindex="-1" aria-hidden="true">
+
+        <div class="mt-4">
+          <div x-show="!img" class="lp-drop rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-950/60 p-6 text-center cursor-pointer hover:border-indigo-400"
+               :class="drag ? 'on' : ''" @click="$refs.file.click()" @dragover.prevent="drag = true" @dragleave.prevent="drag = false" @drop.prevent="drop($event)"
+               tabindex="0" role="button" @keydown.enter.prevent="$refs.file.click()" @keydown.space.prevent="$refs.file.click()" aria-label="Choose an image">
+            <span class="mx-auto w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 grid place-items-center"><i data-lucide="image-plus" class="w-6 h-6"></i></span>
+            <p class="mt-3 text-sm font-extrabold text-slate-800 dark:text-slate-100">Drop an image here or <span class="text-indigo-600 dark:text-indigo-400">browse</span></p>
+            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">JPG or PNG, up to 8 MB. Square 1080 x 1080 looks best on both platforms.</p>
+          </div>
+          <div x-show="img" x-cloak class="lp-pop flex items-center gap-4 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+            <img :src="img" alt="Selected image preview" class="w-20 h-20 rounded-xl object-cover border border-slate-200 dark:border-slate-700 bg-slate-200">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100 truncate" x-text="fileName || 'Current image'"></p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400" x-text="fileName ? 'Ready to upload' : 'Already saved with this post'"></p>
+            </div>
+            <button type="button" @click="$refs.file.click()" class="px-3 py-2 rounded-xl text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition">Change</button>
+            <button type="button" @click="removeImg()" class="px-3 py-2 rounded-xl text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition">Remove</button>
+          </div>
+        </div>
+        {% for e in form.image.errors %}<p class="mt-2 text-xs text-rose-500 dark:text-rose-400 font-semibold">{{ e }}</p>{% endfor %}
+
+        <div class="mt-5">
+          <label for="id_link" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Link <span class="normal-case tracking-normal font-semibold text-slate-400">(Facebook only, optional)</span></label>
+          <div class="relative">
+            <i data-lucide="link-2" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            {{ form.link }}
+          </div>
+          <p x-show="localLink" x-cloak class="mt-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">This link points to your own computer. Facebook and your followers cannot open it. Use your public website address.</p>
+          {% for e in form.link.errors %}<p class="mt-1.5 text-xs text-rose-500 dark:text-rose-400 font-semibold">{{ e }}</p>{% endfor %}
+        </div>
+      </section>
+
+      <!-- 4. Schedule -->
+      <section class="lp-card p-5 sm:p-6" x-ref="whenBox">
+        <h2 class="flex items-center gap-2.5 text-sm font-extrabold text-slate-900 dark:text-white"><span class="lp-step">4</span> When should it go live? <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Optional</span></h2>
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-[minmax(0,260px)_1fr] gap-4 items-start">
+          <div>
+            {{ form.scheduled_at }}
+            {% for e in form.scheduled_at.errors %}<p class="mt-1.5 text-xs text-rose-500 dark:text-rose-400 font-semibold">{{ e }}</p>{% endfor %}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" @click="preset('hour')" class="px-3 py-2 rounded-xl text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition">In 1 hour</button>
+            <button type="button" @click="preset('tomorrow')" class="px-3 py-2 rounded-xl text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition">Tomorrow 9:00</button>
+            <button type="button" @click="preset('monday')" class="px-3 py-2 rounded-xl text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition">Next Monday 9:00</button>
+            <button type="button" x-show="when" x-cloak @click="preset('clear')" class="px-3 py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:text-rose-600 transition">Clear</button>
+          </div>
+        </div>
+        <p class="mt-3 text-[11px]" :class="whenHint ? 'text-indigo-600 dark:text-indigo-300 font-bold' : 'text-slate-500 dark:text-slate-400'" x-text="whenHint || 'Leave empty to save as a draft or publish right now.'"></p>
+        <p class="mt-1 text-[11px] text-slate-400">{{ form.scheduled_at.help_text }}</p>
+      </section>
+
+      <!-- Action bar -->
+      <div class="sticky bottom-2 z-10">
+        <div class="flex flex-wrap items-center gap-3 p-3 pl-5 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200 dark:border-slate-800 shadow-[0_10px_30px_-10px_rgba(15,23,42,.3)]">
+          <div class="flex-1 min-w-[10rem] text-[11px] leading-tight">
+            <p class="font-extrabold text-slate-800 dark:text-slate-100" x-text="targets || 'No platform selected'"></p>
+            <p class="text-slate-500 dark:text-slate-400" x-text="when ? 'Scheduled: ' + pretty(when) : 'Not scheduled yet'"></p>
+          </div>
+          <button type="submit" name="action" value="draft" class="px-5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 hover:border-slate-400 transition inline-flex items-center gap-2"><i data-lucide="save" class="w-4 h-4"></i>Save draft</button>
+          <button type="submit" name="action" value="schedule" @click="needDate($event)" class="px-5 py-3 rounded-2xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-xs border border-indigo-500/30 hover:bg-indigo-500/20 transition inline-flex items-center gap-2"><i data-lucide="calendar-clock" class="w-4 h-4"></i>Schedule</button>
+          <button type="submit" name="action" value="now" @click="confirmNow($event)" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-xs shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:-translate-y-0.5 transition"><i data-lucide="send" class="w-4 h-4"></i>Publish now</button>
+        </div>
+      </div>
+    </form>
+
+    <!-- ===================================================== PREVIEW -->
+    <aside class="min-w-0">
+      <div class="xl:sticky xl:top-2 space-y-5">
+        <section class="lp-card p-5">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Live preview</h2>
+            <div class="inline-flex p-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60" role="tablist">
+              <button type="button" role="tab" @click="view = 'facebook'" :aria-selected="view === 'facebook'" class="px-3 py-1 rounded-full text-[11px] font-bold transition" :class="view === 'facebook' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500'">Facebook</button>
+              <button type="button" role="tab" @click="view = 'instagram'" :aria-selected="view === 'instagram'" class="px-3 py-1 rounded-full text-[11px] font-bold transition" :class="view === 'instagram' ? 'bg-white dark:bg-slate-900 text-fuchsia-600 dark:text-fuchsia-400 shadow-sm' : 'text-slate-500'">Instagram</button>
+            </div>
+          </div>
+
+          <!-- Facebook-style post -->
+          <div x-show="view === 'facebook'" class="mt-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 overflow-hidden">
+            <div class="p-3 flex items-center gap-2.5">
+              <span class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white grid place-items-center font-black text-sm shrink-0">{{ current_workspace.name|default:"B"|slice:":1"|upper }}</span>
+              <div class="min-w-0">
+                <p class="text-[13px] font-extrabold text-slate-900 dark:text-white truncate">{{ current_workspace.name|default:"Your business" }}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">Just now &middot; <i data-lucide="globe" class="w-3 h-3"></i></p>
+              </div>
+            </div>
+            <p class="px-3 pb-3 text-[13px] leading-snug text-slate-800 dark:text-slate-200 whitespace-pre-line break-words" :class="text.trim() ? '' : 'text-slate-400 italic'" x-text="text.trim() ? clip(text, 300) : 'Your text appears here as you type.'"></p>
+            <img x-show="img" :src="img" alt="" class="w-full max-h-72 object-cover bg-slate-100">
+            <div x-show="!img && host" x-cloak class="mx-3 mb-3 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+              <div class="h-20 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 grid place-items-center text-slate-400"><i data-lucide="link-2" class="w-6 h-6"></i></div>
+              <div class="px-3 py-2 bg-slate-50 dark:bg-slate-900"><p class="text-[10px] uppercase tracking-wider text-slate-500" x-text="host"></p><p class="text-xs font-bold text-slate-800 dark:text-slate-100">Link preview</p></div>
+            </div>
+            <div class="border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              <span class="py-2.5 flex items-center justify-center gap-1.5"><i data-lucide="thumbs-up" class="w-3.5 h-3.5"></i>Like</span>
+              <span class="py-2.5 flex items-center justify-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i>Comment</span>
+              <span class="py-2.5 flex items-center justify-center gap-1.5"><i data-lucide="share-2" class="w-3.5 h-3.5"></i>Share</span>
+            </div>
+          </div>
+
+          <!-- Instagram-style post -->
+          <div x-show="view === 'instagram'" x-cloak class="mt-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 overflow-hidden">
+            <div class="p-3 flex items-center gap-2.5">
+              <span class="p-[2px] rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600"><span class="block w-8 h-8 rounded-full bg-white dark:bg-slate-950 p-[2px]"><span class="w-full h-full rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white grid place-items-center font-black text-[11px]">{{ current_workspace.name|default:"B"|slice:":1"|upper }}</span></span></span>
+              <p class="text-[13px] font-extrabold text-slate-900 dark:text-white truncate">{{ current_workspace.name|default:"your_business"|slugify }}</p>
+            </div>
+            <div class="aspect-square bg-slate-100 dark:bg-slate-900 relative overflow-hidden">
+              <img x-show="img" :src="img" alt="" class="absolute inset-0 w-full h-full object-cover">
+              <div x-show="!img" class="absolute inset-0 grid place-items-center text-center p-6 text-slate-400">
+                <div><i data-lucide="image" class="w-10 h-10 mx-auto"></i><p class="mt-2 text-xs font-bold" :class="ig ? 'text-amber-600 dark:text-amber-400' : ''">Instagram posts need an image</p></div>
+              </div>
+            </div>
+            <div class="px-3 pt-3 flex items-center gap-3.5 text-slate-800 dark:text-slate-200">
+              <i data-lucide="heart" class="w-5 h-5"></i><i data-lucide="message-circle" class="w-5 h-5"></i><i data-lucide="send" class="w-5 h-5"></i><i data-lucide="bookmark" class="w-5 h-5 ml-auto"></i>
+            </div>
+            <p class="px-3 pt-2 pb-3.5 text-[13px] leading-snug text-slate-800 dark:text-slate-200 whitespace-pre-line break-words">
+              <b>{{ current_workspace.name|default:"your_business"|slugify }}</b>
+              <span :class="text.trim() ? '' : 'text-slate-400 italic'" x-text="text.trim() ? clip(text, 125) : 'Your caption appears here.'"></span>
+            </p>
+          </div>
+          <p class="mt-3 text-[10px] text-slate-400">A close approximation. Each platform may crop or wrap text a little differently.</p>
+        </section>
+
+        <section class="lp-card p-5">
+          <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Before you publish</h2>
+          <ul class="mt-3 space-y-2">
+            <template x-for="c in checks" :key="c.label">
+              <li class="flex items-start gap-2.5 text-xs" :class="c.ok ? 'text-slate-600 dark:text-slate-300' : 'text-amber-700 dark:text-amber-300 font-semibold'">
+                <svg x-show="c.ok" class="w-4 h-4 text-emerald-500 shrink-0 mt-px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
+                <svg x-show="!c.ok" class="w-4 h-4 text-amber-500 shrink-0 mt-px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+                <span x-text="c.label"></span>
+              </li>
+            </template>
+          </ul>
+        </section>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+function postComposer() {
+  return {
+    text: '', link: '', fb: false, ig: false, when: '', img: '', fileName: '', hasOld: false, clearImg: false, drag: false,
+    view: 'facebook', emojis: false, ideasOpen: false, topic: '', ideas: [], msg: '',
+    emojiList: ['😀', '😍', '🔥', '✨', '🚀', '💡', '👏', '🙌', '✅', '📍', '📞', '💼', '🎯', '🌟', '❤️', '👉'],
+
+    init() {
+      const $ = (id) => document.getElementById(id);
+      const t = $('id_text'), l = $('id_link'), f = $('id_to_facebook'), i = $('id_to_instagram'), w = $('id_scheduled_at');
+      this.text = t.value; this.link = l.value; this.fb = f.checked; this.ig = i.checked; this.when = w.value;
+      this.img = this.$el.dataset.currentImg || ''; this.hasOld = !!this.img;
+      this.view = (this.ig && !this.fb) ? 'instagram' : 'facebook';
+      t.addEventListener('input', () => { this.text = t.value; });
+      l.addEventListener('input', () => { this.link = l.value; });
+      w.addEventListener('input', () => { this.when = w.value; });
+      w.addEventListener('change', () => { this.when = w.value; });
+      f.addEventListener('change', () => { this.fb = f.checked; if (this.fb && !this.ig) this.view = 'facebook'; });
+      i.addEventListener('change', () => { this.ig = i.checked; if (this.ig && !this.fb) this.view = 'instagram'; });
+      this.$refs.file.addEventListener('change', () => {
+        const file = this.$refs.file.files[0];
+        if (file) { this.img = URL.createObjectURL(file); this.fileName = file.name; this.clearImg = false; }
+      });
+    },
+
+    get count() { return this.text.length; },
+    get tags() { return (this.text.match(/#\w+/g) || []).length; },
+    get host() { try { return new URL(this.link.trim()).host.replace(/^www\./, ''); } catch (e) { return ''; } },
+    get localLink() { return /^(https?:\/\/)?(localhost|127\.|0\.0\.0\.0|192\.168\.|10\.)/i.test(this.link.trim()); },
+    get hasImage() { return !!this.img && !this.clearImg; },
+    get targets() { return [this.fb ? 'Facebook' : '', this.ig ? 'Instagram' : ''].filter(Boolean).join(' + '); },
+    get whenHint() { return this.when ? 'Will publish on ' + this.pretty(this.when) + ' (your local time).' : ''; },
+    get checks() {
+      return [
+        { ok: this.text.trim().length > 0, label: 'Your post has some text' },
+        { ok: this.fb || this.ig, label: 'At least one platform is selected' },
+        { ok: !this.ig || this.hasImage, label: this.ig && !this.hasImage ? 'Instagram needs an image: add one in step 3' : 'Image is ready for Instagram' },
+        { ok: this.count <= 2200, label: this.count <= 2200 ? 'Text is within the 2,200 character limit' : 'Text is too long: ' + (this.count - 2200) + ' characters over' },
+        { ok: this.tags <= 30, label: this.tags <= 30 ? 'Hashtags are within the limit of 30' : 'Too many hashtags: ' + this.tags + ' (max 30)' },
+        { ok: !this.localLink, label: this.localLink ? 'The link points to your own computer: use a public address' : 'No broken-looking links' },
+      ];
+    },
+
+    clip(s, n) { s = s.trim(); return s.length > n ? s.slice(0, n).trimEnd() + '… more' : s; },
+    pretty(v) {
+      const d = new Date(v);
+      return isNaN(d) ? v : d.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    },
+    pad(n) { return String(n).padStart(2, '0'); },
+    stamp(d) { return d.getFullYear() + '-' + this.pad(d.getMonth() + 1) + '-' + this.pad(d.getDate()) + 'T' + this.pad(d.getHours()) + ':' + this.pad(d.getMinutes()); },
+    preset(kind) {
+      const d = new Date();
+      if (kind === 'hour') { d.setHours(d.getHours() + 1); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0); }
+      else if (kind === 'tomorrow') { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); }
+      else if (kind === 'monday') { d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(9, 0, 0, 0); }
+      const box = document.getElementById('id_scheduled_at');
+      box.value = kind === 'clear' ? '' : this.stamp(d);
+      this.when = box.value;
+    },
+    needDate(ev) {
+      if (this.when) return;
+      ev.preventDefault();
+      const box = document.getElementById('id_scheduled_at');
+      this.$refs.whenBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => box.focus(), 250);
+      if (window.lrAlert) window.lrAlert('info', 'Pick a date and time first, or choose one of the quick options.', 'When should it go live?');
+    },
+    confirmNow(ev) {
+      ev.preventDefault();
+      const btn = ev.currentTarget, form = btn.form;
+      const go = () => form.requestSubmit(btn);
+      const where = this.targets || 'the selected platforms';
+      if (window.Swal) {
+        Swal.fire({ title: 'Publish now?', text: 'This goes live on ' + where + ' right away.', icon: 'question', showCancelButton: true, confirmButtonText: 'Publish now', cancelButtonText: 'Not yet', reverseButtons: true })
+          .then((r) => { if (r.isConfirmed) go(); });
+      } else if (confirm('Publish this post now to the selected platforms?')) { go(); }
+    },
+
+    addText(s) {
+      const t = document.getElementById('id_text'), a = t.selectionStart || 0, b = t.selectionEnd || 0;
+      t.value = t.value.slice(0, a) + s + t.value.slice(b);
+      t.setSelectionRange(a + s.length, a + s.length);
+      t.dispatchEvent(new Event('input')); t.focus(); this.emojis = false;
+    },
+    removeImg() { this.$refs.file.value = ''; this.img = ''; this.fileName = ''; this.clearImg = this.hasOld; },
+    drop(ev) {
+      this.drag = false;
+      const f = ev.dataTransfer.files[0];
+      if (!f) return;
+      const dt = new DataTransfer(); dt.items.add(f);
+      this.$refs.file.files = dt.files;
+      this.$refs.file.dispatchEvent(new Event('change'));
+    },
+
+    async load(ai) {
+      this.msg = 'Loading…'; this.ideas = [];
+      try {
+        const r = await fetch("{% url 'social:ideas' %}?count=3&ai=" + (ai ? 1 : 0) + "&topic=" + encodeURIComponent(this.topic));
+        const d = await r.json();
+        this.ideas = d.ideas;
+        this.msg = d.ideas.length ? (ai && !d.ai ? 'No AI key is set, so these come from your site content.' : '') : 'Publish a service or case study first, or type a topic.';
+      } catch (e) { this.msg = 'Could not load ideas.'; }
+    },
+    use(text) {
+      const box = document.getElementById('id_text');
+      if (box) { box.value = text; box.dispatchEvent(new Event('input')); box.focus(); box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    },
+  };
+}
+</script>
+{% endblock %}

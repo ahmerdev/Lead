@@ -1,0 +1,361 @@
+{% extends 'base/base.html' %}
+{% block title %}Pages, Branding & Preview — LeadRadar AI{% endblock %}
+{% block content %}
+{% include 'website_admin/_form_ui.html' %}
+<div class="w-full space-y-6"
+     x-data='sitePreview({ tab: "{{ tab }}", page: "{{ preview_default }}", tabPages: {{ tab_pages_json|safe }} })'
+     x-init="init()">
+  <div>
+    <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="palette" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Pages, Branding &amp; Live Preview</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Edit your website on the left and watch the real site on the right, on desktop or mobile. Colours, fonts and sizes update instantly; text updates after you save.</p></div></div>
+  </div>
+  {% include 'website_admin/_tabs.html' with active='settings' %}
+
+  <div class="grid grid-cols-1 2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-6 items-start">
+    <!-- ================= editor ================= -->
+    <form method="post" enctype="multipart/form-data" class="space-y-5 min-w-0" id="siteForm">
+      {% csrf_token %}
+      <input type="hidden" name="tab" :value="tab">
+      {% if form.non_field_errors or form.errors %}<div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200">Please fix the highlighted fields.</div>{% endif %}
+
+      <div class="lr-tabs p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 sticky top-2 z-20 shadow-sm" role="tablist">
+        {% for key, label, icon, page, groups in tabs %}
+        <button type="button" role="tab" @click="setTab('{{ key }}')" :aria-selected="tab === '{{ key }}'"
+                :class="tab === '{{ key }}' ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition"><i data-lucide="{{ icon }}" class="w-3.5 h-3.5"></i>{{ label }}</button>
+        {% endfor %}
+      </div>
+
+      {% for key, label, icon, page, groups in tabs %}
+      <div x-show="tab === '{{ key }}'" {% if key != tab %}x-cloak{% endif %} class="space-y-5" role="tabpanel">
+        {% for title, fields in groups %}
+        <section class="lr-card">
+          <header class="lr-card-head">
+            <span class="lr-card-ico"><i data-lucide="{{ icon }}" class="w-4 h-4"></i></span>
+            <div class="min-w-0"><h2 class="lr-card-title">{{ title }}</h2>
+              {% if key == 'branding' and forloop.first %}<p class="lr-card-note">Leave a branding field empty to use the agency colours, fonts and logo from <a class="underline font-semibold" href="{% url 'accounts:settings' %}?tab=agency">Settings &rarr; Agency &amp; Branding</a>.</p>{% endif %}</div>
+          </header>
+          <div class="lr-card-body">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-5">
+              {% for field in fields %}
+              <div class="min-w-0 {% if field.widget_type == 'textarea' or field.field.widget.is_rich or field.name == 'logo_height' %}md:col-span-2{% endif %} {% if field.widget_type == 'checkbox' %}md:self-end{% endif %}">
+                {% include 'website_admin/_f.html' with field=field %}
+              </div>
+              {% endfor %}
+            </div>
+            {% if key == 'branding' and forloop.first %}
+            <div class="mt-6">
+              <p class="lr-label">Header preview</p>
+              <div class="lr-hdr" data-hdr data-default-name="{{ agency.agency_name|default:'Your agency' }}" data-logo="{% if site.logo_file %}{{ site.logo_file.url }}{% endif %}">
+                <div class="lr-hdr-bar">
+                  <span class="lr-hdr-logo" data-hdr-logo></span>
+                  <span class="lr-hdr-name" data-hdr-name></span>
+                  <span class="lr-hdr-nav"><span>Services</span><span>Case studies</span><span>Contact</span><span>Get a quote</span></span>
+                </div>
+              </div>
+              <p class="lr-help">A quick sketch of the top of your site that follows the title, logo and size above. The real site is in the preview on the right.</p>
+            </div>
+            {% endif %}
+          </div>
+        </section>
+        {% endfor %}
+      </div>
+      {% endfor %}
+
+      <div class="lr-bar">
+        <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-xs shadow-lg shadow-indigo-600/30"><i data-lucide="check" class="w-4 h-4"></i>Save changes</button>
+        <a href="{% url 'website:overview' %}" class="px-5 py-3 rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200 dark:border-slate-700">Cancel</a>
+        <span class="lr-bar-dirty" x-show="dirty" x-cloak>Unsaved changes</span>
+      </div>
+    </form>
+
+    <!-- ================= live preview ================= -->
+    <aside class="min-w-0 xl:sticky xl:top-4 space-y-3" aria-label="Live website preview">
+      <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1" role="group" aria-label="Device">
+          <button type="button" @click="setDevice('desktop')" :class="device==='desktop' ? 'bg-white dark:bg-slate-950 shadow text-indigo-600' : 'text-slate-500'" class="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="monitor" class="w-3.5 h-3.5"></i>Desktop</button>
+          <button type="button" @click="setDevice('mobile')" :class="device==='mobile' ? 'bg-white dark:bg-slate-950 shadow text-indigo-600' : 'text-slate-500'" class="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i>Mobile</button>
+        </div>
+        <select x-model="page" @change="loadPage()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 border-0 text-slate-700 dark:text-slate-200" aria-label="Page to preview">
+          {% for key, label, url in previews %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select>
+        <button type="button" @click="reload()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>Refresh</button>
+        <a :href="urls[page]" target="_blank" rel="noopener" class="ml-auto px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900 inline-flex items-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5"></i>Open</a>
+      </div>
+
+      <div x-ref="stage" class="rounded-3xl bg-slate-200/70 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 overflow-hidden flex justify-center" :style="'height:' + stageHeight + 'px'">
+        <div :class="device==='mobile' ? 'rounded-[2.2rem] border-[10px] border-slate-900 dark:border-slate-700 shadow-2xl bg-white' : 'rounded-xl border border-slate-300 dark:border-slate-700 shadow-xl bg-white'"
+             class="overflow-hidden origin-top shrink-0 relative" :style="frameStyle()">
+          <div x-show="loading" class="absolute inset-0 grid place-items-center bg-slate-900/60 text-white text-xs font-bold z-10">Loading preview...</div>
+          <iframe x-ref="frame" title="Website preview" class="block border-0 bg-white" :style="'width:' + frameW + 'px;height:' + frameH + 'px'" @load="onLoad()" loading="lazy"></iframe>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">This is your real website, shown at 1280px (desktop) or 390px (mobile) wide. Unpublished sites are visible here only to you.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ---------- colour pickers next to the hex fields + range read-outs ---------- */
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('input[data-color]').forEach(function (txt) {
+    var wrap = document.createElement('div'); wrap.className = 'flex items-center gap-2';
+    var pick = document.createElement('input'); pick.type = 'color'; pick.className = 'h-10 w-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer p-1 shrink-0';
+    pick.setAttribute('aria-label', 'Pick colour');
+    function norm(v) { v = (v || '').trim(); if (/^#[0-9a-f]{3}$/i.test(v)) v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]; return /^#[0-9a-f]{6}$/i.test(v) ? v : ''; }
+    pick.value = norm(txt.value) || '#6366f1';
+    txt.parentNode.insertBefore(wrap, txt); wrap.appendChild(pick); wrap.appendChild(txt);
+    pick.addEventListener('input', function () { txt.value = pick.value; txt.dispatchEvent(new Event('input', { bubbles: true })); });
+    txt.addEventListener('input', function () { var n = norm(txt.value); if (n) pick.value = n; });
+  });
+  document.querySelectorAll('[data-range-out]').forEach(function (out) {
+    var input = document.getElementById('id_' + out.getAttribute('data-range-out'));
+    function show() { out.textContent = input.value + 'px'; }
+    input.addEventListener('input', show); show();
+  });
+});
+
+/* ---------- header sketch: follows title, logo, size and "show name" ---------- */
+document.addEventListener('DOMContentLoaded', function () {
+  var hdr = document.querySelector('[data-hdr]'); if (!hdr) return;
+  var logoBox = hdr.querySelector('[data-hdr-logo]'), nameEl = hdr.querySelector('[data-hdr-name]');
+  var def = hdr.getAttribute('data-default-name') || 'Your agency', current = hdr.getAttribute('data-logo') || '';
+  var title = document.getElementById('id_site_title'), show = document.getElementById('id_show_site_name'),
+      file = document.getElementById('id_logo_file'), size = document.getElementById('id_logo_height'),
+      clear = document.querySelector('input[name="logo_file-clear"]');
+  var blob = '', last = null;
+  function paint() {
+    var name = (title && title.value.trim()) || def;
+    var lh = Math.max(20, Math.min(120, parseInt(size && size.value, 10) || 36));
+    var f = file && file.files && file.files[0], src = '';
+    if (f) {
+      if (f !== last) { if (blob) URL.revokeObjectURL(blob); blob = URL.createObjectURL(f); last = f; }
+      src = blob;
+    } else { last = null; if (current && !(clear && clear.checked)) src = current; }
+    if (src) { logoBox.innerHTML = '<img alt="">'; var img = logoBox.firstChild; img.src = src; img.style.height = lh + 'px'; }
+    else { logoBox.innerHTML = '<span class="lr-hdr-dot"></span>'; var d = logoBox.firstChild; d.textContent = name.charAt(0).toUpperCase(); d.style.width = d.style.height = lh + 'px'; d.style.fontSize = Math.round(lh * .5) + 'px'; }
+    nameEl.textContent = name; nameEl.style.display = (show && !show.checked) ? 'none' : '';
+  }
+  var form = document.getElementById('siteForm');
+  form.addEventListener('input', paint); form.addEventListener('change', paint); paint();
+});
+
+/* ---------- searchable picker with every Google font ---------- */
+document.addEventListener('DOMContentLoaded', function () {
+  var PAGE = 60, loaded = {};
+  function loadPreview(name) {                       // the font is loaded only when you look at it
+    if (loaded[name] || !FONT_INFO[name]) return; loaded[name] = 1;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = fontHref(name); document.head.appendChild(l);
+  }
+  document.querySelectorAll('input[data-font-picker]').forEach(function (input) {
+    var cat = 'all', shown = PAGE, matches = [], active = -1;
+    var wrap = document.createElement('div'); wrap.className = 'relative';
+    input.parentNode.insertBefore(wrap, input); wrap.appendChild(input);
+    input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false');
+    var clear = document.createElement('button'); clear.type = 'button'; clear.textContent = 'Automatic';
+    clear.className = 'absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-indigo-600 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800';
+    wrap.appendChild(clear);
+    var panel = document.createElement('div'); panel.hidden = true;
+    panel.className = 'absolute z-30 left-0 right-0 mt-1 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden';
+    var chips = document.createElement('div'); chips.className = 'flex flex-wrap gap-1 p-2 border-b border-slate-100 dark:border-slate-800';
+    var list = document.createElement('div'); list.className = 'max-h-72 overflow-y-auto'; list.setAttribute('role', 'listbox');
+    var foot = document.createElement('div'); foot.className = 'px-3 py-1.5 text-[10px] text-slate-500 border-t border-slate-100 dark:border-slate-800';
+    panel.appendChild(chips); panel.appendChild(list); panel.appendChild(foot); wrap.appendChild(panel);
+    var sample = document.createElement('p'); sample.className = 'mt-1.5 text-lg text-slate-800 dark:text-slate-200 truncate';
+    sample.textContent = 'The quick brown fox jumps over the lazy dog'; wrap.appendChild(sample);
+
+    function chip(key, label) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.cat = key;
+      b.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold';
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.addEventListener('click', function () { cat = key; shown = PAGE; render(); });
+      return b;
+    }
+    chips.appendChild(chip('all', 'All'));
+    GFONTS.cats.forEach(function (c) { chips.appendChild(chip(c[0], c[1])); });
+
+    function updateSample() {
+      var v = input.value.trim();
+      if (FONT_INFO[v]) { loadPreview(v); sample.style.fontFamily = "'" + v + "', system-ui, sans-serif"; sample.hidden = false; }
+      else { sample.style.fontFamily = ''; sample.hidden = !v; if (v) sample.textContent = 'Not a Google font yet - pick one from the list'; }
+      if (FONT_INFO[v]) sample.textContent = 'The quick brown fox jumps over the lazy dog';
+    }
+    function filter() {
+      var q = input.value.trim().toLowerCase();
+      if (FONT_INFO[input.value.trim()]) q = '';       // a font is chosen: show the whole list again
+      matches = GFONTS.fonts.filter(function (f) {
+        return (cat === 'all' || GFONTS.cats[f[1]][0] === cat) && (!q || f[0].toLowerCase().indexOf(q) > -1);
+      });
+    }
+    function render() {
+      filter();
+      chips.querySelectorAll('button').forEach(function (b) {
+        var on = b.dataset.cat === cat;
+        b.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold ' + (on ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700');
+      });
+      list.innerHTML = '';
+      matches.slice(0, shown).forEach(function (f, i) {
+        var o = document.createElement('div'); o.setAttribute('role', 'option'); o.dataset.i = i;
+        o.className = 'flex items-center justify-between gap-3 px-3 py-2 cursor-pointer text-sm hover:bg-indigo-50 dark:hover:bg-slate-800' + (f[0] === input.value.trim() ? ' bg-indigo-50 dark:bg-slate-800' : '');
+        var n = document.createElement('span'); n.textContent = f[0]; n.className = 'text-slate-800 dark:text-slate-100 truncate';
+        var c = document.createElement('span'); c.textContent = GFONTS.cats[f[1]][1]; c.className = 'text-[10px] uppercase tracking-wider text-slate-400 shrink-0';
+        o.appendChild(n); o.appendChild(c);
+        o.addEventListener('mousedown', function (e) { e.preventDefault(); choose(f[0]); });
+        list.appendChild(o);
+      });
+      if (!matches.length) { var e = document.createElement('div'); e.className = 'px-3 py-6 text-center text-sm text-slate-500'; e.textContent = 'No font found. Try another word.'; list.appendChild(e); }
+      foot.textContent = matches.length + ' of ' + GFONTS.fonts.length + ' Google fonts' + (matches.length > shown ? ' - scroll for more' : '');
+      active = -1; markActive();
+    }
+    function markActive() {
+      list.querySelectorAll('[role=option]').forEach(function (o, i) {
+        o.classList.toggle('ring-2', i === active); o.classList.toggle('ring-inset', i === active); o.classList.toggle('ring-indigo-500', i === active);
+        if (i === active) o.scrollIntoView({ block: 'nearest' });
+      });
+    }
+    function open() { panel.hidden = false; input.setAttribute('aria-expanded', 'true'); render(); }
+    function close() { panel.hidden = true; input.setAttribute('aria-expanded', 'false'); }
+    function choose(name) {
+      input.value = name; updateSample(); close();
+      input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    list.addEventListener('scroll', function () {             // load the next batch near the bottom
+      if (list.scrollTop + list.clientHeight > list.scrollHeight - 80 && shown < matches.length) {
+        shown += PAGE; var y = list.scrollTop; render(); list.scrollTop = y;
+      }
+    });
+    list.addEventListener('mouseover', function (e) {         // preview the font under the mouse
+      var o = e.target.closest('[role=option]'); if (!o) return;
+      var f = matches[+o.dataset.i]; if (f) loadPreview(f[0]);
+    });
+    input.addEventListener('focus', open);
+    input.addEventListener('click', function () { if (panel.hidden) open(); });
+    input.addEventListener('input', function () { shown = PAGE; updateSample(); if (panel.hidden) open(); else render(); });
+    input.addEventListener('blur', function () {
+      var v = input.value.trim(), low = v.toLowerCase();
+      if (v && !FONT_INFO[v]) { var hit = GFONTS.fonts.filter(function (f) { return f[0].toLowerCase() === low; })[0]; if (hit) input.value = hit[0]; }
+      close(); updateSample();
+    });
+    input.addEventListener('keydown', function (e) {
+      var opts = list.querySelectorAll('[role=option]');
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (panel.hidden) open(); active = Math.min(opts.length - 1, active + 1); markActive(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); markActive(); }
+      else if (e.key === 'Enter' && !panel.hidden) { e.preventDefault(); var f = matches[active >= 0 ? active : 0]; if (f) choose(f[0]); }
+      else if (e.key === 'Escape') { close(); }
+    });
+    clear.addEventListener('click', function () { choose(''); });
+    updateSample();
+  });
+});
+
+/* ---------- live preview ---------- */
+var GFONTS = {{ fonts_json|safe }};
+var FONT_INFO = {};
+GFONTS.fonts.forEach(function (f) { FONT_INFO[f[0]] = f; });
+/* Google rejects the whole request if one weight does not exist, so only ask for real ones. */
+function fontWeights(name) {
+  var f = FONT_INFO[name]; if (!f) return '400;500;600;700';
+  var have = f[2].split(',').map(Number), want = [400, 500, 600, 700, 800].filter(function (w) { return have.indexOf(w) > -1; });
+  return (want.length ? want : [have[0] || 400]).join(';');
+}
+function fontHref(name) { return 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + ':wght@' + fontWeights(name) + '&display=swap'; }
+function sitePreview(cfg) {
+  var urls = {{ preview_urls_json|safe }};
+  return {
+    tab: cfg.tab, page: cfg.page, device: 'desktop', urls: urls, tabPages: cfg.tabPages, dirty: false,
+    loading: true, scale: 1, frameW: 1280, frameH: 800, stageHeight: 640,
+    init: function () {
+      var self = this;
+      this.setDevice('desktop', true);
+      this.loadPage();
+      var form = document.getElementById('siteForm');
+      form.addEventListener('input', function () { self.dirty = true; self.apply(); });
+      form.addEventListener('change', function () { self.dirty = true; self.apply(); });
+      window.addEventListener('resize', function () { self.fit(); });
+      if (window.ResizeObserver) new ResizeObserver(function () { self.fit(); }).observe(this.$refs.stage);
+    },
+    setTab: function (t) {
+      this.tab = t;
+      var p = this.tabPages[t];
+      if (p && p !== this.page) { this.page = p; this.loadPage(); }
+      try { history.replaceState(null, '', '?tab=' + t); } catch (e) {}
+      this.$nextTick(function () {
+        if (window.lucide) lucide.createIcons();
+        var on = document.querySelector('.lr-tabs [aria-selected="true"]');
+        if (on && on.parentNode) on.parentNode.scrollLeft = Math.max(0, on.offsetLeft - 24);
+      });
+    },
+    setDevice: function (d, silent) {
+      this.device = d;
+      this.frameW = d === 'mobile' ? 390 : 1280;
+      this.frameH = d === 'mobile' ? 780 : 820;
+      this.fit();
+    },
+    fit: function () {
+      var avail = this.$refs.stage.clientWidth - 32;
+      if (this.device === 'mobile') { this.scale = Math.min(1, (avail - 20) / 390); this.scale = Math.max(this.scale, .5); }
+      else { this.scale = Math.max(.25, Math.min(1, avail / 1280)); }
+      this.stageHeight = Math.round((this.frameH + (this.device === 'mobile' ? 20 : 2)) * this.scale + 32);
+    },
+    frameStyle: function () {
+      var extra = this.device === 'mobile' ? 20 : 2;
+      return 'width:' + (this.frameW + extra) + 'px;height:' + (this.frameH + extra) + 'px;transform:scale(' + this.scale + ');transform-origin:top center;margin-bottom:' + (-(this.frameH + extra) * (1 - this.scale)) + 'px';
+    },
+    loadPage: function () { this.loading = true; this.$refs.frame.src = this.urls[this.page]; },
+    reload: function () { this.loading = true; this.$refs.frame.contentWindow.location.reload(); },
+    onLoad: function () { this.loading = false; this.fit(); this.apply(true); },
+    /* push the current form values into the preview without saving */
+    apply: function () {
+      var f = this.$refs.frame, doc;
+      try { doc = f.contentDocument; } catch (e) { return; }
+      if (!doc || !doc.documentElement || !doc.body) return;
+      var v = function (n) { var el = document.getElementById('id_' + n); return el ? el.value.trim() : ''; };
+      var hex = function (x) { return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(x) ? x : ''; };
+      var root = doc.documentElement.style;
+      var set = function (name, val) { if (val) root.setProperty(name, val); };
+      set('--brand', hex(v('brand_color'))); set('--accent', hex(v('accent_color')));
+      var hs = parseInt(v('heading_size'), 10), bs = parseInt(v('body_size'), 10);
+      if (hs) root.setProperty('--hs', (Math.max(36, Math.min(96, hs)) / 70).toFixed(3));
+      if (bs) root.setProperty('--body-size', Math.max(14, Math.min(20, bs)) + 'px');
+      this.font(doc, 'body', v('body_font'), '--font-body');
+      this.font(doc, 'head', v('heading_font'), '--font-head');
+      var css = '', hc = hex(v('heading_color')), tc = hex(v('text_color'));
+      if (tc) css += 'html[data-bs-theme]{--bs-body-color:' + tc + '}';
+      if (hc) css += 'h1,h2,h3,h4,h5,.display-font,.brand-mark{color:' + hc + '}';
+      var st = doc.getElementById('live-colors');
+      if (!st) { st = doc.createElement('style'); st.id = 'live-colors'; doc.head.appendChild(st); }
+      st.textContent = css;
+      // header: hide the name and resize the logo without saving
+      var sn = document.getElementById('id_show_site_name');
+      if (sn) doc.querySelectorAll('.brand-name').forEach(function (e) { e.classList.toggle('visually-hidden', !sn.checked); });
+      var lh = parseInt(v('logo_height'), 10);
+      if (lh) { lh = Math.max(20, Math.min(120, lh)); root.setProperty('--logo-h', lh + 'px');
+        doc.querySelectorAll('.brand-mark img').forEach(function (e) { e.style.height = lh + 'px'; });
+        doc.querySelectorAll('.brand-mark .logo-dot').forEach(function (e) { e.style.width = lh + 'px'; e.style.height = lh + 'px'; }); }
+      // text that is easy to mirror
+      var t = v('site_title'); if (t) doc.querySelectorAll('.brand-mark span:not(.logo-dot)').forEach(function (e) { e.textContent = t; });
+      var h1 = doc.querySelector('.hero h1');
+      if (h1 && doc.querySelector('.hero')) {
+        var esc = function (s) { return s.replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
+        var ht = v('hero_title'), hh = v('hero_highlight');
+        if (ht || hh) h1.innerHTML = esc(ht) + ' <span class="grad-text">' + esc(hh) + '</span>';
+        var lead = doc.querySelector('.hero .lead'); if (lead && v('hero_subtitle')) lead.textContent = v('hero_subtitle');
+      }
+      var ab = doc.querySelector('.page-hero h1'); if (ab && v('about_title') && this.page === 'about') ab.textContent = v('about_title');
+      var cta = v('cta_text'); if (cta) doc.querySelectorAll('.site-nav .btn-brand, .hero .btn-brand').forEach(function (b) { var n = b.firstChild; if (n && n.nodeType === 3) n.textContent = cta + ' '; else if (!b.children.length) b.textContent = cta; });
+    },
+    font: function (doc, key, name, cssVar) {
+      if (!name) return;
+      var id = 'live-font-' + key, link = doc.getElementById(id);
+      if (!FONT_INFO[name]) return;
+      var href = fontHref(name);
+      if (!link) { link = doc.createElement('link'); link.id = id; link.rel = 'stylesheet'; doc.head.appendChild(link); }
+      if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+      doc.documentElement.style.setProperty(cssVar, "'" + name + "', system-ui, sans-serif");
+    }
+  };
+}
+</script>
+{% endblock %}

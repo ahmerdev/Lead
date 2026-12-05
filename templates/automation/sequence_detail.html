@@ -1,0 +1,130 @@
+{% extends 'base/base.html' %}
+
+{% block title %}{{ seq.name }} — LeadRadar AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6 w-full">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <a href="{% url 'automation:sequences' %}" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">&larr; All sequences</a>
+            <h1 class="flex items-center gap-3 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-2"><span class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="workflow" class="w-6 h-6"></i></span>{{ seq.name }}</h1>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">{{ seq.get_service_display }} &middot; sends up to {{ seq.daily_limit }} emails a day, only during your sending hours</p>
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <form method="POST" action="{% url 'automation:send_now' pk=seq.pk %}">{% csrf_token %}
+                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition"><i data-lucide="send" class="w-4 h-4"></i> Send due emails now (max 5)</button>
+            </form>
+            <form method="POST" action="{% url 'automation:sequence_toggle' pk=seq.pk %}">{% csrf_token %}
+                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition border border-slate-200 dark:border-slate-700/60">{% if seq.is_active %}Pause sequence{% else %}Resume sequence{% endif %}</button>
+            </form>
+        </div>
+    </div>
+
+    {% if not email_ready %}
+    <div class="rounded-2xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-500/30 p-4 text-xs text-amber-800 dark:text-amber-300 font-semibold">
+        Email is not set up yet. Open <a class="underline" href="{% url 'accounts:settings' %}">Settings &rarr; Email (SMTP)</a> before enrolling leads.
+    </div>
+    {% endif %}
+
+    <!-- Settings -->
+    <div class="flex items-center gap-2 -mb-3 text-sm font-extrabold text-slate-900 dark:text-white"><i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-500"></i>Sequence settings</div>
+    <form method="POST" action="{% url 'automation:sequence_settings' pk=seq.pk %}" class="bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm backdrop-blur-2xl grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        {% csrf_token %}
+        <div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Name</label>
+            <input type="text" name="name" value="{{ seq.name }}" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition text-slate-900 dark:text-slate-100"></div>
+        <div class="md:col-span-2"><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Approval</label>
+            <select name="approval" data-lr-search="off" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition text-slate-900 dark:text-slate-100">{% for key, label in approval_choices %}<option value="{{ key }}" {% if key == seq.approval %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="flex items-end gap-3">
+            <div class="flex-1"><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Daily limit</label>
+                <input type="number" name="daily_limit" value="{{ seq.daily_limit }}" min="1" max="500" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition text-slate-900 dark:text-slate-100"></div>
+            <button type="submit" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">Save</button>
+        </div>
+        {% if pending_count %}<div class="md:col-span-4 text-xs font-bold text-amber-700 dark:text-amber-400"><a class="underline" href="{% url 'automation:approvals' %}">{{ pending_count }} email(s) from this sequence are waiting for your approval</a></div>{% endif %}
+    </form>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="rounded-3xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm"><div class="flex items-center justify-between"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">In progress</span><span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center"><i data-lucide="loader" class="w-4 h-4"></i></span></div><div class="text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-2 tabular-nums">{{ counts.ACTIVE|default:0 }}</div></div>
+        <div class="rounded-3xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm"><div class="flex items-center justify-between"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Replied</span><span class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="message-circle-reply" class="w-4 h-4"></i></span></div><div class="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-2 tabular-nums">{{ counts.REPLIED|default:0 }}</div></div>
+        <div class="rounded-3xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm"><div class="flex items-center justify-between"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Finished all steps</span><span class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center"><i data-lucide="flag" class="w-4 h-4"></i></span></div><div class="text-3xl font-black text-slate-900 dark:text-white mt-2 tabular-nums">{{ counts.COMPLETED|default:0 }}</div></div>
+        <div class="rounded-3xl bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm"><div class="flex items-center justify-between"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Unsubscribed / bounced</span><span class="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center"><i data-lucide="user-x" class="w-4 h-4"></i></span></div><div class="text-3xl font-black text-rose-600 dark:text-rose-400 mt-2 tabular-nums">{{ opted_out_count }}</div></div>
+    </div>
+
+    <!-- Enrol -->
+    <form method="POST" action="{% url 'automation:enroll' pk=seq.pk %}" class="bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm dark:shadow-xl backdrop-blur-2xl space-y-4">
+        {% csrf_token %}
+        <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><i data-lucide="user-plus" class="w-4 h-4 text-indigo-500"></i>Add leads to this sequence</h3>
+            <span class="text-xs text-slate-500 dark:text-slate-400">{{ eligible_count }} leads with an email are not enrolled yet</span>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
+            <div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Stage</label>
+                <select name="status" data-lr-search="off" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition text-slate-900 dark:text-slate-100"><option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="">Any</option></select></div>
+            <div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Industry</label>
+                <select name="industry" data-lr-search="on" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition text-slate-900 dark:text-slate-100"><option value="">All</option>{% for key, label in industries %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+            <div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Min opportunity score</label>
+                <input type="number" name="min_score" value="40" min="0" max="100" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition text-slate-900 dark:text-slate-100"></div>
+            <div><label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">How many</label>
+                <input type="number" name="limit" value="25" min="1" max="200" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition text-slate-900 dark:text-slate-100"></div>
+            <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition">Enrol leads</button>
+        </div>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-600 dark:text-slate-400 font-semibold">
+            <label class="flex items-center gap-2"><input type="checkbox" name="live_only" checked> Website is live</label>
+            <label class="flex items-center gap-2"><input type="checkbox" name="named_email_only"> Skip generic emails (info@, contact@)</label>
+            {% if seq.service != 'GENERAL' %}<label class="flex items-center gap-2"><input type="checkbox" name="service_fit_only"> Only leads where AI research says "{{ seq.get_service_display }}" is the best fit</label>{% endif %}
+        </div>
+    </form>
+
+    <!-- Steps -->
+    <div class="space-y-4">
+        <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><i data-lucide="mails" class="w-4 h-4 text-indigo-500"></i>Emails in this sequence</h3>
+            <form method="POST" action="{% url 'automation:step_add' pk=seq.pk %}">{% csrf_token %}<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-xs font-bold text-indigo-600 dark:text-indigo-300 transition"><i data-lucide="plus" class="w-3.5 h-3.5"></i>Add a step</button></form>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Placeholders: <code>{% templatetag openvariable %}first_name{% templatetag closevariable %}</code> <code>{% templatetag openvariable %}business_name{% templatetag closevariable %}</code> <code>{% templatetag openvariable %}website{% templatetag closevariable %}</code> <code>{% templatetag openvariable %}city{% templatetag closevariable %}</code> <code>{% templatetag openvariable %}industry{% templatetag closevariable %}</code> <code>{% templatetag openvariable %}service{% templatetag closevariable %}</code> <code>{% templatetag openvariable %}opening{% templatetag closevariable %}</code> (AI opening line) <code>{% templatetag openvariable %}sender_name{% templatetag closevariable %}</code>. An unsubscribe link is added automatically.</p>
+        {% for step in steps %}
+        <form method="POST" action="{% url 'automation:step_save' pk=seq.pk step_id=step.pk %}" class="bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm backdrop-blur-2xl space-y-3">
+            {% csrf_token %}
+            <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-2.5 text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white"><span class="w-8 h-8 rounded-xl bg-indigo-600 text-white text-sm flex items-center justify-center shadow-md shadow-indigo-600/25">{{ step.order }}</span>Step {{ step.order }}</span>
+                <div class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-semibold">
+                    {% if step.order > 1 %}Wait <input type="number" name="delay_days" value="{{ step.delay_days }}" min="0" max="60" class="w-16 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-900 dark:text-slate-100"> days after previous{% else %}<input type="hidden" name="delay_days" value="{{ step.delay_days }}">Sent first{% endif %}
+                </div>
+            </div>
+            <input type="text" name="subject" value="{{ step.subject }}" placeholder="{% if step.order > 1 %}Leave empty to reply in the same thread{% else %}Subject line{% endif %}" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <textarea name="body" rows="7" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-200 font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500">{{ step.body }}</textarea>
+            <div class="flex items-center justify-between">
+                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition">Save step {{ step.order }}</button>
+                <button type="submit" formaction="{% url 'automation:step_delete' pk=seq.pk step_id=step.pk %}" onclick="return confirm('Delete this step?')" class="text-xs font-bold text-rose-600 dark:text-rose-400">Delete step</button>
+            </div>
+        </form>
+        {% endfor %}
+    </div>
+
+    <!-- Enrolments -->
+    <div class="bg-white/95 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm backdrop-blur-2xl overflow-x-auto">
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white mb-4 flex items-center gap-2"><i data-lucide="users" class="w-4 h-4 text-indigo-500"></i>Enrolled leads</h3>
+        <table class="w-full text-xs">
+            <thead><tr class="text-left text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider"><th class="py-2 pr-3">Lead</th><th class="pr-3">Status</th><th class="pr-3">Next step</th><th class="pr-3">Next send</th><th class="pr-3">Note</th><th></th></tr></thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            {% for e in enrollments %}
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
+                    <td class="py-3 pr-3"><a href="{% url 'leads:detail' pk=e.lead.pk %}" class="font-bold text-slate-900 dark:text-white hover:text-indigo-600">{{ e.lead.business_name }}</a><div class="text-slate-500">{{ e.lead.email }}</div></td>
+                    <td class="pr-3"><span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-extrabold {% if e.status == 'ACTIVE' %}bg-indigo-500/10 text-indigo-600 dark:text-indigo-300{% elif e.status == 'REPLIED' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400{% elif e.status == 'PAUSED' %}bg-amber-500/10 text-amber-600 dark:text-amber-400{% else %}bg-slate-500/10 text-slate-600 dark:text-slate-300{% endif %}">{{ e.get_status_display }}</span></td>
+                    <td class="pr-3">{{ e.current_step }}</td>
+                    <td class="pr-3">{% if e.next_send_at %}{{ e.next_send_at|date:"d M, H:i" }}{% else %}-{% endif %}</td>
+                    <td class="pr-3 text-rose-600 dark:text-rose-400">{{ e.last_error }}</td>
+                    <td class="text-right">
+                        {% if e.status == 'ACTIVE' %}<form method="POST" action="{% url 'automation:enrollment_action' pk=seq.pk enrollment_id=e.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="action" value="pause"><button class="font-bold text-amber-600">Pause</button></form>
+                        {% elif e.status == 'PAUSED' %}<form method="POST" action="{% url 'automation:enrollment_action' pk=seq.pk enrollment_id=e.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="action" value="resume"><button class="font-bold text-emerald-600">Resume</button></form>{% endif %}
+                        {% if e.status == 'ACTIVE' or e.status == 'PAUSED' %}<form method="POST" action="{% url 'automation:enrollment_action' pk=seq.pk enrollment_id=e.pk %}" class="inline ml-2">{% csrf_token %}<input type="hidden" name="action" value="stop"><button class="font-bold text-rose-600">Stop</button></form>{% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="py-6 text-center text-slate-500">Nobody enrolled yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

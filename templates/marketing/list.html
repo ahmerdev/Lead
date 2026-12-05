@@ -1,0 +1,86 @@
+{% extends 'base/base.html' %}
+{% block title %}Email Marketing — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+
+  {# ---------- Header ---------- #}
+  <div class="p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div class="min-w-0 max-w-3xl">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20"><i data-lucide="mails" class="w-3 h-3"></i> Broadcast emails</span>
+        <div class="flex items-center gap-3.5 mt-2.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="megaphone" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Email Marketing</h1>
+<p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Send one announcement or offer, with a link to your website, to a whole audience of leads (by country, city, industry). It sends a limited number per day, so your mailbox stays healthy, and every email carries an unsubscribe link.</p></div></div>
+      </div>
+      <a href="{% url 'marketing:create' %}" class="shrink-0 inline-flex items-center justify-center gap-2 h-12 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-extrabold shadow-lg shadow-indigo-600/25 transition"><i data-lucide="plus" class="w-4 h-4"></i>New campaign</a>
+    </div>
+  </div>
+
+  {# ---------- Things to finish first (each one links straight to the fix) ---------- #}
+  {% if setup_missing %}
+  <div class="p-5 rounded-3xl bg-amber-500/10 border border-amber-500/30">
+    <div class="text-sm font-extrabold text-amber-800 dark:text-amber-200">Finish setup to be able to send</div>
+    <p class="text-xs text-amber-800/80 dark:text-amber-200/80 mt-0.5">You can already write campaigns. These {{ setup_missing|length }} thing{{ setup_missing|length|pluralize }} are only needed at the moment you press Send.</p>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {% for i in setup_missing %}<a href="{{ i.url }}" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-white dark:bg-slate-900 border border-amber-500/40 text-[11px] font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-slate-800 transition"><i data-lucide="wrench" class="w-3.5 h-3.5"></i>{{ i.todo }}</a>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# ---------- Numbers ---------- #}
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">Leads with an email</div>
+      <div class="text-3xl font-black text-slate-900 dark:text-white tabular-nums mt-1.5">{{ lead_emails }}</div>
+      <a href="{% url 'leads:find_leads' %}" class="inline-block mt-1.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Find more leads &rarr;</a>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">Do-not-email list</div>
+      <div class="text-3xl font-black text-slate-900 dark:text-white tabular-nums mt-1.5">{{ suppressed }}</div>
+      <a href="{% url 'marketing:suppression' %}" class="inline-block mt-1.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Unsubscribed &amp; bounced &rarr;</a>
+    </div>
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">Campaigns</div>
+      <div class="text-3xl font-black text-slate-900 dark:text-white tabular-nums mt-1.5">{{ rows|length }}</div>
+      <span class="inline-block mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">{% if smtp_ready %}Email is connected{% else %}Email not connected yet{% endif %}</span>
+    </div>
+  </div>
+
+  {# ---------- Campaigns ---------- #}
+  {% if rows %}
+  <div class="space-y-3">
+    {% for row in rows %}
+    <a href="{% url 'marketing:detail' row.c.pk %}" class="block p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-indigo-400/60 dark:hover:border-indigo-500/40 transition">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-sm text-slate-900 dark:text-white truncate">{{ row.c.name }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {% if row.c.status == 'SENDING' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20{% elif row.c.status == 'PAUSED' %}bg-amber-500/10 text-amber-600 border-amber-500/20{% elif row.c.status == 'DONE' %}bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border-indigo-500/20{% else %}bg-slate-500/10 text-slate-500 border-slate-500/20{% endif %}">{{ row.c.get_status_display }}</span>
+          </div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ row.c.subject }}</div>
+        </div>
+        <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-600 dark:text-slate-300 shrink-0">
+          <span><b class="tabular-nums">{{ row.s.sent }}</b> sent</span><span><b class="tabular-nums">{{ row.s.pending }}</b> waiting</span><span><b class="tabular-nums">{{ row.s.clicked }}</b> clicked ({{ row.s.click_rate }}%)</span><span><b class="tabular-nums">{{ row.s.unsubscribed }}</b> unsubscribed</span>
+        </div>
+      </div>
+      {% if row.s.total %}
+      <div class="mt-3 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style="width: {% widthratio row.s.sent row.s.total 100 %}%"></div></div>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700">
+    <div class="text-center">
+      <div class="text-base font-extrabold text-slate-900 dark:text-white">Your first campaign takes about two minutes</div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Three simple steps, and nothing is sent until you press Send.</p>
+    </div>
+    <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800"><div class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">1</div><div class="text-xs font-extrabold text-slate-900 dark:text-white mt-2.5">Write the message</div><p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Start from a ready template and change the words.</p></div>
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800"><div class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">2</div><div class="text-xs font-extrabold text-slate-900 dark:text-white mt-2.5">Pick who gets it</div><p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Country, city, industry. You see the number of people live.</p></div>
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800"><div class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-xs font-black flex items-center justify-center">3</div><div class="text-xs font-extrabold text-slate-900 dark:text-white mt-2.5">Test, then send</div><p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Mail yourself a test, tick one box and press Send.</p></div>
+    </div>
+    <div class="text-center mt-6"><a href="{% url 'marketing:create' %}" class="inline-flex items-center gap-2 h-11 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-extrabold shadow-lg shadow-indigo-600/25"><i data-lucide="plus" class="w-4 h-4"></i>New campaign</a></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

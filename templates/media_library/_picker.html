@@ -1,0 +1,362 @@
+{# The Media Library popup. Every image upload field in the app opens it: pick a saved image or upload a new one right there. #}
+<style>
+#lrm-root{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:1rem;font-family:inherit}
+#lrm-root.lrm-open{display:flex}
+#lrm-root .lrm-back{position:absolute;inset:0;background:rgba(2,6,23,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:lrmFade .18s ease}
+#lrm-root .lrm-panel{position:relative;width:min(980px,100%);height:min(720px,100%);display:flex;flex-direction:column;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:1.5rem;box-shadow:0 40px 90px -20px rgba(15,23,42,.55);overflow:hidden;animation:lrmPop .22s cubic-bezier(.2,.9,.3,1.1)}
+html.dark #lrm-root .lrm-panel{background:#0b1220;color:#e2e8f0;border-color:#1e293b}
+@keyframes lrmFade{from{opacity:0}to{opacity:1}}
+@keyframes lrmPop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+#lrm-root .lrm-head{display:flex;align-items:center;gap:.85rem;padding:1.1rem 1.35rem;border-bottom:1px solid #e2e8f0;background:linear-gradient(135deg,rgb(var(--lr-p-500) / .09),rgb(var(--lr-v-500) / .06) 55%,transparent)}
+html.dark #lrm-root .lrm-head{border-bottom-color:#1e293b;background:linear-gradient(135deg,rgb(var(--lr-p-500) / .2),rgb(var(--lr-v-500) / .1) 55%,transparent)}
+#lrm-root .lrm-ico{width:2.6rem;height:2.6rem;border-radius:.9rem;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,rgb(var(--lr-p-500)),rgb(var(--lr-v-500)));box-shadow:0 10px 24px -8px rgb(var(--lr-p-500) / .7);flex:none}
+#lrm-root h2{margin:0;font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+#lrm-root .lrm-sub{margin:.1rem 0 0;font-size:.74rem;color:#64748b}
+html.dark #lrm-root .lrm-sub{color:#94a3b8}
+#lrm-root .lrm-x{margin-left:auto;width:2.2rem;height:2.2rem;border-radius:.75rem;border:0;background:transparent;color:#64748b;display:grid;place-items:center;cursor:pointer;transition:.15s}
+#lrm-root .lrm-x:hover{background:rgba(100,116,139,.15);color:#0f172a}
+html.dark #lrm-root .lrm-x:hover{color:#fff}
+#lrm-root .lrm-bar{display:flex;gap:.6rem;align-items:center;padding:.8rem 1.35rem;flex-wrap:wrap}
+#lrm-root .lrm-search{position:relative;flex:1;min-width:160px}
+#lrm-root .lrm-search svg{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:#94a3b8}
+#lrm-root .lrm-search input{width:100%;height:2.55rem;padding:0 .9rem 0 2.4rem;border-radius:.85rem;border:1px solid #cbd5e1;background:#f8fafc;color:inherit;font-size:.82rem;outline:0;transition:.15s}
+html.dark #lrm-root .lrm-search input{background:#0f172a;border-color:#1e293b}
+#lrm-root .lrm-search input:focus{border-color:rgb(var(--lr-p-500));box-shadow:0 0 0 3px rgb(var(--lr-p-500) / .2)}
+#lrm-root .lrm-btn{display:inline-flex;align-items:center;gap:.45rem;height:2.55rem;padding:0 1.05rem;border-radius:.85rem;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:.78rem;font-weight:700;cursor:pointer;transition:.15s;white-space:nowrap}
+html.dark #lrm-root .lrm-btn{background:#111827;border-color:#1e293b;color:#cbd5e1}
+#lrm-root .lrm-btn:hover{border-color:rgb(var(--lr-p-500));color:rgb(var(--lr-p-600))}
+html.dark #lrm-root .lrm-btn:hover{color:rgb(var(--lr-p-300))}
+#lrm-root .lrm-btn.lrm-primary{border:0;color:#fff;background:linear-gradient(135deg,rgb(var(--lr-p-600)),rgb(var(--lr-v-600)));box-shadow:0 10px 22px -10px rgb(var(--lr-p-600) / .8)}
+#lrm-root .lrm-btn.lrm-primary:hover{filter:brightness(1.08);color:#fff}
+html.dark #lrm-root .lrm-btn.lrm-primary{background:linear-gradient(135deg,rgb(var(--lr-p-600)),rgb(var(--lr-v-600)));border:0;color:#fff}
+html.dark #lrm-root .lrm-btn.lrm-primary:hover{color:#fff}
+#lrm-root .lrm-btn[disabled]{opacity:.45;cursor:not-allowed;filter:none;box-shadow:none}
+#lrm-root .lrm-body{flex:1;overflow-y:auto;padding:.3rem 1.35rem 1rem;position:relative}
+#lrm-root .lrm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem}
+#lrm-root .lrm-tile{position:relative;text-align:left;padding:0;border:2px solid transparent;border-radius:1rem;background:#f1f5f9;cursor:pointer;overflow:hidden;transition:.15s;display:block;color:inherit;font:inherit}
+html.dark #lrm-root .lrm-tile{background:#111827}
+#lrm-root .lrm-tile:hover{transform:translateY(-2px);box-shadow:0 14px 28px -14px rgba(15,23,42,.45)}
+#lrm-root .lrm-tile.lrm-on{border-color:rgb(var(--lr-p-500));box-shadow:0 0 0 3px rgb(var(--lr-p-500) / .25)}
+#lrm-root .lrm-thumb{display:block;position:relative;aspect-ratio:4/3;background:repeating-conic-gradient(#e2e8f0 0 25%,#f8fafc 0 50%) 0 0/16px 16px}
+html.dark #lrm-root .lrm-thumb{background:repeating-conic-gradient(#1e293b 0 25%,#0f172a 0 50%) 0 0/16px 16px}
+#lrm-root .lrm-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+#lrm-root .lrm-meta{display:block;padding:.5rem .65rem .6rem}
+#lrm-root .lrm-meta b{display:block;font-size:.72rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lrm-root .lrm-meta i{display:block;font-style:normal;font-size:.64rem;color:#64748b;margin-top:.1rem}
+html.dark #lrm-root .lrm-meta i{color:#94a3b8}
+#lrm-root .lrm-check{position:absolute;top:.5rem;right:.5rem;width:1.5rem;height:1.5rem;border-radius:999px;display:grid;place-items:center;background:rgb(var(--lr-p-500));color:#fff;transform:scale(0);transition:.15s;box-shadow:0 4px 10px rgb(var(--lr-p-600) / .5)}
+#lrm-root .lrm-tile.lrm-on .lrm-check{transform:scale(1)}
+#lrm-root .lrm-empty{display:grid;place-items:center;text-align:center;padding:3rem 1rem;border:2px dashed #cbd5e1;border-radius:1.25rem;color:#64748b;font-size:.82rem;gap:.35rem}
+html.dark #lrm-root .lrm-empty{border-color:#334155;color:#94a3b8}
+#lrm-root .lrm-empty strong{font-size:.95rem;color:#0f172a}
+html.dark #lrm-root .lrm-empty strong{color:#f1f5f9}
+#lrm-root .lrm-drop{position:absolute;inset:.5rem;border:2.5px dashed rgb(var(--lr-p-500));border-radius:1.25rem;background:rgb(var(--lr-p-500) / .12);display:none;place-items:center;font-weight:800;color:rgb(var(--lr-p-600));font-size:1rem;z-index:3;pointer-events:none}
+html.dark #lrm-root .lrm-drop{color:rgb(var(--lr-p-300))}
+#lrm-root .lrm-body.lrm-over .lrm-drop{display:grid}
+#lrm-root .lrm-foot{display:flex;align-items:center;gap:.6rem;padding:.85rem 1.35rem;border-top:1px solid #e2e8f0;background:rgba(248,250,252,.7);flex-wrap:wrap}
+html.dark #lrm-root .lrm-foot{border-top-color:#1e293b;background:rgba(15,23,42,.6)}
+#lrm-root .lrm-count{font-size:.76rem;color:#64748b;margin-right:auto}
+html.dark #lrm-root .lrm-count{color:#94a3b8}
+#lrm-root .lrm-msg{margin:.2rem 1.35rem 0;padding:.55rem .8rem;border-radius:.75rem;font-size:.76rem;font-weight:600;display:none}
+#lrm-root .lrm-msg.lrm-err{display:block;background:rgba(244,63,94,.12);color:#be123c}
+html.dark #lrm-root .lrm-msg.lrm-err{color:#fda4af}
+#lrm-root .lrm-msg.lrm-ok{display:block;background:rgba(16,185,129,.12);color:#047857}
+html.dark #lrm-root .lrm-msg.lrm-ok{color:#6ee7b7}
+#lrm-root .lrm-busy{position:absolute;inset:0;background:rgba(255,255,255,.7);display:none;place-items:center;z-index:5;font-size:.82rem;font-weight:700;color:rgb(var(--lr-p-600))}
+html.dark #lrm-root .lrm-busy{background:rgba(11,18,32,.75);color:rgb(var(--lr-p-300))}
+#lrm-root .lrm-busy.lrm-on{display:grid}
+#lrm-root .lrm-spin{width:1.6rem;height:1.6rem;border-radius:50%;border:3px solid rgb(var(--lr-p-500) / .25);border-top-color:rgb(var(--lr-p-500));animation:lrmSpin .7s linear infinite;margin:0 auto .5rem}
+@keyframes lrmSpin{to{transform:rotate(360deg)}}
+.lrm-thumb.lrm-broken::after{content:"Preview unavailable";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;color:#94a3b8;text-align:center;padding:.5rem}
+.lrm-urlbtn{display:inline-flex;align-items:center;gap:.35rem;margin-top:.4rem;padding:.3rem .7rem;border-radius:.65rem;border:1px dashed rgb(var(--lr-p-300));background:rgb(var(--lr-p-500) / .07);color:rgb(var(--lr-p-600));font-size:.7rem;font-weight:700;cursor:pointer}
+.lrm-urlbtn:hover{background:rgb(var(--lr-p-500) / .14)}
+html.dark .lrm-urlbtn{color:rgb(var(--lr-p-300));border-color:rgb(var(--lr-p-700))}
+@media(max-width:560px){#lrm-root{padding:0}#lrm-root .lrm-panel{border-radius:0;height:100%}#lrm-root .lrm-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+<script>
+(function () {
+    'use strict';
+    if (window.LRMedia) { return; }
+    var URLS = { list: "{% url 'media_library:api_list' %}", upload: "{% url 'media_library:api_upload' %}" };
+    var CSRF = "{{ csrf_token }}";
+    var MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon' };
+    var NAME_RX = /image|logo|favicon|cover|photo|avatar|banner|thumbnail|screenshot|picture/i;
+    var S = { input: null, urlTarget: null, assets: [], sel: [], multi: false, allowed: null, q: '', loaded: false, onPick: null };
+    var root = null, els = {};
+
+    var ICON = {
+        img: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L8 19"/></svg>',
+        x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+        search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+        up: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+        dev: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+        ok: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>'
+    };
+
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+    function allowedFrom(accept) {
+        if (!accept) { return null; }
+        var out = [], all = false;
+        accept.split(',').forEach(function (t) {
+            t = t.trim().toLowerCase();
+            if (!t) { return; }
+            if (t === 'image/*') { all = true; }
+            else if (t === 'image/jpeg' || t === 'image/jpg') { out.push('jpg', 'jpeg'); }
+            else if (t === 'image/png') { out.push('png'); }
+            else if (t === 'image/webp') { out.push('webp'); }
+            else if (t === 'image/gif') { out.push('gif'); }
+            else if (t === 'image/x-icon' || t === 'image/vnd.microsoft.icon') { out.push('ico'); }
+            else if (t.charAt(0) === '.') { out.push(t.slice(1)); }
+        });
+        return (all || !out.length) ? null : out;
+    }
+
+    function isImageInput(el) {
+        if (!el || el.tagName !== 'INPUT' || el.type !== 'file') { return false; }
+        if (el.hasAttribute('data-lr-native') || el.dataset.lrBypass) { return false; }
+        var acc = (el.getAttribute('accept') || '').toLowerCase();
+        if (acc) { return /image|\.(png|jpe?g|webp|gif|ico)/.test(acc); }
+        return NAME_RX.test(el.name || '') || NAME_RX.test(el.id || '');
+    }
+
+    function build() {
+        root = document.createElement('div');
+        root.id = 'lrm-root';
+        root.setAttribute('role', 'dialog');
+        root.setAttribute('aria-modal', 'true');
+        root.setAttribute('aria-label', 'Media Library');
+        root.innerHTML =
+            '<div class="lrm-back" data-lrm="close"></div>' +
+            '<div class="lrm-panel">' +
+              '<div class="lrm-head"><span class="lrm-ico">' + ICON.img + '</span>' +
+                '<div><h2>Media Library</h2><p class="lrm-sub" data-el="sub">Pick an image you uploaded before, or upload a new one.</p></div>' +
+                '<button type="button" class="lrm-x" data-lrm="close" aria-label="Close">' + ICON.x + '</button></div>' +
+              '<div class="lrm-bar">' +
+                '<label class="lrm-search">' + ICON.search + '<input type="search" data-el="q" placeholder="Search your images..." autocomplete="off"></label>' +
+                '<button type="button" class="lrm-btn lrm-primary" data-lrm="upload">' + ICON.up + 'Upload new</button>' +
+                '<button type="button" class="lrm-btn" data-lrm="device">' + ICON.dev + 'From this device</button>' +
+                '<input type="file" data-el="file" data-lr-native accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon" multiple hidden>' +
+              '</div>' +
+              '<div class="lrm-msg" data-el="msg"></div>' +
+              '<div class="lrm-body" data-el="body"><div class="lrm-drop">Drop images to upload</div><div data-el="grid"></div>' +
+                '<div class="lrm-busy" data-el="busy"><div><div class="lrm-spin"></div><span data-el="busytext">Please wait...</span></div></div></div>' +
+              '<div class="lrm-foot"><span class="lrm-count" data-el="count"></span>' +
+                '<button type="button" class="lrm-btn" data-lrm="close">Cancel</button>' +
+                '<button type="button" class="lrm-btn lrm-primary" data-lrm="use" data-el="use" disabled>Use selected image</button></div>' +
+            '</div>';
+        document.body.appendChild(root);
+        root.querySelectorAll('[data-el]').forEach(function (n) { els[n.getAttribute('data-el')] = n; });
+
+        root.addEventListener('click', function (e) {
+            var act = e.target.closest('[data-lrm]');
+            if (act) {
+                var a = act.getAttribute('data-lrm');
+                if (a === 'close') { close(); }
+                else if (a === 'upload') { els.file.removeAttribute('data-device'); els.file.click(); }
+                else if (a === 'device') { deviceFile(); }
+                else if (a === 'use') { useSelected(); }
+                return;
+            }
+            var tile = e.target.closest('.lrm-tile');
+            if (tile) { toggle(tile.getAttribute('data-name')); }
+        });
+        root.addEventListener('dblclick', function (e) {
+            var tile = e.target.closest('.lrm-tile');
+            if (tile) { S.sel = [tile.getAttribute('data-name')]; useSelected(); }
+        });
+        els.q.addEventListener('input', function () { S.q = els.q.value.trim().toLowerCase(); render(); });
+        els.file.addEventListener('change', function () { var f = Array.prototype.slice.call(els.file.files); els.file.value = ''; if (f.length) { upload(f); } });
+        var body = els.body, depth = 0;
+        body.addEventListener('dragenter', function (e) { e.preventDefault(); depth++; body.classList.add('lrm-over'); });
+        body.addEventListener('dragover', function (e) { e.preventDefault(); });
+        body.addEventListener('dragleave', function () { depth = Math.max(0, depth - 1); if (!depth) { body.classList.remove('lrm-over'); } });
+        body.addEventListener('drop', function (e) {
+            e.preventDefault(); depth = 0; body.classList.remove('lrm-over');
+            var f = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []);
+            if (f.length) { upload(f); }
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('lrm-open')) { e.stopPropagation(); close(); } }, true);
+    }
+
+    function visible() {
+        return S.assets.filter(function (a) {
+            if (S.allowed && S.allowed.indexOf(a.ext) < 0) { return false; }
+            return !S.q || a.name.toLowerCase().indexOf(S.q) >= 0;
+        });
+    }
+
+    function render() {
+        var list = visible();
+        if (!S.loaded) { els.grid.innerHTML = '<div class="lrm-empty"><div class="lrm-spin"></div>Loading your images...</div>'; }
+        else if (!list.length) {
+            els.grid.innerHTML = '<div class="lrm-empty"><span style="color:rgb(var(--lr-p-500))">' + ICON.img + '</span>' +
+                (S.assets.length ? '<strong>No image matches</strong>Try a different word.' :
+                 '<strong>Your library is empty</strong>Drop images here, or press "Upload new". They are saved here for next time.') + '</div>';
+        } else {
+            els.grid.className = 'lrm-grid';
+            els.grid.innerHTML = list.map(function (a) {
+                var on = S.sel.indexOf(a.name) >= 0;
+                var dim = a.width ? a.width + '×' + a.height + ' · ' : '';
+                return '<button type="button" class="lrm-tile' + (on ? ' lrm-on' : '') + '" data-name="' + esc(a.name) + '" title="' + esc(a.name) + '">' +
+                    '<span class="lrm-thumb"><img loading="lazy" alt="" src="' + esc(a.url) + '" onerror="this.parentNode.classList.add(\'lrm-broken\');this.remove()"></span>' +
+                    '<span class="lrm-meta"><b>' + esc(a.name) + '</b><i>' + dim + esc(a.size_label) + '</i></span>' +
+                    '<span class="lrm-check">' + ICON.ok + '</span></button>';
+            }).join('');
+            return footer();
+        }
+        els.grid.className = '';
+        footer();
+    }
+
+    function footer() {
+        var n = S.sel.length;
+        els.use.disabled = !n;
+        els.count.textContent = n ? (n + ' selected') : (visible().length + ' image' + (visible().length === 1 ? '' : 's'));
+    }
+
+    function toggle(name) {
+        var i = S.sel.indexOf(name);
+        if (S.multi) { if (i >= 0) { S.sel.splice(i, 1); } else { S.sel.push(name); } }
+        else { S.sel = i >= 0 ? [] : [name]; }
+        render();
+    }
+
+    function message(kind, text) {
+        els.msg.className = 'lrm-msg' + (text ? (kind === 'err' ? ' lrm-err' : ' lrm-ok') : '');
+        els.msg.textContent = text || '';
+    }
+    function busy(on, text) { els.busy.classList.toggle('lrm-on', !!on); if (text) { els.busytext.textContent = text; } }
+
+    function load() {
+        S.loaded = false; render();
+        fetch(URLS.list, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { S.assets = d.assets || []; S.loaded = true; render(); })
+            .catch(function () { S.loaded = true; S.assets = []; render(); message('err', 'Could not load your images. Please try again.'); });
+    }
+
+    function upload(files) {
+        var fd = new FormData();
+        files.forEach(function (f) { fd.append('files', f); });
+        message('', ''); busy(true, 'Uploading ' + files.length + (files.length === 1 ? ' image...' : ' images...'));
+        fetch(URLS.upload, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json().catch(function () { return { ok: false, errors: ['Upload failed.'] }; }); })
+            .then(function (d) {
+                busy(false);
+                var added = d.assets || [];
+                added.forEach(function (a) { S.assets = S.assets.filter(function (x) { return x.name !== a.name; }); });
+                S.assets = added.concat(S.assets);
+                if (added.length) {
+                    S.sel = S.multi ? S.sel.concat(added.map(function (a) { return a.name; })) : [added[0].name];
+                    S.q = ''; els.q.value = '';
+                }
+                render();
+                var errs = (d.errors || []).concat(d.error ? [d.error] : []);
+                if (errs.length) { message('err', errs.join('  ')); }
+                else if (added.length) { message('ok', added.length + (added.length === 1 ? ' image uploaded.' : ' images uploaded.') + ' Press "Use selected image" to add it.'); }
+            })
+            .catch(function () { busy(false); message('err', 'Upload failed. Check your connection and try again.'); });
+    }
+
+    function toFile(asset) {
+        return fetch(asset.url, { credentials: 'same-origin' }).then(function (r) {
+            if (!r.ok) { throw new Error('missing'); }
+            return r.blob();
+        }).then(function (b) { return new File([b], asset.name, { type: MIME[asset.ext] || b.type || 'application/octet-stream' }); });
+    }
+
+    function fire(el, type) { el.dispatchEvent(new Event(type, { bubbles: true })); }
+
+    function useSelected() {
+        var picked = S.assets.filter(function (a) { return S.sel.indexOf(a.name) >= 0; });
+        if (!picked.length) { return; }
+        if (S.onPick) { var cb = S.onPick; close(); cb(picked); return; }
+        if (S.urlTarget) {
+            S.urlTarget.value = location.origin + picked[0].url;
+            fire(S.urlTarget, 'input'); fire(S.urlTarget, 'change'); close(); return;
+        }
+        var input = S.input;
+        busy(true, 'Adding your image...');
+        Promise.all(picked.map(toFile)).then(function (files) {
+            var dt = new DataTransfer();
+            files.forEach(function (f) { dt.items.add(f); });
+            input.files = dt.files;
+            close();
+            fire(input, 'input'); fire(input, 'change');
+        }).catch(function () { busy(false); message('err', 'That image could not be read. It may have been deleted. Refresh the list and try again.'); });
+    }
+
+    function deviceFile() {
+        var input = S.input;
+        if (!input) { els.file.click(); return; }
+        close();
+        input.dataset.lrBypass = '1';
+        input.click();
+        setTimeout(function () { delete input.dataset.lrBypass; }, 1500);
+    }
+
+    function open(opts) {
+        opts = opts || {};
+        if (!root) { build(); }
+        S.input = opts.input || null; S.urlTarget = opts.urlTarget || null; S.onPick = opts.onPick || null;
+        S.multi = !!(opts.multiple || (S.input && S.input.multiple));
+        S.allowed = S.urlTarget ? null : allowedFrom(S.input && S.input.getAttribute('accept'));
+        S.sel = []; S.q = ''; els.q.value = ''; message('', ''); busy(false);
+        els.sub.textContent = S.allowed ? 'Allowed here: ' + S.allowed.join(', ').toUpperCase() + '. Pick one or upload a new image.' : 'Pick an image you uploaded before, or upload a new one.';
+        els.use.textContent = S.multi ? 'Use selected images' : 'Use selected image';
+        root.querySelector('[data-lrm="device"]').style.display = S.input ? '' : 'none';
+        root.classList.add('lrm-open');
+        document.documentElement.style.overflow = 'hidden';
+        load();
+        setTimeout(function () { els.q.focus(); }, 60);
+    }
+
+    function close() {
+        if (!root) { return; }
+        root.classList.remove('lrm-open');
+        document.documentElement.style.overflow = '';
+        S.input = S.urlTarget = S.onPick = null;
+    }
+
+    // Every image upload field opens the library. Capture phase, so it also wins over the page's own click handlers.
+    document.addEventListener('click', function (e) {
+        var el = e.target;
+        if (!isImageInput(el)) { return; }
+        e.preventDefault();
+        e.stopPropagation();
+        open({ input: el });
+    }, true);
+
+    // One button per field: if the same form already has an image upload for this field (cover_url next to
+    // cover_image), its "Choose file" button opens this library, so the link field needs no second button.
+    function hasFileSibling(el, name) {
+        var scope = el.form || document;
+        var files = Array.prototype.filter.call(scope.querySelectorAll('input[type="file"]'), function (f) { return isImageInput(f) && !f.closest('#lrm-root'); });
+        if (!files.length) { return false; }
+        var stem = name.replace(/[-_]?(url|link)$/i, '').toLowerCase();
+        if (stem && files.some(function (f) { return (f.name || '').toLowerCase().indexOf(stem) >= 0; })) { return true; }
+        return files.length === 1;
+    }
+
+    // Image address fields (a pasted link) get a small "Choose from library" button too.
+    function decorateUrlFields() {
+        document.querySelectorAll('input[type="url"],input[type="text"]').forEach(function (el) {
+            if (el.dataset.lrLib || el.closest('#lrm-root') || el.hasAttribute('data-lr-native')) { return; }
+            var n = el.name || '';
+            if (!NAME_RX.test(n) || !/(url|link)$/i.test(n)) { return; }
+            if (hasFileSibling(el, n)) { return; }
+            el.dataset.lrLib = '1';
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'lrm-urlbtn';
+            b.innerHTML = ICON.img.replace('width="20" height="20"', 'width="13" height="13"') + 'Choose from library';
+            b.addEventListener('click', function () { open({ urlTarget: el }); });
+            el.insertAdjacentElement('afterend', b);
+        });
+    }
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', decorateUrlFields); } else { decorateUrlFields(); }
+    setTimeout(decorateUrlFields, 900);
+
+    window.LRMedia = { open: open, close: close };
+})();
+</script>

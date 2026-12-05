@@ -1,0 +1,84 @@
+{% extends 'base/base.html' %}
+{% block title %}Agency Portfolio & Website — LeadRadar AI{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl">
+    <div>
+      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">Inbound Engine</span>
+      <div class="flex items-center gap-3.5 mt-2.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="globe" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Agency Portfolio &amp; Website</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Your public website: clients who need a website, software or SEO find you here and send inquiries straight into your pipeline.</p></div></div>
+    </div>
+  </div>
+
+  {% if not site %}
+  <div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-4 shadow-sm">
+    <div class="mx-auto w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center"><i data-lucide="globe" class="w-7 h-7"></i></div>
+    <h2 class="text-xl font-black text-slate-900 dark:text-white">Create your public website</h2>
+    <p class="text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto">One click creates your Home, About, Services, Portfolio, Case Studies and Contact pages with starter text and your 7 services. You can edit everything afterwards.</p>
+    <form method="post" action="{% url 'website:start' %}">{% csrf_token %}
+      <button class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-xs shadow-md shadow-indigo-600/30"><i data-lucide="sparkles" class="w-4 h-4"></i>Create my website</button>
+    </form>
+  </div>
+  {% else %}
+  {% include 'website_admin/_tabs.html' with active='overview' %}
+
+  {% if not agency.agency_name %}
+  <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200">Your agency name is not set, so the website shows "{{ agency.display_agency_name }}". Set <b>Agency name</b>, logo, colours and tagline in <a class="underline font-bold" href="{% url 'accounts:settings' %}">Settings &amp; Branding</a>.</div>
+  {% endif %}
+
+  <div class="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3" x-data="{copied:false}">
+    <div class="flex items-center justify-between">
+      <div class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Your public website link</div>
+      {% if site.is_published %}<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Live</span>
+      {% else %}<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">Hidden</span>{% endif %}
+    </div>
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input id="site-link" readonly value="{{ site_link }}" class="flex-1 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-800 dark:text-slate-200 select-all">
+      <button type="button" @click="navigator.clipboard.writeText(document.getElementById('site-link').value); copied=true; setTimeout(()=>copied=false,2500)" class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"><span x-show="!copied">Copy link</span><span x-show="copied" x-cloak class="text-emerald-500">Copied!</span></button>
+      <a href="{{ site_link }}" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-xs font-bold text-white text-center">{% if site.is_published %}Open website{% else %}Preview{% endif %}</a>
+      <form method="post" action="{% url 'website:toggle' %}">{% csrf_token %}<button class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">{% if site.is_published %}Hide website{% else %}Publish website{% endif %}</button></form>
+    </div>
+    <p class="text-[11px] text-slate-500 dark:text-slate-400">Want a different domain or link name? Change it in <a href="{% url 'accounts:settings' %}?tab=agency#public-links" class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Settings &rarr; Agency &amp; Branding &rarr; Your public links</a>.</p>
+    {% if site.is_primary %}<p class="text-[11px] text-slate-500 dark:text-slate-400">This website is also shown on your main address (the root of this app) to visitors who are not logged in.</p>
+    {% else %}<p class="text-[11px] text-slate-500 dark:text-slate-400">Tip: open Pages, Branding &amp; Preview and tick "Show on my main domain" to show this website on your root address.</p>{% endif %}
+  </div>
+
+
+  <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="flex items-center justify-between mb-4"><h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Your website pages</h2><a href="{% url 'website:settings' %}?tab=branding" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Branding &amp; live preview</a></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {% for pg in pages %}
+      <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 flex items-start gap-3">
+        <span class="w-10 h-10 shrink-0 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center"><i data-lucide="{{ pg.icon }}" class="w-5 h-5"></i></span>
+        <div class="min-w-0 flex-1">
+          <div class="font-extrabold text-sm text-slate-900 dark:text-white">{{ pg.name }}</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ pg.note }}</div>
+          <div class="flex gap-2 mt-2.5">
+            <a href="{{ pg.edit }}" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold">Edit content</a>
+            <a href="{{ pg.view }}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold">View page</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <a href="{% url 'website:inquiries' %}" class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-indigo-500 transition"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">New inquiries</div><div class="text-3xl font-black text-slate-900 dark:text-white mt-1">{{ new_inquiries }}</div><div class="text-[11px] text-slate-500">{{ total_inquiries }} total</div></a>
+    <a href="{% url 'website:services' %}" class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-indigo-500 transition"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Services</div><div class="text-3xl font-black text-slate-900 dark:text-white mt-1">{{ services_count }}</div><div class="text-[11px] text-slate-500">on your website</div></a>
+    <a href="{% url 'website:cases' %}" class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-indigo-500 transition"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Case studies</div><div class="text-3xl font-black text-slate-900 dark:text-white mt-1">{{ cases_count }}</div><div class="text-[11px] text-slate-500">published stories</div></a>
+    <a href="{% url 'portfolio:list' %}" class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-indigo-500 transition"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Portfolio projects</div><div class="text-3xl font-black text-slate-900 dark:text-white mt-1">{{ portfolio_count }}</div><div class="text-[11px] text-slate-500">plus reviews &amp; FAQs</div></a>
+  </div>
+
+  <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="flex items-center justify-between mb-3"><h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Latest inquiries</h2><a href="{% url 'website:inquiries' %}" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">View all</a></div>
+    {% for i in recent %}
+    <div class="flex items-center justify-between gap-3 py-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
+      <div><b class="text-slate-900 dark:text-white">{{ i.name }}</b> <span class="text-slate-500">· {{ i.get_kind_display }}{% if i.service_label %} · {{ i.service_label }}{% endif %}</span></div>
+      <span class="text-slate-500 whitespace-nowrap">{{ i.created_at|timesince }} ago</span>
+    </div>
+    {% empty %}<p class="text-xs text-slate-500">No inquiries yet. Share your website link in emails, WhatsApp and social profiles.</p>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

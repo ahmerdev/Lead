@@ -1,0 +1,55 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Create Campaign — LeadRadar AI{% endblock %}
+
+{% block content %}
+{% with field='w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition' %}
+<div class="w-full space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3.5">
+            <span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="megaphone" class="w-6 h-6"></i></span>
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Create Outreach Campaign</h1>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Group target leads and batch generate approval-ready cold emails</p>
+            </div>
+        </div>
+        <a href="{% url 'outreach:campaigns' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white transition self-start sm:self-auto">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i><span>Back to Campaigns</span>
+        </a>
+    </div>
+
+    <form method="POST" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {% csrf_token %}
+        <section class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5" for="cmp-name">Campaign name</label>
+                <input id="cmp-name" type="text" name="name" value="Dubai Restaurants Q4 Push" required class="{{ field }}">
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Only you see this name. Something like "City + industry + month" keeps campaigns easy to find.</p>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5" for="cmp-industry">Target industry</label>
+                <select id="cmp-industry" name="industry" data-lr-search="on" class="{{ field }}">
+                    {% for key, label in industries %}
+                    <option value="{{ key }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Type in the list to find an industry quickly.</p>
+            </div>
+            <div class="pt-5 flex items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
+                <a href="{% url 'outreach:campaigns' %}" class="px-5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition">Cancel</a>
+                <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition"><i data-lucide="rocket" class="w-4 h-4"></i>Launch Campaign &amp; Prepare Pitches</button>
+            </div>
+        </section>
+
+        <aside class="bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/50 rounded-3xl p-6 space-y-4">
+            <div class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 flex items-center gap-2"><i data-lucide="list-checks" class="w-4 h-4"></i>What happens next</div>
+            <ol class="space-y-3.5 text-xs text-slate-700 dark:text-slate-300">
+                <li class="flex gap-3"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white text-[11px] font-black flex items-center justify-center">1</span><span>Leads in the chosen industry are grouped into this campaign.</span></li>
+                <li class="flex gap-3"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white text-[11px] font-black flex items-center justify-center">2</span><span>A personalised pitch email is prepared for each lead.</span></li>
+                <li class="flex gap-3"><span class="w-6 h-6 shrink-0 rounded-full bg-indigo-600 text-white text-[11px] font-black flex items-center justify-center">3</span><span>You review and approve every email before anything is sent.</span></li>
+            </ol>
+        </aside>
+    </form>
+</div>
+{% endwith %}
+{% endblock %}

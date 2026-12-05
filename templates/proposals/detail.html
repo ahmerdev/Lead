@@ -1,0 +1,279 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Proposal — {{ proposal.client_name }}{% endblock %}
+
+{% block content %}
+<style>
+.pd-hero{position:relative;overflow:hidden;border-radius:1.75rem;color:#fff;background:linear-gradient(125deg,#1e1b4b 0%,#4338ca 52%,#7c3aed 100%);box-shadow:0 30px 60px -30px rgba(79,70,229,.8)}
+.pd-hero:before{content:"";position:absolute;right:-70px;top:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.25),transparent 70%)}
+.pd-hero:after{content:"";position:absolute;left:28%;bottom:-150px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(167,139,250,.35),transparent 70%)}
+.pd-chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);border-radius:.95rem;padding:.55rem .95rem;backdrop-filter:blur(6px)}
+.pd-chip b{display:block;font-size:.95rem;font-weight:800;line-height:1.25}
+.pd-chip span{font-size:.62rem;text-transform:uppercase;letter-spacing:.09em;font-weight:700;opacity:.75}
+.pd-card{background:#fff;border:1px solid #e2e8f0;border-radius:1.5rem;box-shadow:0 1px 2px rgba(15,23,42,.04),0 18px 36px -28px rgba(15,23,42,.3)}
+html.dark .pd-card{background:#0f172a;border-color:#1e293b;box-shadow:none}
+.pd-step{display:flex;gap:.75rem;position:relative;padding-bottom:1.05rem}
+.pd-step:last-child{padding-bottom:0}
+.pd-step:not(:last-child):before{content:"";position:absolute;left:.82rem;top:1.75rem;bottom:-.1rem;width:2px;background:#e2e8f0;border-radius:2px}
+html.dark .pd-step:not(:last-child):before{background:#1e293b}
+.pd-step.pd-done:not(:last-child):before{background:linear-gradient(#6366f1,#8b5cf6)}
+.pd-dot{width:1.65rem;height:1.65rem;border-radius:999px;display:grid;place-items:center;flex:none;font-size:.68rem;font-weight:800;background:#f1f5f9;color:#94a3b8;border:2px solid #e2e8f0}
+html.dark .pd-dot{background:#111827;border-color:#1e293b;color:#64748b}
+html .pd-done .pd-dot,html.dark .pd-done .pd-dot{background:linear-gradient(135deg,#6366f1,#8b5cf6);border-color:transparent;color:#fff;box-shadow:0 6px 14px -6px rgba(99,102,241,.8)}
+html .pd-ok .pd-dot,html.dark .pd-ok .pd-dot{background:linear-gradient(135deg,#10b981,#059669)}
+html .pd-bad .pd-dot,html.dark .pd-bad .pd-dot{background:linear-gradient(135deg,#f43f5e,#e11d48)}
+.pd-btn{display:inline-flex;align-items:center;gap:.45rem;height:2.55rem;padding:0 1.05rem;border-radius:.9rem;font-size:.75rem;font-weight:800;transition:.18s;white-space:nowrap}
+.pd-btn:hover{transform:translateY(-1px)}
+.pd-ghost{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff}
+.pd-ghost:hover{background:rgba(255,255,255,.24)}
+.pd-solid{background:#fff;color:#3730a3;box-shadow:0 12px 24px -12px rgba(0,0,0,.5)}
+.pd-solid:hover{background:#eef2ff}
+.pd-wa{background:#10b981;color:#fff;box-shadow:0 12px 24px -12px rgba(16,185,129,.9)}
+.pd-wa:hover{background:#059669}
+.pd-danger{background:rgba(244,63,94,.2);border:1px solid rgba(251,113,133,.5);color:#ffe4e6}
+.pd-danger:hover{background:rgba(244,63,94,.35)}
+@media print {
+    #app-sidebar, #app-header, #mobile-drawer, #lr-tabs, #lr-progress, #lr-loader, #tab-frames, #app-messages, .no-print { display: none !important; }
+    html, body, #app-main, main { height: auto !important; overflow: visible !important; background: #fff !important; }
+    #proposal-sheet { padding: 0 !important; border: 0 !important; background: #fff !important; }
+    #proposal-paper { box-shadow: none !important; border: 0 !important; max-width: none !important; }
+}
+</style>
+<div class="w-full space-y-5">
+
+    {# ---------- Header + actions ---------- #}
+    <div class="no-print">
+        <a href="{% url 'proposals:list' %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>Back to Proposals</a>
+    </div>
+
+    <section class="pd-hero p-6 sm:p-8 no-print">
+        <div class="relative z-10 flex flex-col xl:flex-row xl:items-end xl:justify-between gap-6">
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.16em] border
+                        {% if proposal.status == 'CANCELLED' or proposal.status == 'DECLINED' %}bg-rose-500/25 text-rose-100 border-rose-300/40
+                        {% elif proposal.status == 'ACCEPTED' %}bg-emerald-500/25 text-emerald-100 border-emerald-300/40
+                        {% elif proposal.status == 'SENT' %}bg-white/15 text-white border-white/30
+                        {% else %}bg-amber-400/25 text-amber-100 border-amber-200/40{% endif %}">{{ proposal.get_status_display }}</span>
+                    <span class="text-xs text-indigo-100/80 font-semibold">Proposal #{{ proposal.id }} · created {{ proposal.created_at|date:"M d, Y" }}</span>
+                </div>
+                <h1 class="mt-3 text-2xl sm:text-3xl font-black tracking-tight leading-tight">Proposal for {{ proposal.client_name }}</h1>
+                <p class="mt-1.5 text-sm text-indigo-100/85">{{ proposal.title }}</p>
+                <div class="mt-4 flex flex-wrap gap-2.5">
+                    <div class="pd-chip"><span>Investment</span><b>{{ proposal.currency }} {{ proposal.investment_amount }}</b></div>
+                    <div class="pd-chip"><span>Timeline</span><b>{{ proposal.timeline }}</b></div>
+                    <div class="pd-chip"><span>Client viewed</span><b>{% if proposal.viewed_by_client_at %}{{ proposal.viewed_by_client_at|date:"M d, H:i" }}{% else %}Not yet{% endif %}</b></div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 xl:justify-end xl:max-w-[26rem]">
+                <form action="{% url 'proposals:send_email' pk=proposal.id %}" method="POST" class="inline-block">
+                    {% csrf_token %}
+                    <button type="submit" class="pd-btn pd-solid"><i data-lucide="mail" class="w-4 h-4"></i>Send via Email</button>
+                </form>
+                <form action="{% url 'proposals:send_whatsapp' pk=proposal.id %}" method="POST" target="_blank" class="inline-block">
+                    {% csrf_token %}
+                    <button type="submit" class="pd-btn pd-wa"><i data-lucide="message-circle" class="w-4 h-4"></i>Send via WhatsApp</button>
+                </form>
+                <button type="button" onclick="window.print()" class="pd-btn pd-ghost"><i data-lucide="printer" class="w-4 h-4"></i>Print PDF</button>
+                {% if proposal.status != 'CANCELLED' %}
+                <form action="{% url 'proposals:cancel' pk=proposal.id %}" method="POST" class="inline-block" onsubmit="return confirm('Are you sure you want to cancel this proposal?')">
+                    {% csrf_token %}
+                    <button type="submit" class="pd-btn pd-danger" title="Cancel this proposal"><i data-lucide="ban" class="w-4 h-4"></i>Cancel</button>
+                </form>
+                {% else %}
+                <form action="{% url 'proposals:cancel' pk=proposal.id %}" method="POST" class="inline-block">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="reopen">
+                    <button type="submit" class="pd-btn pd-ghost"><i data-lucide="refresh-cw" class="w-4 h-4"></i>Reopen</button>
+                </form>
+                {% endif %}
+                <form action="{% url 'proposals:delete' pk=proposal.id %}" method="POST" class="inline-block" onsubmit="return confirm('Permanently delete this proposal?')">
+                    {% csrf_token %}
+                    <button type="submit" class="pd-btn pd-ghost !px-0 w-[2.55rem] justify-center hover:!bg-rose-500/40" title="Delete Proposal" aria-label="Delete Proposal"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    {% if proposal.status == 'CANCELLED' %}
+    <div class="p-4 sm:p-5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-2.5">
+            <i data-lucide="alert-octagon" class="w-5 h-5 text-rose-500 shrink-0"></i>
+            <div>
+                <strong class="font-bold text-rose-600 dark:text-rose-400 text-sm">This proposal is cancelled</strong>
+                <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">Clients who open the link will see a cancelled notice.</p>
+            </div>
+        </div>
+        <form action="{% url 'proposals:cancel' pk=proposal.id %}" method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="reopen">
+            <button type="submit" class="px-4 h-10 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs shadow-sm border border-slate-200 dark:border-slate-700 transition shrink-0">Reactivate as draft</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-5 items-start no-print">
+
+        {# ---------- Client link ---------- #}
+        <section class="pd-card overflow-hidden" x-data="{ copied: false, editing: false }">
+            <div class="h-1 bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-500"></div>
+            <div class="p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-indigo-600/30"><i data-lucide="link-2" class="w-5 h-5"></i></div>
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Client link</h2>
+                            <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">A private page where your client reads the scope, asks questions or presses <b class="text-slate-900 dark:text-white">Accept Proposal</b>.</p>
+                        </div>
+                    </div>
+                    {% if proposal.viewed_by_client_at %}
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25"><i data-lucide="eye" class="w-3.5 h-3.5"></i>Viewed {{ proposal.viewed_by_client_at|date:"M d, H:i" }}</span>
+                    {% else %}
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"><i data-lucide="eye-off" class="w-3.5 h-3.5"></i>Not viewed yet</span>
+                    {% endif %}
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" readonly value="{{ public_url }}" id="proposal-link" class="flex-1 min-w-0 h-11 px-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-indigo-600 dark:text-indigo-300 font-mono text-xs select-all">
+                    <button type="button" @click="navigator.clipboard.writeText(document.getElementById('proposal-link').value); copied = true; setTimeout(() => copied = false, 2200)"
+                            class="inline-flex items-center justify-center gap-1.5 h-11 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition shrink-0">
+                        <i data-lucide="copy" class="w-4 h-4" x-show="!copied"></i><i data-lucide="check" class="w-4 h-4" x-show="copied" x-cloak></i>
+                        <span x-text="copied ? 'Copied!' : 'Copy link'"></span>
+                    </button>
+                    <a href="{{ public_url }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 h-11 px-5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-xs transition shrink-0">
+                        Preview as client<i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+
+                {# Where the address comes from + quick change #}
+                <div class="rounded-2xl px-4 py-3 text-xs leading-relaxed flex flex-wrap items-center justify-between gap-x-4 gap-y-2
+                    {% if link_info.source == 'settings' %}bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-200
+                    {% elif link_info.source == 'env' %}bg-indigo-500/10 border border-indigo-500/25 text-indigo-800 dark:text-indigo-200
+                    {% else %}bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200{% endif %}">
+                    <div class="min-w-0">
+                        {% if link_info.source == 'settings' %}<b>Address:</b> {{ link_info.base }} <span class="opacity-80">(saved in Settings)</span>
+                        {% elif link_info.source == 'env' %}<b>Address:</b> {{ link_info.base }} <span class="opacity-80">(from the server's SITE_URL; type another one to override it)</span>
+                        {% elif local_link_warning %}<b>This link points to your own computer</b> ({{ link_info.base }}), so clients cannot open it. Set your real domain.
+                        {% else %}<b>Address:</b> {{ link_info.base }} <span class="opacity-80">(the address in your browser)</span>{% endif %}
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <button type="button" @click="editing = !editing" class="font-extrabold underline underline-offset-2 hover:no-underline" x-text="editing ? 'Close' : 'Change address'"></button>
+                        <a href="{% url 'accounts:settings' %}?tab=agency#public-links" class="font-bold opacity-80 hover:opacity-100 hover:underline">All link settings</a>
+                    </div>
+                </div>
+
+                <form method="post" action="{% url 'accounts:settings' %}" x-show="editing" x-cloak x-transition.opacity class="flex flex-col sm:flex-row gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="address">
+                    <input type="hidden" name="next" value="{{ here }}">
+                    <input type="text" name="public_base_url" value="{{ link_info.own }}" placeholder="https://app.yourdomain.com" autocomplete="off" spellcheck="false" class="flex-1 min-w-0 h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition">
+                    <button type="submit" class="h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition shrink-0">Save address</button>
+                    {% if link_info.own %}<button type="submit" name="reset" value="1" formnovalidate class="h-11 px-5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition shrink-0">Use default</button>{% endif %}
+                </form>
+            </div>
+        </section>
+
+        {# ---------- Progress ---------- #}
+        <section class="pd-card p-5 sm:p-6">
+            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white mb-4">Progress</h2>
+            <ol>
+                <li class="pd-step pd-done"><span class="pd-dot"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><div><div class="text-xs font-bold text-slate-900 dark:text-white">Created</div><div class="text-[11px] text-slate-500 dark:text-slate-400">{{ proposal.created_at|date:"M d, Y" }}</div></div></li>
+                <li class="pd-step {% if proposal.status == 'SENT' or proposal.status == 'ACCEPTED' or proposal.status == 'DECLINED' %}pd-done{% endif %}"><span class="pd-dot">{% if proposal.status == 'SENT' or proposal.status == 'ACCEPTED' or proposal.status == 'DECLINED' %}<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>{% else %}2{% endif %}</span><div><div class="text-xs font-bold text-slate-900 dark:text-white">Sent to client</div><div class="text-[11px] text-slate-500 dark:text-slate-400">{% if proposal.status == 'SENT' or proposal.status == 'ACCEPTED' or proposal.status == 'DECLINED' %}Shared with the client{% else %}Not sent yet{% endif %}</div></div></li>
+                <li class="pd-step {% if proposal.viewed_by_client_at %}pd-done{% endif %}"><span class="pd-dot">{% if proposal.viewed_by_client_at %}<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>{% else %}3{% endif %}</span><div><div class="text-xs font-bold text-slate-900 dark:text-white">Viewed by client</div><div class="text-[11px] text-slate-500 dark:text-slate-400">{% if proposal.viewed_by_client_at %}{{ proposal.viewed_by_client_at|date:"M d, H:i" }}{% else %}Waiting for the first visit{% endif %}</div></div></li>
+                <li class="pd-step {% if proposal.status == 'ACCEPTED' %}pd-done pd-ok{% elif proposal.status == 'DECLINED' or proposal.status == 'CANCELLED' %}pd-done pd-bad{% endif %}"><span class="pd-dot">{% if proposal.status == 'ACCEPTED' %}<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>{% elif proposal.status == 'DECLINED' or proposal.status == 'CANCELLED' %}<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>{% else %}4{% endif %}</span><div><div class="text-xs font-bold text-slate-900 dark:text-white">{% if proposal.status == 'ACCEPTED' %}Accepted{% elif proposal.status == 'DECLINED' %}Declined{% elif proposal.status == 'CANCELLED' %}Cancelled{% else %}Client decision{% endif %}</div><div class="text-[11px] text-slate-500 dark:text-slate-400">{% if proposal.status == 'ACCEPTED' %}Lead moved to Won{% elif proposal.status == 'DECLINED' or proposal.status == 'CANCELLED' %}This proposal is closed{% else %}Waiting for the client{% endif %}</div></div></li>
+            </ol>
+        </section>
+    </div>
+
+    {% if proposal.client_feedback %}
+    <div class="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 no-print space-y-1.5">
+        <span class="font-bold text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-1.5"><i data-lucide="check-circle" class="w-4 h-4"></i>Client response received</span>
+        <p class="text-slate-800 dark:text-white italic text-sm">&ldquo;{{ proposal.client_feedback }}&rdquo;</p>
+    </div>
+    {% endif %}
+
+    {# ---------- The proposal document (always white, like paper) ---------- #}
+    <div class="flex items-center gap-3 pt-1 no-print">
+        <span class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">What your client sees</span>
+        <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+    </div>
+    <div id="proposal-sheet" class="rounded-3xl bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 p-3 sm:p-8">
+        <article id="proposal-paper" class="max-w-4xl mx-auto bg-white text-slate-900 rounded-2xl shadow-xl ring-1 ring-slate-900/5 overflow-hidden">
+            <div class="h-1.5 bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-500"></div>
+            <div class="p-6 sm:p-12 space-y-9">
+
+                <header class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-5 pb-8 border-b border-slate-200">
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-indigo-600">{{ user.agency_settings.display_agency_name|default:"Your Agency" }}</div>
+                        <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 mt-2 leading-tight">Website &amp; Digital Improvement Proposal</h2>
+                        <p class="text-sm text-slate-500 mt-2">Prepared for <b class="text-slate-800">{{ proposal.client_name }}</b></p>
+                    </div>
+                    <dl class="shrink-0 text-xs text-slate-500 grid grid-cols-[auto_auto] gap-x-4 gap-y-1.5 sm:text-right">
+                        <dt>Proposal</dt><dd class="font-bold text-slate-800">#{{ proposal.id }}</dd>
+                        <dt>Date</dt><dd class="font-bold text-slate-800">{{ proposal.created_at|date:"F d, Y" }}</dd>
+                        <dt>Status</dt><dd class="font-extrabold uppercase {% if proposal.status == 'CANCELLED' or proposal.status == 'DECLINED' %}text-rose-600{% elif proposal.status == 'ACCEPTED' %}text-emerald-600{% elif proposal.status == 'SENT' %}text-indigo-600{% else %}text-amber-600{% endif %}">{{ proposal.get_status_display }}</dd>
+                    </dl>
+                </header>
+
+                <section class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-sm">
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Prepared for</div>
+                        <div class="text-base font-extrabold text-slate-900">{{ proposal.client_name }}</div>
+                        {% if proposal.lead.website %}<div class="text-xs text-slate-500 break-all">{{ proposal.lead.website }}</div>{% endif %}
+                        {% if proposal.lead.city or proposal.lead.country %}<div class="text-xs text-slate-500">{{ proposal.lead.city }}{% if proposal.lead.city and proposal.lead.country %}, {% endif %}{{ proposal.lead.country }}</div>{% endif %}
+                    </div>
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Prepared by</div>
+                        <div class="text-base font-extrabold text-slate-900">{{ user.full_name|default:user.username }}</div>
+                        <div class="text-xs text-slate-500">{{ current_workspace.name }}</div>
+                        <div class="text-xs text-slate-500">Digital Growth Partner</div>
+                    </div>
+                </section>
+
+                <section class="space-y-4">
+                    <h3 class="flex items-center gap-2.5 text-lg font-extrabold text-slate-900"><span class="w-1.5 h-6 rounded-full bg-gradient-to-b from-indigo-600 to-violet-600"></span>Proposed deliverables &amp; solutions</h3>
+                    {% if scope_lines %}
+                    <ul class="space-y-2.5">
+                        {% for line in scope_lines %}
+                        <li class="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-sm leading-relaxed text-slate-700">
+                            <span class="mt-0.5 w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+                            <span>{{ line }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200/80 text-sm text-slate-700 whitespace-pre-line leading-relaxed">{{ proposal.scope_summary }}</div>
+                    {% endif %}
+                </section>
+
+                <section class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Estimated timeline</div>
+                        <div class="text-2xl font-black text-slate-900">{{ proposal.timeline }}</div>
+                        <p class="text-xs text-slate-500 leading-relaxed">Including staging, responsive testing and the client review period.</p>
+                    </div>
+                    <div class="p-6 rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-50 border border-indigo-100 space-y-2">
+                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-indigo-500">Total investment</div>
+                        <div class="text-3xl font-black text-indigo-700">{{ proposal.currency }} {{ proposal.investment_amount }}</div>
+                        {% if proposal.notes %}<p class="text-xs text-indigo-700/80 leading-relaxed">{{ proposal.notes }}</p>{% endif %}
+                    </div>
+                </section>
+
+                <section class="pt-8 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-10 text-xs text-slate-500">
+                    <div class="space-y-6">
+                        <div class="font-bold text-slate-600">Client representative signature</div>
+                        <div class="border-b border-slate-300 w-3/4 h-8"></div>
+                        <div>Date: ________________________</div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="font-bold text-slate-600">Agency authorized signature</div>
+                        <div class="border-b border-slate-300 w-3/4 h-8"></div>
+                        <div>Date: ________________________</div>
+                    </div>
+                </section>
+            </div>
+        </article>
+    </div>
+</div>
+{% endblock %}

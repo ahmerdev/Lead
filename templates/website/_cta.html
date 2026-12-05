@@ -1,0 +1,17 @@
+<section class="section pt-0">
+  <div class="container">
+    <div class="cta-band reveal-3d">
+      <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>
+      <h2 class="display-font position-relative">Ready to grow with a website or software that works?</h2>
+      <p class="position-relative">Tell us about your idea. You get a clear plan and a written quote - no pressure, no jargon.</p>
+      <div class="d-flex flex-wrap gap-3 justify-content-center position-relative">
+        <a class="btn btn-light btn-lg btn-sheen" href="{% url 'site:contact' slug %}"><i class="bi bi-chat-dots me-2"></i>{{ site.cta_text|default:"Get a Free Quote" }}</a>
+        {% if whatsapp_url %}
+        <a class="btn btn-outline-light btn-lg" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp me-2"></i>WhatsApp Us Directly</a>
+        {% else %}
+        <a class="btn btn-outline-light btn-lg" href="{% url 'site:audit' slug %}"><i class="bi bi-search me-2"></i>Free Website Audit</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>

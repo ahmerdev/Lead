@@ -1,0 +1,51 @@
+{% extends 'website/base.html' %}
+{% load rich %}
+{% block content %}
+<section class="page-hero">
+  <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>
+  <div class="container position-relative">
+    <div class="crumbs mb-3"><a href="{% url 'site:home' slug %}">Home</a> / <a href="{% url 'site:case_studies' slug %}">Case studies</a> / {{ case.title|truncatechars:40 }}</div>
+    <div class="d-flex gap-2 justify-content-center mb-3">{% if case.industry %}<span class="chip ind">{{ case.industry }}</span>{% endif %}{% if case.service %}<span class="chip">{{ case.service.title }}</span>{% endif %}</div>
+    <h1 class="display-font reveal">{{ case.title }}</h1>
+    <p class="reveal">{{ case.summary }}</p>
+  </div>
+</section>
+<section class="section pt-2">
+  <div class="container" style="max-width:1000px">
+    {% if case.cover %}
+    <div class="proj mb-5 reveal"><div class="shot" style="aspect-ratio:16/8"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="{{ case.cover }}" alt="{{ case.title }}" decoding="async" fetchpriority="high"></div></div></div>
+    {% endif %}
+    {% if case.metric_list %}
+    <div class="row g-3 mb-5">{% for value, label in case.metric_list %}<div class="col-6 col-md reveal"><div class="metric"><b>{{ value }}</b><span>{{ label }}</span></div></div>{% endfor %}</div>
+    {% endif %}
+    <div class="row g-5">
+      <div class="col-lg-8">
+        {% if case.challenge %}<h2 class="display-font fs-3 reveal"><i class="bi bi-exclamation-diamond text-warning me-2"></i>The challenge</h2><div class="rich text-muted-2 reveal">{{ case.challenge|rich }}</div>{% endif %}
+        {% if case.solution %}<h2 class="display-font fs-3 mt-5 reveal"><i class="bi bi-lightbulb me-2" style="color:var(--accent)"></i>What we built</h2><div class="rich text-muted-2 reveal">{{ case.solution|rich }}</div>{% endif %}
+        {% if case.results %}<h2 class="display-font fs-3 mt-5 reveal"><i class="bi bi-trophy text-success me-2"></i>The result</h2><div class="rich text-muted-2 reveal">{{ case.results|rich }}</div>{% endif %}
+        {% if case.testimonial %}<div class="quote mt-5 reveal"><p class="fs-5 mb-3">{{ case.testimonial }}</p><b>{{ case.testimonial_author|default:case.client_name }}</b></div>{% endif %}
+      </div>
+      <div class="col-lg-4">
+        <div class="tilt-wrap reveal"><div class="tilt" data-tilt="6">
+          <h3 class="z2 fs-5">Project facts</h3>
+          <ul class="list-unstyled z2 mb-3">
+            {% if case.client_name %}<li class="mb-2"><small class="text-muted-2 d-block">Client</small><b>{{ case.client_name }}</b></li>{% endif %}
+            {% if case.industry %}<li class="mb-2"><small class="text-muted-2 d-block">Industry</small><b>{{ case.industry }}</b></li>{% endif %}
+            {% if case.service %}<li class="mb-2"><small class="text-muted-2 d-block">Service</small><b>{{ case.service.title }}</b></li>{% endif %}
+          </ul>
+          {% if case.tech_list %}<div class="d-flex flex-wrap gap-2 mb-3 z2">{% for t in case.tech_list %}<span class="chip">{{ t }}</span>{% endfor %}</div>{% endif %}
+          {% if case.live_url %}<a class="btn btn-ghost w-100 z1 mb-2" href="{{ case.live_url }}" target="_blank" rel="noopener noreferrer">Visit live site <i class="bi bi-box-arrow-up-right ms-1"></i></a>{% endif %}
+          <a class="btn btn-brand w-100 z1" href="{% url 'site:contact' slug %}">Start a similar project</a>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% if more %}
+<section class="section"><div class="container">
+  <div class="section-head reveal"><h2 class="display-font">More case studies</h2></div>
+  <div class="row g-4">{% for c in more %}<div class="col-md-6 col-lg-4 reveal">{% url 'site:case_study' slug c.slug as case_url %}{% include 'website/_project_card.html' with image=c.cover title=c.title industry=c.industry text=c.summary result=c.metric_list.0.0 link=case_url %}</div>{% endfor %}</div>
+</div></section>
+{% endif %}
+{% include 'website/_cta.html' %}
+{% endblock %}
