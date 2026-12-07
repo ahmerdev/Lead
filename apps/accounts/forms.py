@@ -5,7 +5,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.forms import PasswordChangeForm, PasswordResetForm
 from django.core.mail import EmailMultiAlternatives
 from django.template import loader
-from .models import User, Workspace, UserSettings
+from .models import PlatformSettings, User, Workspace, UserSettings
 
 class UserRegistrationForm(forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput(attrs={
@@ -23,7 +23,7 @@ class UserRegistrationForm(forms.ModelForm):
         widgets = {
             'full_name': forms.TextInput(attrs={
                 'class': 'w-full px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition',
-                'placeholder': 'Shahwaiz Khan'
+                'placeholder': 'Jordan Miller'
             }),
             'email': forms.EmailInput(attrs={
                 'class': 'w-full px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition',
@@ -147,7 +147,7 @@ class EmailSettingsForm(StyledFormMixin, forms.ModelForm):
 class WhatsAppSettingsForm(StyledFormMixin, forms.ModelForm):
     class Meta:
         model = UserSettings
-        fields = ['whatsapp_number', 'default_country_code', 'whatsapp_default_message', 'help_whatsapp_number']
+        fields = ['whatsapp_number', 'default_country_code', 'whatsapp_default_message']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -160,12 +160,70 @@ class WhatsAppSettingsForm(StyledFormMixin, forms.ModelForm):
             raise forms.ValidationError('Enter the full number with country code, e.g. +92 300 1234567.')
         return value
 
+
+class PlatformSettingsForm(StyledFormMixin, forms.ModelForm):
+    smtp_password = forms.CharField(
+        label='SMTP password / App Password', required=False,
+        widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'new-password', 'placeholder': 'Leave empty to keep the saved password'}),
+        help_text='Stored encrypted. Gmail/Outlook with 2-step verification need an App Password.')
+
+    class Meta:
+        model = PlatformSettings
+        fields = [
+            'smtp_host', 'smtp_port', 'smtp_security', 'smtp_username', 'smtp_password',
+            'from_name', 'from_email', 'admin_notification_email', 'help_whatsapp_number',
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._style()
+        if not self.is_bound:
+            sec = str(getattr(self.instance, 'smtp_security', '') or 'TLS').upper()
+            self.initial['smtp_security'] = 'TLS' if sec == 'STARTTLS' else (sec if sec in ('TLS', 'SSL', 'NONE') else 'TLS')
+
+    def clean_smtp_host(self):
+        host = (self.cleaned_data.get('smtp_host') or '').strip().lower()
+        for prefix in ('https://', 'http://', 'smtp://'):
+            if host.startswith(prefix):
+                host = host[len(prefix):]
+        host = host.split('/')[0].split(':')[0].strip()
+        if host and not re.match(r'^[a-z0-9._-]+$', host):
+            raise forms.ValidationError('Enter only the mail server name, e.g. smtp.gmail.com or mail.yourdomain.com.')
+        return host
+
+    def clean_smtp_username(self):
+        return (self.cleaned_data.get('smtp_username') or '').strip()
+
+    def clean_from_email(self):
+        return (self.cleaned_data.get('from_email') or '').strip().lower()
+
+    def clean_admin_notification_email(self):
+        return (self.cleaned_data.get('admin_notification_email') or '').strip().lower()
+
     def clean_help_whatsapp_number(self):
-        value = self.cleaned_data.get('help_whatsapp_number', '').strip()
+        value = (self.cleaned_data.get('help_whatsapp_number') or '').strip()
         digits = ''.join(ch for ch in value if ch.isdigit())
         if value and not 8 <= len(digits) <= 15:
             raise forms.ValidationError('Enter the full number with country code, e.g. +92 300 1234567.')
         return value
+
+    def clean(self):
+        data = super().clean()
+        port, sec = data.get('smtp_port'), data.get('smtp_security')
+        if port == 465 and sec == 'TLS':
+            data['smtp_security'] = 'SSL'
+        elif port == 587 and sec == 'SSL':
+            data['smtp_security'] = 'TLS'
+        return data
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        password = self.cleaned_data.get('smtp_password')
+        if password:
+            obj.smtp_password = password
+        if commit:
+            obj.save()
+        return obj
 
 
 def _key_field(label, help_text):
@@ -394,26 +452,43 @@ class StyledPasswordChangeForm(StyledFormMixin, PasswordChangeForm):
 
 class UserSMTPPasswordResetForm(PasswordResetForm):
     """
-    Password-reset email. Sent through the user's OWN saved SMTP mailbox when they have one,
-    otherwise through the project's default EMAIL_* settings (console by default in development).
+    Password-reset email:
+    1. Tries the Super Admin's Platform System SMTP (Admin Settings).
+    2. Tries the user's own saved SMTP mailbox.
+    3. Otherwise uses global .env SMTP (or Super Admin UserSettings fallback).
     """
     def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email,
                   html_email_template_name=None):
-        from .services import get_user_settings, _connection, _from_header
+        import logging
+        from django.conf import settings
+        from .services import get_user_settings, _connection, _from_header, platform_mail_config
+
+        logger = logging.getLogger(__name__)
         subject = ''.join(loader.render_to_string(subject_template_name, context).splitlines())
         body = loader.render_to_string(email_template_name, context)
         user = context.get('user')
 
-        connection, sender = None, from_email
+        candidates = []
+        ps_conn, ps_sender = platform_mail_config()
+        if ps_conn is not None or ps_sender is not None:
+            candidates.append((ps_conn, ps_sender or from_email))
+
         if user is not None:
             s = get_user_settings(user)
             if s.smtp_ready:
-                connection, sender = _connection(s), _from_header(user, s)
+                candidates.append((_connection(s), _from_header(user, s)))
 
-        try:
-            EmailMultiAlternatives(subject, body, sender, [to_email], connection=connection).send()
-        except Exception:
-            if connection is None:
-                raise
-            # The user's own mailbox failed: fall back to the project's default email settings.
-            EmailMultiAlternatives(subject, body, from_email, [to_email]).send(fail_silently=True)
+        if not candidates:
+            candidates.append((None, from_email or settings.DEFAULT_FROM_EMAIL))
+
+        last_err = None
+        for connection, sender in candidates:
+            try:
+                EmailMultiAlternatives(subject, body, sender, [to_email], connection=connection).send(fail_silently=False)
+                return
+            except Exception as exc:
+                last_err = exc
+                logger.exception('Password reset email send failed via %s', sender)
+
+        if last_err is not None:
+            raise last_err

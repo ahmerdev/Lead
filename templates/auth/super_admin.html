@@ -3,7 +3,19 @@
 {% block title %}Super Admin Control Panel — LeadRadar AI{% endblock %}
 
 {% block content %}
-<div class="space-y-8 w-full" x-data="{ showCreateModal: false }">
+<div class="space-y-8 w-full"
+     x-data="{
+         showCreateModal: false,
+         adminTab: '{% if active_admin_tab == "settings" or request.GET.tab == "settings" %}settings{% else %}users{% endif %}',
+         fillPreset(host, port, sec) {
+             const h = document.getElementById('id_smtp_host');
+             const p = document.getElementById('id_smtp_port');
+             const s = document.getElementById('id_smtp_security');
+             if (h) h.value = host;
+             if (p) p.value = port;
+             if (s) s.value = sec;
+         }
+     }">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl">
         <div>
@@ -11,10 +23,29 @@
                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
                 Super Admin Master Control
             </div>
-            <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="shield-check" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Platform Users &amp; Work Performance</h1>
-<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Review user accounts, approve new registrations, and inspect each member's leads, audits, and closing performance.</p></div></div>
+            <div class="flex items-center gap-3.5"><span class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 shrink-0"><i data-lucide="shield-check" class="w-6 h-6"></i></span><div class="min-w-0"><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Platform Users &amp; Admin Settings</h1>
+<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Review user accounts, approve new registrations, and configure platform system email &amp; member Help Center WhatsApp.</p></div></div>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+            <div class="inline-flex p-1 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <button type="button" @click="adminTab = 'users'"
+                        :class="adminTab === 'users' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                    <span>Users &amp; Approvals</span>
+                </button>
+                <button type="button" @click="adminTab = 'settings'"
+                        :class="adminTab === 'settings' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>Admin Settings</span>
+                    {% if platform_settings.smtp_ready %}
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    {% else %}
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    {% endif %}
+                </button>
+            </div>
             <button @click="showCreateModal = true" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 text-white font-extrabold text-xs shadow-lg shadow-indigo-600/30 transition">
                 <i data-lucide="user-plus" class="w-4 h-4"></i>
                 Add User From Inside
@@ -22,6 +53,7 @@
         </div>
     </div>
 
+    <div x-show="adminTab === 'users'" class="space-y-8">
     <!-- Platform KPI Stats -->
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm dark:shadow-xl">
@@ -126,7 +158,6 @@
                             {% endif %}
                         </td>
 
-                        <!-- Performance Metrics (Kisne kitna kaam kiya) -->
                         <td class="py-4 px-4 text-center">
                             <span class="font-bold text-slate-900 dark:text-white">{{ item.leads_count }}</span>
                         </td>
@@ -183,6 +214,110 @@
                 </tbody>
             </table>
         </div>
+    </div>
+    </div>
+
+    <!-- Admin System Settings Tab (System SMTP + Help Center WhatsApp) -->
+    <div x-show="adminTab === 'settings'" x-cloak class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div class="lg:col-span-2 space-y-6">
+            <form method="POST" action="{% url 'accounts:super_admin_settings' %}" class="space-y-6">
+                {% csrf_token %}
+                {% if platform_form.non_field_errors %}
+                <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-200">
+                    {% for e in platform_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- System Email Card -->
+                <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl space-y-5">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="mail-check" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Platform System Email (SMTP)</h2>
+                                <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Used for <b>Forgot Password</b> reset links, <b>New Signup Approval Alerts</b> to Admin, and <b>Account Approved</b> emails to users.</p>
+                            </div>
+                        </div>
+                        {% if platform_settings.smtp_ready %}
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Connected</span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/25"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Not configured</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" @click="fillPreset('smtp.gmail.com', 587, 'TLS')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">Gmail (587 TLS)</button>
+                        <button type="button" @click="fillPreset('smtp.office365.com', 587, 'TLS')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">Outlook / 365 (587)</button>
+                        <button type="button" @click="fillPreset('smtp.zoho.com', 587, 'TLS')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">Zoho (587 TLS)</button>
+                        <button type="button" @click="fillPreset('mail.yourdomain.com', 465, 'SSL')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">cPanel / Custom (465 SSL)</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="sm:col-span-3">{% include 'auth/_field.html' with field=platform_form.smtp_host %}</div>
+                        <div>{% include 'auth/_field.html' with field=platform_form.smtp_port %}</div>
+                        <div class="sm:col-span-2">{% include 'auth/_field.html' with field=platform_form.smtp_security %}</div>
+                        <div class="sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>{% include 'auth/_field.html' with field=platform_form.smtp_username %}</div>
+                            <div>{% include 'auth/_field.html' with field=platform_form.smtp_password %}</div>
+                        </div>
+                        <div>{% include 'auth/_field.html' with field=platform_form.from_name %}</div>
+                        <div>{% include 'auth/_field.html' with field=platform_form.from_email %}</div>
+                        <div class="sm:col-span-3">{% include 'auth/_field.html' with field=platform_form.admin_notification_email %}</div>
+                    </div>
+                </section>
+
+                <!-- Help Center WhatsApp Card -->
+                <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="message-circle" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Member Help Center WhatsApp</h2>
+                            <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Sets the WhatsApp number behind the sidebar <b>Help Center</b> button. Visible only to agency members — hidden from Super Admin and not editable in regular Settings &amp; Branding.</p>
+                        </div>
+                    </div>
+                    <div>{% include 'auth/_field.html' with field=platform_form.help_whatsapp_number %}</div>
+                </section>
+
+                <!-- Save & Test Controls -->
+                <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm dark:shadow-xl">
+                    <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+                        <div class="flex-1">
+                            <label for="admin_test_to" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Test email recipient</label>
+                            <input id="admin_test_to" type="email" name="test_to" placeholder="{{ platform_settings.admin_notification_email|default:request.user.email }}" class="w-full h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        </div>
+                        <div class="flex flex-wrap gap-3">
+                            <button type="submit" class="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-sm transition">
+                                Save Settings
+                            </button>
+                            <button type="submit" name="send_test" value="1" class="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-sm shadow-md shadow-indigo-600/25 transition">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                Save &amp; Test Email
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </form>
+        </div>
+
+        <aside class="space-y-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-3">
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="info" class="w-4 h-4 text-indigo-500"></i>
+                    How Admin Settings Work
+                </h3>
+                <ul class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 list-disc pl-4 leading-relaxed">
+                    <li><b>Forgot Password:</b> Reset links are sent automatically using this system SMTP mailbox.</li>
+                    <li><b>Approval Alerts:</b> Whenever a new user registers, an alert email is sent to your <b>Admin approval alert email</b> (while still showing under Pending Approval here).</li>
+                    <li><b>Approval Confirmation:</b> Clicking <b>Approve</b> sends a welcome email to the user so they know they can sign in.</li>
+                    <li><b>Help Center WhatsApp:</b> Only visible in the sidebar for non-admin member accounts.</li>
+                    <li><b>Gmail Users:</b> Enable 2-Step Verification and generate a 16-character <b>App Password</b> instead of using your regular Gmail password.</li>
+                </ul>
+            </div>
+        </aside>
     </div>
 
     <!-- Create User Modal -->

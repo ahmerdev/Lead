@@ -128,12 +128,19 @@ def nav_context(request):
         return {'tool_brand': tool_brand(None)}      # the default look: pages that extend base.html still get their colours
     from .services import get_user_settings, whatsapp_link
     from .branding import tool_brand
-    from .models import UserSettings
+    from .models import PlatformSettings, User, UserSettings
     user_settings = get_user_settings(request.user)
+    brand_settings = user_settings
+    if not request.user.is_superuser:
+        admin_user = User.objects.filter(is_superuser=True).order_by('id').first()
+        if admin_user:
+            brand_settings = get_user_settings(admin_user)
+    ps = PlatformSettings.load()
+    help_number = '' if request.user.is_superuser else ps.help_whatsapp_number
     return {
         # Tool branding (this dashboard's own name, logo, colours and font), separate from the portfolio branding.
-        'tool_brand': tool_brand(user_settings, {key for key, _ in UserSettings.FONT_CHOICES}),
+        'tool_brand': tool_brand(brand_settings, {key for key, _ in UserSettings.FONT_CHOICES}),
         'nav_groups': build_nav(getattr(request, 'resolver_match', None), request.user.is_superuser),
-        # Settings > WhatsApp > Help Center number. Empty = the sidebar button is hidden.
-        'help_whatsapp_url': whatsapp_link(user_settings.help_whatsapp_number),
+        # Super Admin Settings > Help Center WhatsApp number (shown to members only, hidden for Super Admin).
+        'help_whatsapp_url': whatsapp_link(help_number),
     }

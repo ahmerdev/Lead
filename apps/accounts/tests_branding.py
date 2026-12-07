@@ -48,11 +48,22 @@ class BrandingMathTests(SimpleTestCase):
 
 class ToolBrandingPageTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(username='owner', email='owner@example.com', password='x-test-pass', is_approved=True)
+        self.user = User.objects.create_user(username='owner', email='owner@example.com', password='x-test-pass', is_approved=True, is_superuser=True)
         self.ws = Workspace.objects.create(name='Avexia', owner=self.user)
         self.s = UserSettings.objects.create(user=self.user, agency_name='Client Agency', brand_color='#112233', font_family='Inter')
         self.client.force_login(self.user)
         self.url = reverse('accounts:settings')
+
+    def test_members_cannot_see_or_submit_tool_branding(self):
+        member = User.objects.create_user(username='mem', email='mem@example.com', password='x-test-pass', is_approved=True, is_superuser=False)
+        Workspace.objects.create(name='Mem WS', owner=member)
+        self.client.force_login(member)
+        r = self.client.get(self.url + '?tab=tool')
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'name="tool_primary_color"')
+        post_r = self.client.post(self.url + '?tab=tool', {'section': 'tool', 'tool_name': 'Hack'})
+        self.assertEqual(post_r.status_code, 302)
+        self.assertEqual(UserSettings.objects.get(user=member).tool_name, '')
 
     def _post(self, **data):
         base = {'section': 'tool', 'tool_name': '', 'tool_primary_color': '#4f46e5', 'tool_accent_color': '#ff5b26', 'tool_font_family': 'Plus Jakarta Sans'}

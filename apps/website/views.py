@@ -130,12 +130,8 @@ def home_view(request, slug):
 
 
 def root_view(request):
-    """The root address: visitors see the primary agency website, logged-in users go to their dashboard."""
-    if not request.user.is_authenticated:
-        site = SiteSettings.objects.filter(is_published=True, is_primary=True).select_related('workspace').first()
-        if site:
-            return home_view(request, site.workspace.slug)
-    return redirect('dashboard:index')
+    """The root address opens the LeadRadar dashboard for signed-in users or the Sign In page for guests."""
+    return redirect('dashboard:index' if request.user.is_authenticated else 'login')
 
 
 @xframe_options_sameorigin

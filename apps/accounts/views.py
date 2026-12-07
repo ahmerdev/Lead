@@ -7,14 +7,14 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.urls import reverse
-from .models import User, Workspace, WorkspaceMember, UserSettings
+from .models import PlatformSettings, User, Workspace, WorkspaceMember, UserSettings
 from django.contrib.auth import update_session_auth_hash
 from .forms import (
     UserRegistrationForm, UserLoginForm, UserProfileForm, EmailSettingsForm, WhatsAppSettingsForm,
-    ApiSettingsForm, AgencySettingsForm, ToolBrandingForm, PublicLinksForm, PublicAddressForm, StyledPasswordChangeForm,
+    PlatformSettingsForm, ApiSettingsForm, AgencySettingsForm, ToolBrandingForm, PublicLinksForm, PublicAddressForm, StyledPasswordChangeForm,
 )
 from apps.ai_engine import llm
-from .services import get_user_settings, send_user_email, MailerError, portfolio_link, public_url, public_url_info, is_local_link, base_public_url
+from .services import get_user_settings, send_user_email, send_system_email, MailerError, portfolio_link, public_url, public_url_info, is_local_link, base_public_url
 
 def register_view(request):
     if request.user.is_authenticated:
@@ -51,6 +51,22 @@ def register_view(request):
             WorkspaceMember.objects.create(workspace=workspace, user=user, role='owner')
             UserSettings.objects.create(user=user)
 
+            # Notify Admin about the pending registration
+            ps = PlatformSettings.load()
+            admin_user = User.objects.filter(is_superuser=True).order_by('id').first()
+            notify_to = ps.admin_notification_email or (admin_user.email if admin_user else '')
+            if notify_to:
+                approve_url = request.build_absolute_uri(reverse('accounts:super_admin'))
+                send_system_email(
+                    notify_to,
+                    f"New Agency Account Pending Approval: {user.full_name or user.email}",
+                    f"Hello Admin,\n\nA new agency account has registered and is awaiting your approval:\n\n"
+                    f"Name: {user.full_name or username}\n"
+                    f"Email: {user.email}\n"
+                    f"Workspace: {workspace_name}\n\n"
+                    f"Review and approve this account in Super Admin HQ:\n{approve_url}\n",
+                )
+
             return render(request, 'auth/approval_pending.html', {
                 'full_name': user.full_name or username,
                 'email': user.email
@@ -79,8 +95,8 @@ def login_view(request):
                     if not user.is_superuser and not getattr(user, 'is_approved', False):
                         messages.warning(
                             request,
-                            "Approval Pending: Aapka account create ho chuka hai lekin abhi Super Admin ki taraf se Approve hona baqi hai. "
-                            "Super Admin ke Approve karne ke baad aap access kar sakenge."
+                            "Approval Pending: Your account has been created and is awaiting Super Admin approval. "
+                            "You will be able to sign in once a Super Admin approves your account."
                         )
                         return render(request, 'auth/login.html', {'form': form, 'pending_approval': True})
 
@@ -161,7 +177,7 @@ def settings_view(request):
     s = get_user_settings(user)
     workspace = Workspace.objects.filter(owner=user).first()
     tab = request.GET.get('tab') or request.POST.get('tab') or 'profile'
-    if tab not in SETTINGS_TABS or (tab == 'backup' and not user.is_superuser):      # backups hold every user's data: super admin only
+    if tab not in SETTINGS_TABS or (tab in ('backup', 'tool') and not user.is_superuser):
         tab = 'profile'
 
     # Social Media tab (Facebook / Instagram / Meta Ads connection). Imported late: apps.social imports this app.
@@ -196,7 +212,10 @@ def settings_view(request):
         section = request.POST.get('section', tab)
         if section == 'address':
             return _save_public_address(request, s)
-        if section not in SETTINGS_TABS + ('links',) or section == 'backup':
+        if section not in SETTINGS_TABS + ('links',) or section == 'backup' or (section == 'tool' and not user.is_superuser):
+            if section == 'tool' and not user.is_superuser:
+                messages.error(request, "Only administrators can configure Tool Branding.")
+                return redirect(f"{request.path}?tab=profile")
             section = 'profile'
         tab = 'agency' if section == 'links' else section
 
@@ -364,49 +383,71 @@ def super_admin_required(view_func):
     return _wrapped
 
 
-@super_admin_required
-def super_admin_dashboard_view(request):
+def _super_admin_context(platform_form=None):
     all_users = User.objects.all().order_by('-date_joined')
-    
-    # Platform totals
-    total_users_count = all_users.count()
-    pending_approvals_count = all_users.filter(is_approved=False, is_superuser=False).count()
-    total_leads_count = Lead.objects.count()
-    total_audits_count = WebsiteAudit.objects.count()
-    total_proposals_count = Proposal.objects.count()
-    total_deals_won_count = Lead.objects.filter(status='WON').count()
-
-    # Detailed work stats for each user
+    ps = PlatformSettings.load()
     user_stats = []
     for u in all_users:
-        user_leads = Lead.objects.filter(workspace__owner=u).count()
-        user_audits = WebsiteAudit.objects.filter(lead__workspace__owner=u).count()
-        user_proposals = Proposal.objects.filter(lead__workspace__owner=u).count()
-        user_won = Lead.objects.filter(workspace__owner=u, status='WON').count()
-        ws = u.owned_workspaces.first()
-
         user_stats.append({
             'user': u,
-            'workspace': ws,
-            'leads_count': user_leads,
-            'audits_count': user_audits,
-            'proposals_count': user_proposals,
-            'won_count': user_won,
+            'workspace': u.owned_workspaces.first(),
+            'leads_count': Lead.objects.filter(workspace__owner=u).count(),
+            'audits_count': WebsiteAudit.objects.filter(lead__workspace__owner=u).count(),
+            'proposals_count': Proposal.objects.filter(lead__workspace__owner=u).count(),
+            'won_count': Lead.objects.filter(workspace__owner=u, status='WON').count(),
         })
-
-    create_form = SuperAdminCreateUserForm()
-
-    context = {
+    return {
         'user_stats': user_stats,
-        'total_users': total_users_count,
-        'pending_approvals': pending_approvals_count,
-        'total_leads': total_leads_count,
-        'total_audits': total_audits_count,
-        'total_proposals': total_proposals_count,
-        'total_won': total_deals_won_count,
-        'create_form': create_form,
+        'total_users': all_users.count(),
+        'pending_approvals': all_users.filter(is_approved=False, is_superuser=False).count(),
+        'total_leads': Lead.objects.count(),
+        'total_audits': WebsiteAudit.objects.count(),
+        'total_proposals': Proposal.objects.count(),
+        'total_won': Lead.objects.filter(status='WON').count(),
+        'create_form': SuperAdminCreateUserForm(),
+        'platform_settings': ps,
+        'platform_form': platform_form or PlatformSettingsForm(instance=ps),
     }
-    return render(request, 'auth/super_admin.html', context)
+
+
+@super_admin_required
+def super_admin_dashboard_view(request):
+    return render(request, 'auth/super_admin.html', _super_admin_context())
+
+
+@super_admin_required
+def super_admin_settings_view(request):
+    ps = PlatformSettings.load()
+    if request.method != 'POST':
+        return redirect(f"{reverse('accounts:super_admin')}?tab=settings")
+
+    form = PlatformSettingsForm(request.POST, instance=ps)
+    if form.is_valid():
+        form.save()
+        if 'send_test' in request.POST:
+            test_to = (request.POST.get('test_to') or '').strip() or ps.admin_notification_email or request.user.email
+            try:
+                validate_email(test_to)
+            except ValidationError:
+                test_to = request.user.email
+            try:
+                send_system_email(
+                    test_to,
+                    "Platform System Email Test — LeadRadar AI",
+                    "Success! Your Admin System Email is configured. Password resets and new agency approval alerts will now be delivered from this mailbox.",
+                    raise_on_error=True,
+                )
+                messages.success(request, f"Admin settings saved & test email sent to {test_to}.")
+            except MailerError as exc:
+                messages.error(request, str(exc))
+        else:
+            messages.success(request, "Admin system settings saved.")
+        return redirect(f"{reverse('accounts:super_admin')}?tab=settings")
+
+    messages.error(request, "Please fix the highlighted errors in Admin Settings.")
+    ctx = _super_admin_context(platform_form=form)
+    ctx['active_admin_tab'] = 'settings'
+    return render(request, 'auth/super_admin.html', ctx)
 
 
 @super_admin_required
@@ -415,6 +456,14 @@ def super_admin_approve_user_view(request, user_id):
     target = get_object_or_404(User, id=user_id)
     target.is_approved = True
     target.save(update_fields=['is_approved'])
+    login_url = request.build_absolute_uri(reverse('login'))
+    send_system_email(
+        target.email,
+        "Your Agency Account Has Been Approved — LeadRadar AI",
+        f"Hello {target.full_name or target.username},\n\n"
+        f"Great news! Your LeadRadar AI account ({target.email}) has been approved by the Super Admin.\n\n"
+        f"You can now sign in to your dashboard here:\n{login_url}\n",
+    )
     messages.success(request, f"User {target.email} ({target.full_name or target.username}) has been APPROVED! They can now log in.")
     return redirect('accounts:super_admin')
 

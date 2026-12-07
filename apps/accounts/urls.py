@@ -16,6 +16,7 @@ urlpatterns = [
 
     # Super Admin Control
     path('super-admin/', views.super_admin_dashboard_view, name='super_admin'),
+    path('super-admin/settings/', views.super_admin_settings_view, name='super_admin_settings'),
     path('super-admin/approve/<int:user_id>/', views.super_admin_approve_user_view, name='super_admin_approve'),
     path('super-admin/reject/<int:user_id>/', views.super_admin_reject_user_view, name='super_admin_reject'),
     path('super-admin/toggle-admin/<int:user_id>/', views.super_admin_toggle_admin_view, name='super_admin_toggle_admin'),

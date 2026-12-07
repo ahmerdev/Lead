@@ -42,9 +42,11 @@
             <a href="?tab=agency" class="shrink-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'agency' %}{{ act }}{% else %}{{ idle }}{% endif %}">
                 <i data-lucide="palette" class="w-4 h-4"></i> <span class="whitespace-nowrap">Portfolio Branding</span>
             </a>
+            {% if user.is_superuser %}
             <a href="?tab=tool" class="shrink-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'tool' %}{{ act }}{% else %}{{ idle }}{% endif %}">
                 <i data-lucide="layout-dashboard" class="w-4 h-4"></i> <span class="whitespace-nowrap">Tool Branding</span>
             </a>
+            {% endif %}
             <a href="?tab=security" class="shrink-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if t == 'security' %}{{ act }}{% else %}{{ idle }}{% endif %}">
                 <i data-lucide="lock" class="w-4 h-4"></i> <span class="whitespace-nowrap">Password</span>
             </a>
@@ -255,7 +257,7 @@
                         <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="message-circle" class="w-5 h-5"></i></div>
                         <div class="min-w-0">
                             <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Your WhatsApp number</h2>
-                            <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Used on your public portfolio and proposal links so clients can open a chat with you in one click. The last field sets the number behind the sidebar Help Center button.</p>
+                            <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 mt-0.5">Used on your public portfolio and proposal links so clients can open a chat with you in one click.</p>
                         </div>
                     </div>
                 </div>
@@ -267,7 +269,6 @@
                         <div>{% include 'auth/_field.html' with field=whatsapp_form.whatsapp_number %}</div>
                         <div>{% include 'auth/_field.html' with field=whatsapp_form.default_country_code %}</div>
                         <div class="sm:col-span-2">{% include 'auth/_field.html' with field=whatsapp_form.whatsapp_default_message %}</div>
-                        <div class="sm:col-span-2">{% include 'auth/_field.html' with field=whatsapp_form.help_whatsapp_number %}</div>
                     </div>
                     <button type="submit" class="px-7 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md transition">Save</button>
                 </form>
@@ -735,7 +736,7 @@
             </div>
             {% endif %}
 
-            {% if tab == 'tool' %}
+            {% if tab == 'tool' and user.is_superuser %}
             <div class="bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-7 shadow-sm dark:shadow-xl backdrop-blur-2xl"
                  x-data="{
                      name: '{{ tool_form.tool_name.value|default:""|escapejs }}',

@@ -98,35 +98,49 @@ class NavRenderingTests(TestCase):
 
 
 class HelpCenterNumberTests(TestCase):
-    """The sidebar Help Center button takes its WhatsApp number from Settings, not from the template."""
+    """The sidebar Help Center button takes its WhatsApp number from Admin Settings and is shown to members only."""
 
     def setUp(self):
-        self.user = User.objects.create_user(username='helper', email='helper@example.com', password='x-test-pass', is_approved=True)
-        self.client.force_login(self.user)
+        self.admin = User.objects.create_user(username='admin', email='admin@example.com', password='x-test-pass', is_approved=True, is_superuser=True)
+        self.member = User.objects.create_user(username='helper', email='helper@example.com', password='x-test-pass', is_approved=True, is_superuser=False)
+        Workspace.objects.create(name='Member WS', owner=self.member)
+        self.client.force_login(self.member)
 
     def page(self):
         return self.client.get(reverse('accounts:settings'), {'tab': 'profile'})
 
-    def test_button_uses_the_saved_number(self):
-        s = get_user_settings(self.user)
-        s.help_whatsapp_number = '+92 300 1234567'
-        s.save()
+    def test_button_uses_admin_saved_number_for_members_and_hides_for_admin(self):
+        from apps.accounts.models import PlatformSettings
+        ps = PlatformSettings.load()
+        ps.help_whatsapp_number = '+92 300 1234567'
+        ps.save()
         html = self.page().content.decode()
         self.assertIn('wa.me/923001234567', html)
-        self.assertNotIn('923062180602', html)
+        self.assertIn('Help Center', html)
+
+        self.client.force_login(self.admin)
+        admin_html = self.page().content.decode()
+        self.assertNotIn('Help Center', admin_html)
 
     def test_button_is_hidden_without_a_number(self):
-        s = get_user_settings(self.user)
-        s.help_whatsapp_number = ''
-        s.save()
+        from apps.accounts.models import PlatformSettings
+        ps = PlatformSettings.load()
+        ps.help_whatsapp_number = ''
+        ps.save()
         html = self.page().content.decode()
         self.assertNotIn('wa.me/', html.replace('wa.me/?', ''))
         self.assertNotIn('Help Center', html)
 
-    def test_number_can_be_changed_in_settings_and_is_validated(self):
-        url = reverse('accounts:settings')
-        base = {'section': 'whatsapp', 'whatsapp_number': '', 'default_country_code': '+92', 'whatsapp_default_message': ''}
+    def test_number_is_changed_in_super_admin_settings_and_validated(self):
+        from apps.accounts.models import PlatformSettings
+        self.client.force_login(self.admin)
+        url = reverse('accounts:super_admin_settings')
+        base = {'smtp_host': '', 'smtp_port': 587, 'smtp_security': 'TLS', 'smtp_username': '', 'from_name': 'LeadRadar AI', 'from_email': '', 'admin_notification_email': ''}
         self.client.post(url, {**base, 'help_whatsapp_number': '+971 50 123 4567'})
-        self.assertEqual(get_user_settings(self.user).help_whatsapp_number, '+971 50 123 4567')
+        self.assertEqual(PlatformSettings.load().help_whatsapp_number, '+971 50 123 4567')
         self.client.post(url, {**base, 'help_whatsapp_number': '12'})                 # too short: rejected, old value kept
-        self.assertEqual(get_user_settings(self.user).help_whatsapp_number, '+971 50 123 4567')
+        self.assertEqual(PlatformSettings.load().help_whatsapp_number, '+971 50 123 4567')
+
+    def test_regular_whatsapp_settings_does_not_show_help_center_field(self):
+        html = self.client.get(reverse('accounts:settings'), {'tab': 'whatsapp'}).content.decode()
+        self.assertNotIn('name="help_whatsapp_number"', html)

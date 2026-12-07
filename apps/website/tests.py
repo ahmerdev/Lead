@@ -76,13 +76,11 @@ class PublicSiteTests(TestCase):
     def test_unknown_workspace_is_404(self):
         self.assertEqual(self.client.get('/site/nope/').status_code, 404)
 
-    def test_root_shows_primary_site_to_visitors_and_dashboard_to_owner(self):
-        self.assertEqual(self.client.get('/').status_code, 302)          # no primary site yet
+    def test_root_redirects_guests_to_login_and_signed_in_users_to_dashboard(self):
+        self.assertRedirects(self.client.get('/'), reverse('login'), fetch_redirect_response=False)
         self.site.is_primary = True
         self.site.save()
-        resp = self.client.get('/')
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, self.site.hero_highlight)
+        self.assertRedirects(self.client.get('/'), reverse('login'), fetch_redirect_response=False)
         self.client.force_login(self.user)
         self.assertRedirects(self.client.get('/'), reverse('dashboard:index'), fetch_redirect_response=False)
 

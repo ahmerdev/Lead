@@ -219,10 +219,11 @@
         .lr-tab.loading .lr-ic::after { content: ""; width: .85rem; height: .85rem; border-radius: 50%; border: 2px solid var(--lr-a); border-right-color: transparent; animation: lr-spin .7s linear infinite; }
         .lr-tab.active.loading .lr-ic::after { border-color: #fff; border-right-color: transparent; }
         .lr-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .lr-x { width: 1.35rem; height: 1.35rem; border-radius: .5rem; display: inline-grid; place-items: center; color: inherit; opacity: 0; flex-shrink: 0; background: transparent; border: 0; cursor: pointer; transition: opacity .15s, background .15s; }
-        .lr-tab:hover .lr-x, .lr-tab.active .lr-x { opacity: .6; }
+        .lr-r, .lr-x { width: 1.35rem; height: 1.35rem; border-radius: .5rem; display: inline-grid; place-items: center; color: inherit; opacity: 0; flex-shrink: 0; background: transparent; border: 0; cursor: pointer; transition: opacity .15s, background .15s, transform .25s; }
+        .lr-tab:hover .lr-r, .lr-tab.active .lr-r, .lr-tab:hover .lr-x, .lr-tab.active .lr-x { opacity: .6; }
+        .lr-r:hover { background: rgb(var(--lr-a-rgb) / .14); color: var(--lr-a); opacity: 1 !important; transform: rotate(90deg); }
         .lr-x:hover { background: rgba(244,63,94,.14); color: #e11d48; opacity: 1 !important; }
-        .lr-x svg { width: .75rem; height: .75rem; display: block; }
+        .lr-r svg, .lr-x svg { width: .75rem; height: .75rem; display: block; }
         .lr-plus-wrap { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: .5rem; }
         #lr-plus { width: 2.45rem; height: 2.45rem; border-radius: .9rem; display: inline-grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--lr-a), var(--lr-a2)); border: 0; cursor: pointer; box-shadow: 0 10px 20px -10px rgb(var(--lr-a-rgb) / .85); transition: transform .18s, filter .18s; }
         #lr-plus:hover { filter: brightness(1.07); transform: translateY(-1px); }
@@ -407,7 +408,7 @@
                 <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
                 <span class="sb-hide whitespace-nowrap truncate">How it works (Guide)</span>
             </a>
-            {% if help_whatsapp_url %}
+            {% if help_whatsapp_url and not user.is_superuser %}
             <button type="button" 
                     :title="sidebarCollapsed ? 'Help &amp; Documentation' : ''" 
                     @click="window.open('{{ help_whatsapp_url|escapejs }}', '_blank', 'noopener')"
@@ -689,6 +690,9 @@
                 {% endfor %}
                 {% endfor %}
                 <a href="{% url 'guide:index' %}" class="block px-3 py-2 rounded-xl text-indigo-600 dark:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold">How it works (Guide)</a>
+                {% if help_whatsapp_url and not user.is_superuser %}
+                <a href="{{ help_whatsapp_url }}" target="_blank" rel="noopener" class="block px-3 py-2 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold">Help Center (WhatsApp)</a>
+                {% endif %}
             </nav>
         </div>
     </div>
@@ -937,6 +941,7 @@
         /* ---- tab icons: chosen from the page address ---- */
         var ICONS = {
             x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+            refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
             home: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
             leads: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
             scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
@@ -978,6 +983,7 @@
                 var ic = document.createElement('span'); ic.className = 'lr-ic'; ic.innerHTML = iconFor(t.url);
                 var ti = document.createElement('span'); ti.className = 'lr-title'; ti.textContent = t.title || 'Loading...';
                 el.appendChild(ic); el.appendChild(ti);
+                var rf = document.createElement('button'); rf.type = 'button'; rf.className = 'lr-r'; rf.title = 'Refresh page'; rf.setAttribute('aria-label', 'Refresh tab'); rf.innerHTML = ICONS.refresh; el.appendChild(rf);
                 if (canClose) { var x = document.createElement('button'); x.type = 'button'; x.className = 'lr-x'; x.setAttribute('aria-label', 'Close tab'); x.innerHTML = ICONS.x; el.appendChild(x); }
                 list.appendChild(el);
             });
@@ -1026,6 +1032,14 @@
             if (!d) return;
             list.scrollLeft += d; e.preventDefault();
         }, { passive: false });
+        function refreshTab(id) {
+            var t = byId(id); if (!t || t.closed) return;
+            if (t.host) { window.location.reload(); return; }
+            loadingIds[t.id] = 1;
+            render();
+            var f = ensureFrame(t);
+            try { f.contentWindow.location.reload(); } catch (err) { f.src = t.url || f.src; }
+        }
         function activate(id) { if (!byId(id) || byId(id).closed) return; state.active = id; save(); render(); if (id !== 'host') { var f = frameOf(byId(id)); if (f) f.focus(); } }
         function close(id) {
             var t = byId(id); if (!t || vis().length <= 1) return;
@@ -1053,6 +1067,7 @@
         /* ---- tab strip events ---- */
         list.addEventListener('click', function (e) {
             var el = e.target.closest('.lr-tab'); if (!el) return;
+            if (e.target.closest('.lr-r')) { e.stopPropagation(); refreshTab(el.getAttribute('data-id')); return; }
             if (e.target.closest('.lr-x')) { close(el.getAttribute('data-id')); return; }
             activate(el.getAttribute('data-id'));
         });

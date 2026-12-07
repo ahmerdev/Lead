@@ -190,3 +190,55 @@ def compose_message(user, body, portfolio_url=""):
     if s.email_footer.strip():
         parts.append(f"--\n{s.email_footer.strip()}")
     return "\n\n".join(parts)
+
+
+def platform_mail_config():
+    """Return (connection, sender_header) from PlatformSettings, or (None, fallback_sender) for .env SMTP."""
+    from django.conf import settings
+    from .models import PlatformSettings, User
+
+    ps = PlatformSettings.load()
+    if ps.smtp_ready:
+        address = ps.from_email or (ps.smtp_username if "@" in ps.smtp_username else "")
+        sender = formataddr((ps.from_name or "LeadRadar AI", address)) if ps.from_name and address else (address or settings.DEFAULT_FROM_EMAIL)
+        return _connection(ps), sender
+
+    if getattr(settings, "EMAIL_BACKEND", "").endswith("smtp.EmailBackend") and getattr(settings, "EMAIL_HOST_USER", ""):
+        return None, settings.DEFAULT_FROM_EMAIL
+
+    admin_user = User.objects.filter(is_superuser=True).order_by("id").first()
+    if admin_user:
+        admin_s = get_user_settings(admin_user)
+        if admin_s.smtp_ready:
+            return _connection(admin_s), _from_header(admin_user, admin_s)
+    return None, None
+
+
+def send_system_email(to_email, subject, body, raise_on_error=False):
+    """Send a platform notification (password reset, approval alert, test email) via admin system SMTP."""
+    import logging
+    from django.conf import settings
+
+    conn, sender = platform_mail_config()
+    if conn is None and sender is None:
+        msg = "System email is not set up yet. Configure SMTP in Super Admin HQ > Admin Settings."
+        if raise_on_error:
+            raise MailerError(msg)
+        logging.getLogger(__name__).info("Skipped system email to %s: %s", to_email, msg)
+        return False
+
+    try:
+        EmailMultiAlternatives(
+            subject=subject,
+            body=body,
+            from_email=sender or settings.DEFAULT_FROM_EMAIL,
+            to=[to_email],
+            connection=conn,
+        ).send(fail_silently=False)
+        return True
+    except Exception as exc:
+        if raise_on_error:
+            raise MailerError(_explain(exc)) from exc
+        logging.getLogger(__name__).exception("System email to %s failed", to_email)
+        return False
+

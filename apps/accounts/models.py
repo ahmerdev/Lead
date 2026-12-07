@@ -229,3 +229,46 @@ class UserSettings(models.Model):
             except Exception:
                 pass
         return self.logo_url or ''
+
+
+class PlatformSettings(models.Model):
+    """Singleton platform-wide admin settings: system SMTP (password reset, approval alerts) and Help Center WhatsApp."""
+    smtp_host = models.CharField('SMTP host', max_length=255, blank=True, help_text='e.g. smtp.gmail.com, smtp.office365.com, smtp.zoho.com')
+    smtp_port = models.PositiveIntegerField('SMTP port', default=587)
+    smtp_security = models.CharField('Security', max_length=10, choices=UserSettings.SECURITY_CHOICES, default='TLS')
+    smtp_username = models.CharField('SMTP username', max_length=255, blank=True, help_text='System mailbox address (e.g. support@yourdomain.com)')
+    smtp_password_enc = models.TextField(blank=True)
+    from_name = models.CharField('Sender name', max_length=150, blank=True, default='LeadRadar AI')
+    from_email = models.EmailField('Sender email', blank=True, help_text='Leave empty to use SMTP username.')
+    admin_notification_email = models.EmailField(
+        'Admin approval alert email', blank=True,
+        help_text='New agency signup & approval requests are emailed here. Leave empty to use the Super Admin account email.')
+    help_whatsapp_number = models.CharField(
+        'Help Center WhatsApp number', max_length=30, blank=True,
+        help_text='Shown on the sidebar Help Center button for non-admin members only (with country code, e.g. +92 300 1234567).')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Platform settings'
+        verbose_name_plural = 'Platform settings'
+
+    def __str__(self):
+        return 'Platform Admin Settings'
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @property
+    def smtp_password(self):
+        return decrypt(self.smtp_password_enc)
+
+    @smtp_password.setter
+    def smtp_password(self, value):
+        self.smtp_password_enc = encrypt(value)
+
+    @property
+    def smtp_ready(self):
+        return bool(self.smtp_host and self.smtp_username and self.smtp_password_enc)
+
